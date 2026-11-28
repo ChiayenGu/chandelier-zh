@@ -412,3 +412,26 @@ lighthouse windows as rectangles 0.49–0.61 vs 0.23–0.41 (rectangles were nev
 
 Recreate suite (P5 → now): est_rmse 01 0.080 → 0.076, 02 0.086 → 0.085, 05 0.038 → 0.036, 08 0.075 → 0.074, others
 equal; separate paths instead of compound ones (01 10 → 249 elements, 03 123 → 508).
+
+### 2026-11-29 · Live run on the P5 build (end of day)
+
+MCP server restarted after the P5 build (`/mcp`); new document with 8 labelled artboards
+(`tmp/perfectvector/out/pv-bench-live-p5.ai`), `scene analyze` + `scene build` per image with defaults (2 calls
+each), SVG export, `node bench/pv-bench.mjs --svg tmp/perfectvector/out/live-p5`. Illustrator 29.1.0, macOS 27.2,
+Node 22.23.3.
+
+| | anchors | paths | fills | mean match |
+|---|---:|---:|---:|---:|
+| start of the day (P0 baseline, offline) | 19 118 | 1 048 | 82 | 96.82 % |
+| **live, P5 build** | **8 308** | **439** | **71** | **98.01 %** |
+| offline, same code | 8 379 | 488 | 71 | 98.01 % |
+| PerfectVector | 7 751 | 748 | 65 | 99.13 % |
+
+Per image live = offline on match (coffee 99.45, bakery 97.48, wordmark 99.07, weather 98.98, fox 97.94, lighthouse
+99.04, still life 96.22, lemon 95.91). Still life has 173 paths live vs 222 offline: the build leaves out 49 one-segment
+specks ("no drawable segments"), with no change in match. All eight built in one call each.
+
+**Where the gap is now (98.0 vs 99.1):** within 1 px of edges on the harder images (bakery 1.7, still life 2.0, lemon
+1.9, fox 1.4 points behind). Next levers, in order of measured headroom: a fitter that also moves the anchors (not
+only their directions), better sub-pixel points (ours 0.12 px off on average vs the JPEG's own 0.045), and the
+P6 owner pass on the recreate suite.
