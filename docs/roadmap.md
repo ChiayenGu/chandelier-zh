@@ -53,6 +53,9 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   (3) spurs and slivers at three-way junctions (fox head, orange under an eye); (4) thin lines broken into dashes and
   specks (still-life veins). Needs a defect count next to pixel match (kinks, spurs, specks, width wobble) so a fix
   is measured, not only seen
+- [ ] ⏳ Scene edit gaps found on the bakery real job (2026-11-29): `drop < %` takes no `fill none` (thin dark lines
+  between shapes got the colour they sit on); a "drop everything outside this circle / box" edit (letters straddle
+  any box that spares the artwork); smoother outlines on JPEG artwork (the wheat's kernel edges follow its wobble)
 - [ ] ⏳ Text in the benchmark: real jobs box text for live text (`text x y w h`, text on a path for curved text —
   recreate-scene.md § 2–3); pv-bench runs defaults, so letters come back as traced shapes (as PerfectVector's do).
   An automatic "looks like text" hint/box would make the default closer to a real job

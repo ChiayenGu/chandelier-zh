@@ -444,3 +444,24 @@ path). Artifacts, seen on the artboards: kinks/steps at junctions (vertices on t
 lumpy constant-width bands (two independently traced edges following JPEG wobble), spurs and wrong-colour slivers at
 three-way junctions, thin lines broken into dashes and specks. Pixel match barely counts these: the next step is a
 defect count beside it, then fixes measured by it (roadmap).
+
+### 2026-11-29 · Bakery badge by the real-job flow (owner asked to see it)
+
+`tmp/perfectvector/out/bakery-real-job.ai`, 100 × 100 mm RGB, reference artboard on the left, ~30 calls. Following
+recreate.md / recreate-marks.md / recreate-type.md / recreate-scene.md: **constructed** — page, outer ring, cream band
+and inner disc as circles from radii measured off the image (464.5 / 439.5 / 319.4 px), two dots; **live text on
+paths** — "HONEYCRUST BAKERY" (Montserrat ExtraBold 31.2 pt, horizontal scale 90 %, tracking 11; its span measured
+from the letters' angles: reference 174–364.5°, ours 176–363.5°, 15 letters each) and "EST. 2019" (17.4 pt, tracking
+78; 65–115.5° vs 65–115°); swatches Navy / Cream / Gold / Paper, paragraph styles per text role; **scene part** for
+the wheat and rolling pin (crop of the inner disc, band and disc dropped, letters and dots dropped by id / box, noise
+inks folded into the three swatches). rmse 0.169 vs the JPEG, preflight 0 errors.
+
+What a real job showed:
+- `detail: "high"` on the part brought 1 579 specks; `drop < 0.05` then took the thin navy lines between the kernels
+  too and filled them **yellow** (what they sit on) — the wheat became blobs. `drop < %` has no `fill none` (the id
+  form has): a tool gap. Re-analysed at normal detail instead (a second analyze of the part).
+- Box drops (`drop in`) only take regions wholly inside a box; letters straddling any box that doesn't swallow the
+  wheat can't be taken that way — `show c0` and ids did it.
+- The wheat stays rough (kernel edges follow the JPEG's wobble; tolerance 2.5 did not smooth it: the roughness is in
+  the region boundaries). The guide's next step would be drawing it by hand (§ 5); two builds is its limit.
+- Letterforms: Montserrat is close, not the original face (its C and R differ); the original's font is unknown.
