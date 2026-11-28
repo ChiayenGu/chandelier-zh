@@ -54,17 +54,50 @@ function maxError(p: P[], c: Seg, u: number[]): [number, number] {
   return [m, at];
 }
 
+/** largest distance between two curves at the same parameters */
+function apart(x: Seg, y: Seg): number {
+  let m = 0;
+  for (let i = 1; i < 24; i++) m = Math.max(m, len(sub(bez(x, i / 24), bez(y, i / 24))));
+  return m;
+}
+
+/** sum of squared distances of the points from the curve at their parameters */
+function sqError(p: P[], c: Seg, u: number[]): number {
+  let s = 0;
+  for (let i = 1; i < p.length - 1; i++) { const d = sub(bez(c, u[i]), p[i]); s += dot(d, d); }
+  return s;
+}
+
 function fitPiece(p: P[], t1: P, t2: P, tol: number, out: Seg[], depth = 0): void {
   if (p.length === 2) { const d = len(sub(p[1], p[0])) / 3; out.push([p[0], add(p[0], mul(t1, d)), add(p[1], mul(t2, d)), p[1]]); return; }
   let u = chord(p), c = generate(p, u, t1, t2), [err, at] = maxError(p, c, u);
-  if (err <= tol) { out.push(c); return; }
-  for (let k = 0; k < 20; k++) { // Newton reparameterisation
+  const step = () => { // Newton reparameterisation, then the least-squares handles again
     u = u.map((t, i) => {
       const d = sub(bez(c, t), p[i]), d1 = bez1(c, t), d2 = bez2(c, t), den = dot(d1, d1) + dot(d, d2);
       return den ? Math.min(1, Math.max(0, t - dot(d, d1) / den)) : t;
     });
     c = generate(p, u, t1, t2); [err, at] = maxError(p, c, u);
-    if (err <= tol) { out.push(c); return; }
+  };
+  // within tolerance: a few more steps while they bring the curve closer (no more anchors: P2 2026-11-28 — a fit
+  // accepted at once sat ~0.3 px off on average, and PerfectVector's pixel match fails a high-contrast edge beyond
+  // ~0.13 px). Where the points have a long gap, it may not move the curve more than tol / 2 from the one first
+  // accepted: nothing holds it there, and it would wander
+  const polish = () => {
+    const first = c, sp = p.slice(1).map((q, i) => len(sub(q, p[i]))).sort((x, y) => x - y);
+    const gappy = sp[sp.length - 1] > Math.max(4, 8 * sp[sp.length >> 1]);
+    let best = c, be = sqError(p, c, u);
+    for (let k = 0; k < 20; k++) {
+      step();
+      const e = sqError(p, c, u);
+      if (err > tol || e >= be * 0.999 || (gappy && apart(c, first) > tol / 2)) break;
+      best = c; be = e;
+    }
+    out.push(best);
+  };
+  if (err <= tol) { polish(); return; }
+  for (let k = 0; k < 20; k++) {
+    step();
+    if (err <= tol) { polish(); return; }
   }
   if (depth > 12 || p.length < 4) { out.push(c); return; }
   at = Math.max(1, Math.min(p.length - 2, at));

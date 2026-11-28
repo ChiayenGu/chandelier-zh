@@ -29,6 +29,8 @@ export interface Params {
   ownInks?: boolean;
   /** internal: inks used only by small regions near a major ink join it (P1); false = off */
   minorInks?: boolean;
+  /** internal: edges fitted to their sub-pixel position between the two inks (P2); false = crack points */
+  subpixel?: boolean;
   /** soft-shaded areas of artwork cut along their creases, one gradient each (F38; default on, false = off) */
   soft?: boolean;
   /** a crop is read with this margin around it (fraction of its longer side, default 0.2; 0 = off) */

@@ -330,6 +330,8 @@ New:
   `adjacency`, `poles`.
 - `src/scene/planar.ts`: `planarMap`, `loopsOf`, `relabel`.
 - `src/scene/fitedges.ts`: `corners`, `pairJunctions`, `fitEdges`.
+- `src/scene/subpixel.ts`: `edgeOffsets`, `subpixelEdges` (P2: edge points at the 0.5 crossing between the inks,
+  [perfectvector.md](perfectvector.md)); `analyze.ts` `refinePrim` puts circle/ellipse primitives on them.
 - `src/scene/stack.ts`: `zOrder`, `stacked`.
 - `src/scene/raster.ts`: `rasterize(shapes, w, h, {evenodd, ids?})`.
 - `src/scene/overlay.ts`, `summary.ts`, `edits.ts` (`parseEdit`, `applyEdits`), `store.ts` (`put`, `get`, `save`,

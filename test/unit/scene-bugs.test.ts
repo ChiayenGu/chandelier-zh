@@ -132,5 +132,5 @@ describe('P1: border artefacts and minor inks', () => {
     expect(inks(off)).toBeGreaterThan(2);
     expect(inks(on)).toBe(2);
     expect(on.seg.regions.filter((r) => r.area).length).toBeLessThan(off.seg.regions.filter((r) => r.area).length);
-  });
+  }, 30_000); // two analyses: ~3 s alone, more under the parallel suite
 });

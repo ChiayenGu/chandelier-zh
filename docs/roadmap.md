@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-28 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
+Last updated: 2026-11-29 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
 
 Current release: **0.6.2** (2026-11-27). What each release added and the dated log of every change:
 [CHANGELOG](../CHANGELOG.md). Known bugs and unverified parts: [bugs.md](bugs.md).
@@ -35,8 +35,8 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   build → export → `--svg` equals the offline score; fixed `scene build` on large scenes (clipped batch reply)
 - [x] ✅ P1 (2026-11-28): border patches join a near neighbour, fringe-only inks fold into their major ink — anchors
   19 118 → 13 774, fills 82 → 65 (= theirs), match 96.82 → 96.91 %; suite est_rmse equal or better on all nine
-- [ ] ⏳ P2 sub-pixel edges: fit to the t = 0.5 crossing between the two side inks (83–100 % of off pixels lie within
-  2 px of an edge)
+- [x] ✅ P2 (2026-11-29): sub-pixel edge points, fit polish (no new anchors), tips as corners, primitives on sub-pixel
+  points — match 96.91 → 97.44 %, anchors 13 774 → 13 464; suite est_rmse better on 8 of 9, equal on 1
 - [ ] ⏳ P3 occlusion-aware outlines: a lower shape's hidden run becomes the simplest curve inside its occluder; drop
   holes drawn over (fox: 702 edge segments → 2 864 anchors today)
 - [ ] ⏳ P4 arc / conic pieces in the fitter (their segments are 50–70 % elliptical arcs); partly hidden circles →

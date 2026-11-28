@@ -30,8 +30,9 @@ function deviation(p: number[][], a: number, b: number): number {
   return m;
 }
 
-/** Indices of sharp corners: turning angle over ±k px above minDeg, a local maximum, with both arms (2k px) straight.
- * A small circle turns as much but has no straight arms, so it gets no corners. */
+/** Indices of sharp corners: turning angle over ±k px above minDeg, a local maximum, with both arms (2k px) straight
+ * — or a tip of 100° or more on an edge of 60+ points. A small circle turns as much but has no straight arms (and is
+ * short), so it gets no corners. */
 export function corners(p: number[][], closed: boolean, k = 4, minDeg = 45): number[] {
   const n = p.length;
   if (n < 5) return [];
@@ -61,7 +62,10 @@ export function corners(p: number[][], closed: boolean, k = 4, minDeg = 45): num
     if (!best) continue;
     const a2 = at(i, -2 * k), b2 = at(i, 2 * k);
     if (a2 < 0 || b2 < 0) continue;
-    if (deviation(q, a2, i) > 1 || deviation(q, i, b2) > 1) continue; // a half-covered pixel row zigzags by 1 px
+    // a half-covered pixel row zigzags by 1 px. A turn of 100° or more is a tip even between curved arms (a leaf's
+    // point, P2 2026-11-28: rounded off, it left wedges of error), except on a short loop (a dot turns as sharply)
+    const tip = ang[t] >= 100 && n >= 60;
+    if (!tip && (deviation(q, a2, i) > 1 || deviation(q, i, b2) > 1)) continue;
     if (!closed && (s[i] < k || s[n - 1] - s[i] < k)) continue;
     if (!out.length || Math.abs(t - out[out.length - 1]) > 2) out.push(t);
   }

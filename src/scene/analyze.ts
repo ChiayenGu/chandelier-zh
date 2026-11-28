@@ -9,12 +9,14 @@ import { bilateral } from './smooth.js';
 import { quantize, type Quant } from './quantize.js';
 import { segment, regionStats, compact } from './regions.js';
 import { blur, borderSoftness, softAreas, creasePieces, spans as spansOf } from './soft.js';
-import { planarMap } from './planar.js';
+import { planarMap, type PlanarMap } from './planar.js';
 import { fitEdges } from './fitedges.js';
 import { zOrder, stacked, fillers, type Shape } from './stack.js';
 import { partPts } from './planar.js';
-import { detectPrimitive, primSegs, type Prim } from './primitives.js';
+import { detectPrimitive, primSegs, fitCircle, type Prim } from './primitives.js';
+import { bez, type Seg } from '../fitcurve.js';
 import { rasterize, rmse, type RShape } from './raster.js';
+import { subpixelEdges } from './subpixel.js';
 import { centreline, strokeOutline } from './stroke.js';
 import { DETAIL, type Params, type Scene } from './types.js';
 
@@ -363,7 +365,9 @@ export function recompute(s: Scene): void {
   const gm = geometryMap(s);
   s.pm = planarMap(gm, w, h);
   const tolOf = (e: { left: number; right: number }) => s.edgeTol?.[e.left < e.right ? `${e.left},${e.right}` : `${e.right},${e.left}`] ?? Math.min(...[e.left, e.right].map((r) => (r >= 0 ? s.meta[r].tol ?? s.tol : s.tol)));
-  s.fits = fitEdges(s.pm, { tolOf });
+  // P2: fitted to the sub-pixel edge between the two inks (a gradient's or the outside's edges keep their cracks)
+  const sub = s.params.subpixel === false ? s.pm : { ...s.pm, edges: subpixelEdges(s.pm, s.work, (r) => (s.meta[r] && !s.meta[r].ramp ? colourRgb(s, r) : null)) };
+  s.fits = fitEdges(sub, { tolOf });
   s.z = applyZ(s, zOrder(s.pm, s.seg.regions));
   const exact = new Map(s.meta.map((m, i) => [i, m.multiply] as const).filter(([i, m]) => m && s.seg.regions[i].area) as [number, number[]][]);
   const skip = unfilled(s), given = new Map(s.meta.map((m, i) => [i, m.fill] as const).filter(([, f]) => f !== undefined) as [number, number][]);
@@ -377,7 +381,7 @@ export function recompute(s: Scene): void {
     const at = shapes.findIndex((sh) => s.z[sh.region] > s.z[i]);
     shapes.splice(at < 0 ? shapes.length : at, 0, { region: i, loops: strokeOutline(st), raw: [], holes: st.closed, stroke: st });
   }
-  s.prims = primitives(s, shapes);
+  s.prims = primitives(s, shapes, sub);
   for (const sh of shapes) { const p = s.prims[sh.region]; if (p) { sh.loops = [primSegs(p)]; sh.holes = false; } }
   s.shapes = shapes;
   s.ramps = s.seg.regions.map((r, id) => (r.area && s.meta[id].ramp ? rampOf(s.seg.map, w, h, s.lab, id) : null));
@@ -398,7 +402,7 @@ export function recompute(s: Scene): void {
 
 /** S2a: primitive per drawn shape — in stacked mode the region plus what it runs under (the background is the whole
  * image: a rectangle) — when it is one boundary loop without holes and 60 px or more */
-export function primitives(s: Scene, shapes: Shape[]): (Prim | null)[] {
+export function primitives(s: Scene, shapes: Shape[], sub: PlanarMap = s.pm): (Prim | null)[] {
   const out: (Prim | null)[] = s.seg.regions.map(() => null);
   if (s.tile) return out;
   for (const sh of shapes) {
@@ -409,9 +413,41 @@ export function primitives(s: Scene, shapes: Shape[]): (Prim | null)[] {
     if (!outer || (!m.prim && (sh.raw.length !== 1))) continue;
     const pts: number[][] = [];
     for (const p of outer.parts) { const q = partPts(s.pm, p); pts.push(...(pts.length ? q.slice(1) : q)); }
-    out[sh.region] = detectPrimitive(pts, m.prim);
+    const pr = detectPrimitive(pts, m.prim);
+    if (!pr || sub === s.pm) { out[sh.region] = pr; continue; }
+    const sp: number[][] = [];
+    for (const p of outer.parts) { const q = partPts(sub, p); sp.push(...(sp.length ? q.slice(1) : q)); }
+    out[sh.region] = refinePrim(pr, sp);
   }
   return out;
+}
+
+/** P2: a circle or ellipse found on the crack outline, moved onto the sub-pixel outline (the same loop's points
+ * after subpixelEdges): the circle refitted by least squares, an ellipse's centre and radii by radial projection
+ * (angle kept). A badge's rings sat 0.3–0.7 px inside their edges on the cracks (JPEG). Other kinds stay as found. */
+export function refinePrim(pr: Prim, pts: number[][]): Prim {
+  if (pr.kind !== 'circle' && pr.kind !== 'ellipse') return pr;
+  if (pts.length < 12) return pr;
+  if (pr.kind === 'circle') {
+    const [cx, cy, r] = fitCircle(pts);
+    return Number.isFinite(r) && Math.abs(r - pr.a) < 3 && Math.hypot(cx - pr.cx, cy - pr.cy) < 3 ? { ...pr, cx, cy, a: r, b: r } : pr;
+  }
+  let q = { ...pr };
+  const cs = Math.cos(pr.angle), sn = Math.sin(pr.angle);
+  for (let it = 0; it < 4; it++) {
+    let ma = 0, mb = 0, na = 0, nb = 0, dx = 0, dy = 0;
+    for (const [x, y] of pts) {
+      const X = x - q.cx, Y = y - q.cy, u = X * cs + Y * sn, v = -X * sn + Y * cs, rho = Math.hypot(u / q.a, v / q.b);
+      if (!rho) continue;
+      // the radial projection onto the ellipse; its miss feeds the centre, the ratio along each axis the radii
+      const pu = u / rho, pv = v / rho, wu = (pu / q.a) ** 2, wv = (pv / q.b) ** 2;
+      ma += wu * Math.abs(u) / (Math.abs(pu) || 1); na += wu; mb += wv * Math.abs(v) / (Math.abs(pv) || 1); nb += wv;
+      dx += (u - pu) * cs - (v - pv) * sn; dy += (u - pu) * sn + (v - pv) * cs;
+    }
+    const a = na ? q.a * (ma / na) : q.a, b = nb ? q.b * (mb / nb) : q.b;
+    q = { ...q, a, b, cx: q.cx + dx / pts.length, cy: q.cy + dy / pts.length };
+  }
+  return Math.abs(q.a - pr.a) < 3 && Math.abs(q.b - pr.b) < 3 && Math.hypot(q.cx - pr.cx, q.cy - pr.cy) < 3 ? q : pr;
 }
 
 /** a photo or rendered mockup: inside flat areas (no edge nearby in the smoothed image) pixels still differ from their

@@ -80,7 +80,7 @@ nearer to, instead of forming a region or an ink. Tell a real thin stroke by its
 § 10 idea: a halo is a smooth mix, a stroke has a flat middle). Inks used only by fringes are dropped. Expected: fox
 ~40 regions, bakery ~80, colours near theirs; anchors −20–30 %. Check lemon line art and small text don't lose strokes.
 
-**P2 — Sub-pixel edges (`fitedges.ts`).** For each planar-map edge, sample the unsmoothed image along the normal at
+**P2 — Sub-pixel edges (done 2026-11-29, journal § 6).** For each planar-map edge, sample the unsmoothed image along the normal at
 each crack point, project the colours onto the line between the two side inks and take the t = 0.5 crossing as the
 edge point (sub-pixel); fit to those points instead of crack midpoints. Corners and junctions stay where the map puts
 them. This targets the 83–100 % of off pixels on edges; also lets the fitter smooth less (scene-plan § 10: "fit to
@@ -178,3 +178,56 @@ more complete. Unit tests: two in `scene-bugs.test.ts`.
 **What it tells us for the next steps.** The anchors now sit mostly in stacking: 13 774 drawn vs 4 644 fitted edge
 pieces (each edge once). The small regions still hold 2 722 anchors, but most are real detail (lemon 596, bakery
 lettering). So P3 (occlusion-aware outlines) is the big anchor lever, P2 (sub-pixel edges) the match lever.
+
+### 2026-11-29 · P2 sub-pixel edges and a tighter fit
+
+**Where the match is lost, by stage** (mean of the 8, PerfectVector's metric against the clean originals): the JPEG
+input itself 98.73 % · quantized pixels 97.48 · region map, pixel-exact 97.58 · fitted curves 96.92. So even perfect
+hard pixel labels can't reach their 99.13 (every anti-aliased pixel is wrong), and the fit loses another 0.66 on top
+(bakery −1.8, still life −1.1). PerfectVector beats the JPEG itself: its edges sit at sub-pixel positions.
+
+**What the error is.** A high-contrast edge fails their check once it is ~0.13 px off (32/245 of a pixel's
+coverage). Measured on synthetic anti-aliased shapes painted at 8× (`scene-fixtures`): on clean images the crack
+points are unbiased (±0.01 px); after a JPEG q45 round trip they are biased −0.16 to +0.29 px (ringing, half-resolution
+colour); and the fitted curves sat ~0.3 px from their points on average — Schneider's fitter accepts a segment once its
+*largest* miss is under the tolerance (1.5 px) and never improves it.
+
+**Changes**
+1. `src/scene/subpixel.ts` (new): across each crack point, sample the unsmoothed image (bilinear, ±1.5 px along the
+   normal), project the colours onto the line between the two regions' inks, move the point to the 0.5 crossing;
+   offsets median- and mean-smoothed along the edge, capped at 1 px; junctions stay. Gradient regions and the image
+   border keep their cracks. On the JPEG discs: −0.16/+0.29 px → 0.00/+0.04 px. `Params.subpixel: false` turns it off.
+2. `fitcurve.ts` `fitPiece`: a segment accepted at once still gets up to 20 Newton reparameterisation steps while
+   they lower its squared error (no new anchors). Where the points have a long gap (> 8 × the median spacing and
+   > 4 px) it may move at most tol / 2, or it wanders in the gap (unit test "a long gap"). Also improves
+   `create_path {fit}`.
+3. `fitedges.ts` `corners`: a turn of 100° or more is a corner even between curved arms (leaf tips were rounded off,
+   leaving wedges of error), not on loops under 60 points (dots).
+4. `analyze.ts` `refinePrim`: a circle or ellipse primitive (found on the crack outline) is refitted to the same
+   loop's sub-pixel points. Bakery's rings: true radius 439.50 / 464.49, cracks 439.46 / 463.83, now 439.53 / 464.18.
+   (First try refitted to the *fitted* curves: worse, they drift ±0.5–1.1 px on long arcs.)
+
+| step | anchors | mean match |
+|---|---:|---:|
+| after P1 | 13 774 | 96.91 % |
+| + sub-pixel points | 13 751 | 97.06 % |
+| + fit polish (6 steps) | 13 751 | 97.33 % |
+| + polish up to 20 steps | 13 751 | 97.43 % |
+| + tips as corners | 13 464 | 97.43 % |
+| + primitives on sub-pixel points | **13 464** | **97.44 %** |
+| PerfectVector | 7 751 | 99.13 % |
+
+**Tried and not kept**
+- Lighter point smoothing before the fit (±2 or ±3 instead of ±4): +0.05 points for +2.5–8 % anchors.
+- A tighter tolerance only for thin shapes (width / 4 under 4 px wide): lemon +0.4–0.8, but no better overall than a
+  global tolerance step, so tolerance stays one decision for P5 (after P3 frees anchors). Today's trade-off: tol 1.5
+  → 13 464 anchors / 97.44 %, 1.2 → 14 376 / 97.56, 1.0 → 15 106 / 97.66, 0.8 → 16 577 / 97.74.
+- A global sub-pixel shift: none (0 is best on every image).
+- JPEG decoding: `jpeg-js` repeats each colour sample over 2×2 pixels; macOS's decoder (libjpeg's smooth upsampling)
+  matches the clean art up to 0.2 points better (bakery 97.69 → 97.84, still life 98.10 → 98.30). An idea for later.
+
+**Recreate suite** (est_rmse, P1 → P2): 01 0.086 → 0.080, 02 0.095 → 0.090, 03 0.103 → 0.100, 04 = 0.043, 05 0.045 →
+0.041, 06 0.062 → 0.058, 07 0.109 → 0.104, 08 0.082 → 0.077, 09 0.056 → 0.048; fewer segments in every case.
+
+**What is left of the gap** (bakery error maps): thin dotted lines along edges (theirs are similar, sparser), wedges
+in narrow gaps between shapes (thin navy gaps between leaves, JPEG ringing) and leftover fit error at tol 1.5.
