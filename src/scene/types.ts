@@ -31,6 +31,8 @@ export interface Params {
   minorInks?: boolean;
   /** internal: edges fitted to their sub-pixel position between the two inks (P2); false = crack points */
   subpixel?: boolean;
+  /** internal: same-ink pieces linked through what lies on them are one shape (P3); false = one shape per region */
+  inkGroups?: boolean;
   /** soft-shaded areas of artwork cut along their creases, one gradient each (F38; default on, false = off) */
   soft?: boolean;
   /** a crop is read with this margin around it (fraction of its longer side, default 0.2; 0 = off) */

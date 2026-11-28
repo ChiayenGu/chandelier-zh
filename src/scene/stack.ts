@@ -9,7 +9,7 @@ import type { Region } from './regions.js';
 /** z per region id (0 = bottom): the ink that covers most of the image border is the background (a design touching
  * the edges splits it into pieces), then enclosing regions below what they enclose (filled area descending), lighter
  * below darker on ties. */
-export function zOrder(pm: PlanarMap, regions: Region[]): number[] {
+export function zOrder(pm: PlanarMap, regions: Region[], groups?: Int32Array): number[] {
   const filled = regions.map((r) => loopsOf(pm, new Set([r.id])).filter((l) => l.outer).reduce((a, l) => a - l.area, 0));
   const border = new Map<number, number>(), outside = new Set<number>();
   let total = 0;
@@ -24,10 +24,48 @@ export function zOrder(pm: PlanarMap, regions: Region[]): number[] {
   if (most < total * 0.5) bg = -2;
   // on the image border, or on what is left empty (a crop read with a margin is cut at the crop: F25)
   const isBg = (id: number) => (regions[id].group === bg && (regions[id].touchesBorder || outside.has(id)) ? 0 : 1);
-  const order = regions.map((r) => r.id).sort((a, b) => isBg(a) - isBg(b) || filled[b] - filled[a] || regions[b].L - regions[a].L || a - b);
+  // P3 (2026-11-29): regions of one ink linked through a common neighbour (an outline cut into pieces by what lies
+  // on it: a scarf, patches, inner lines) are ordered as one group, by what the group encloses — the outline goes
+  // under the fills as one silhouette, as a designer layers it. Any order gives the same picture (stacked shapes);
+  // the order decides which outlines are drawn twice.
+  const gf = groupFilled(pm, regions, filled, groups);
+  const order = regions.map((r) => r.id).sort((a, b) => isBg(a) - isBg(b) || gf.of[b] - gf.of[a] || gf.key[a] - gf.key[b] || filled[b] - filled[a] || regions[b].L - regions[a].L || a - b);
   const z = new Array<number>(regions.length);
   order.forEach((id, n) => { z[id] = n; });
   return z;
+}
+
+/** P3: same-ink regions linked through a common neighbour of another ink (an outline cut into pieces by what lies on
+ * it). inkOf(id) = the colour it is drawn in, or -1 to keep it alone (a gradient, a region not drawn). Returns the
+ * group root per region (itself when alone). */
+export function inkGroups(regions: Region[], inkOf: (id: number) => number): Int32Array {
+  const parent = new Int32Array(regions.length).map((_, i) => i);
+  const find = (i: number): number => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  for (const c of regions) {
+    if (!c.area) continue;
+    const ci = inkOf(c.id), byInk = new Map<number, number>();
+    for (const n of c.nbrs.keys()) {
+      const k = regions[n].area ? inkOf(n) : -1;
+      if (k < 0 || k === ci) continue;
+      const first = byInk.get(k);
+      if (first === undefined) byInk.set(k, n); else { const a = find(first), b = find(n); if (a !== b) parent[b] = a; }
+    }
+  }
+  return parent.map((_, i) => find(i));
+}
+
+/** order keys for groups: the area the group's members enclose together, and the group's id */
+function groupFilled(pm: PlanarMap, regions: Region[], filled: number[], groups?: Int32Array): { key: Int32Array; of: number[] } {
+  const of = regions.map((r) => filled[r.id]), key = new Int32Array(regions.length).map((_, i) => i);
+  if (!groups) return { key, of };
+  const members = new Map<number, number[]>();
+  for (const r of regions) if (r.area) { const g = groups[r.id]; let l = members.get(g); if (!l) members.set(g, (l = [])); l.push(r.id); }
+  for (const [g, ids] of members) {
+    if (ids.length < 2) continue;
+    const area = loopsOf(pm, new Set(ids)).filter((l) => l.outer).reduce((a, l) => a - l.area, 0);
+    for (const i of ids) { of[i] = Math.max(filled[i], area); key[i] = g; }
+  }
+  return { key, of };
 }
 
 export interface Shape {
@@ -53,6 +91,8 @@ export interface StackOpts {
   /** for each region not drawn: the region whose shape covers it (default: its lower neighbour with the longest
    * shared boundary) — a dropped speck is filled by what it sits on, not by whatever runs under it */
   filler?: Map<number, number>;
+  /** P3: group root per region (inkGroups): a group is drawn as one shape at its lowest member's z */
+  groups?: Int32Array;
 }
 
 /** the region that fills each skipped region: given, else the lower drawn neighbour with the longest shared edge */
@@ -102,8 +142,19 @@ export function loopSegs(pm: PlanarMap, fits: Seg[][], l: Loop): Seg[] {
 export function stacked(pm: PlanarMap, regions: Region[], z: number[], fits: Seg[][], o: StackOpts = {}): Shape[] {
   const ids = regions.map((r) => r.id).sort((a, b) => z[a] - z[b]);
   const out: Shape[] = [];
+  // members of a group, and the member each group is drawn at (its lowest)
+  const members = new Map<number, number[]>(), rep = new Map<number, number>();
+  if (o.groups && !o.tile) for (const id of ids) {
+    if (o.skip?.has(id) || !regions[id].area || o.own?.has(id) || o.exact?.has(id)) continue;
+    const g = o.groups[id];
+    let l = members.get(g);
+    if (!l) { members.set(g, (l = [])); rep.set(g, id); }
+    l.push(id);
+  }
   for (const id of ids) {
     if (o.skip?.has(id) || !regions[id].area) continue;
+    const g = o.groups?.[id], mine = g !== undefined && rep.get(g) !== undefined ? members.get(g)! : null;
+    if (mine && rep.get(g!) !== id) continue; // drawn with its group
     const own = o.own?.get(id);
     if (own) { out.push({ region: id, loops: [own], raw: [], holes: false }); continue; }
     let set: Set<number>;
@@ -112,8 +163,8 @@ export function stacked(pm: PlanarMap, regions: Region[], z: number[], fits: Seg
     else if (o.tile) set = new Set([id]);
     else {
       // the connected group of drawn regions at or above this one, reached from it
-      set = new Set([id]);
-      const q = [id];
+      set = new Set(mine ?? [id]);
+      const q = [...set];
       // a region not drawn is crossed only by the shape that fills it (and then what lies beyond it is reached too)
       const ok = (n: number) => !o.skip?.has(n) || (o.filler?.get(n) !== undefined && set.has(o.filler.get(n)!));
       while (q.length) for (const n of regions[q.pop()!].nbrs.keys()) if (!set.has(n) && z[n] >= z[id] && ok(n)) { set.add(n); q.push(n); }

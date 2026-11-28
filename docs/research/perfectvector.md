@@ -86,7 +86,7 @@ edge point (sub-pixel); fit to those points instead of crack midpoints. Corners 
 them. This targets the 83–100 % of off pixels on edges; also lets the fitter smooth less (scene-plan § 10: "fit to
 sub-pixel edge positions"). Expected: match +1.5–2 points on bakery, lemon, still life.
 
-**P3 — Occlusion-aware outlines (`stack.ts`).** In the stacked build, a run of a lower shape's outline that lies under
+**P3 — Occlusion-aware outlines (done 2026-11-29 as ink groups, journal § 6).** In the stacked build, a run of a lower shape's outline that lies under
 a higher shape it continues under is free: replace it by the simplest curve that stays inside the occluder (a 1 px
 margin keeps the print overlap): a straight chord, or a smooth bridge continuing the tangents at both ends, or the
 lower shape's fitted primitive (an eye white under its pupil becomes a whole ellipse). A hole whose inside is wholly
@@ -231,3 +231,57 @@ colour); and the fitted curves sat ~0.3 px from their points on average — Schn
 
 **What is left of the gap** (bakery error maps): thin dotted lines along edges (theirs are similar, sparser), wedges
 in narrow gaps between shapes (thin navy gaps between leaves, JPEG ringing) and leftover fit error at tol 1.5.
+
+### 2026-11-29 · P3 one shape per ink group, at the group's place in the stack
+
+**Where the anchors were.** In stacked mode each region is drawn as itself plus every connected region above it, so
+a lower shape's outline also follows the edges of the shapes above. Fox: of 1 929 anchors, 584 lie on edges a shape
+shows itself and 1 343 on runs hidden under shapes above. Most hidden runs follow the dark outline's outer edge: the
+outline is not one region but several (the scarf, patches and inner lines lie on it and cut it into pieces), each
+piece sits above the fills, so every fill under it traces the outline's edge again. PerfectVector draws the outline
+first, as one silhouette, and the fills on top.
+
+**The change.** In stacked mode *any* z-order gives the same picture (each region is inside its own shape; higher
+shapes paint over), so the order and the grouping are free to choose for the fewest anchors:
+1. `stack.ts` `inkGroups`: regions of one drawn ink linked through a common neighbour of another ink are one group.
+   Left out: the background (bottom of the plain order — grouped, a paper-coloured dot on a disc joined it and the
+   disc lost its live shape), gradients, translucent layers, logos, forced primitives, named regions, regions not
+   drawn, regions given a z edit.
+2. `zOrder` orders a group by the area its members enclose together (largest lowest) and keeps its members together.
+3. `stacked` draws a group as **one shape** at its lowest member's z (its set grows from all members); the other
+   members are not drawn alone. A group's pixels in the render's id map are given back to their members (IoU, refine,
+   the summary's conf column). `Params.inkGroups: false` turns it off (internal).
+4. Primitives (from P2) are refitted to the **visible** part of their outline, by a robust circle fit; the sanity
+   bound grows with size (3 px or 3 %). Bakery's inner disc carried the rolling pin's handles in its stacked outline:
+   its circle sat 4 px low (now 319.48 vs a true 319.40).
+
+| step | anchors | elements | mean match |
+|---|---:|---:|---:|
+| after P2 | 13 464 | 855 | 97.44 % |
+| + straight lines for hidden runs | 13 345 | 855 | 97.44 % |
+| + ink groups as one shape, group order | 7 280 | 105 | 97.56 % |
+| + background kept alone | **7 277** | **116** | **97.59 %** |
+| − straight hidden lines (removed: −15 anchors only) | 7 292 | 116 | 97.59 % |
+| PerfectVector | 7 751 | 748 | 99.13 % |
+
+**Dead ends on the way** (all measured, all reverted)
+- *Straight lines under higher shapes* (`hiddenSegs`: each hidden run replaced by the fewest lines ≥ 1 px inside the
+  regions above): 13 464 → 13 345. Under a thin band (an outline ~8 px wide) lines need more vertices than one cubic
+  needs. With groups it saved 15 anchors, so it was removed.
+- *"A region mostly wrapped by one neighbour goes above it"*: no effect (the outline is several regions, none wraps
+  alone). *The same by ink* (all neighbours of one ink): anchors 13 345 → 19 870 — small fragments went low, and a low
+  shape is its region plus everything connected above it: ten outline fragments became ten whole-fox silhouettes.
+- *Group order without one shape per group*: 75 862 anchors (lemon 33 999: every line a silhouette). The order alone
+  is not enough; the group must be one shape.
+- Bakery's match jumped to 97.03 % in the "by ink" variant: traced to its inner disc being a poor circle primitive
+  (fixed in 4 above; the badge's remaining gap is elsewhere).
+
+**Recreate suite** (anchors / elements / est_rmse, P2 → P3): 01 1 494/321/0.080 → 1 450/10/0.086 (letters' counters
+are now holes in the digits, as in a font, instead of paper ellipses on them; looks the same at screen scale), 02
+1 476/410/0.090 → 1 461/16/0.089, 03 4 271/597/0.100 → 3 257/82/0.100, 04 1 290/37/0.043 → 1 249/24/0.042, 05
+606/138/0.041 → 566/11/0.041, 06 1 720/266/0.058 → 1 328/22/0.058, 07 1 659/321/0.104 → 1 260/35/0.104, 08
+1 650/235/0.077 → 1 050/24/0.077, 09 771/92/0.048 → 683/22/0.048.
+
+**Open question for the owner:** a group is now one compound path (all of bakery's yellow leaves one path, lemon's
+black lines one path: 116 elements vs PerfectVector's 748). Splitting a group shape into one path per piece (same
+anchors, same picture) is a small change if separate paths are easier to edit.

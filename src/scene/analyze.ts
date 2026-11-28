@@ -11,9 +11,9 @@ import { segment, regionStats, compact } from './regions.js';
 import { blur, borderSoftness, softAreas, creasePieces, spans as spansOf } from './soft.js';
 import { planarMap, type PlanarMap } from './planar.js';
 import { fitEdges } from './fitedges.js';
-import { zOrder, stacked, fillers, type Shape } from './stack.js';
+import { zOrder, stacked, fillers, inkGroups, type Shape } from './stack.js';
 import { partPts } from './planar.js';
-import { detectPrimitive, primSegs, fitCircle, type Prim } from './primitives.js';
+import { detectPrimitive, primSegs, fitCircleRobust, type Prim } from './primitives.js';
 import { bez, type Seg } from '../fitcurve.js';
 import { rasterize, rmse, type RShape } from './raster.js';
 import { subpixelEdges } from './subpixel.js';
@@ -368,11 +368,19 @@ export function recompute(s: Scene): void {
   // P2: fitted to the sub-pixel edge between the two inks (a gradient's or the outside's edges keep their cracks)
   const sub = s.params.subpixel === false ? s.pm : { ...s.pm, edges: subpixelEdges(s.pm, s.work, (r) => (s.meta[r] && !s.meta[r].ramp ? colourRgb(s, r) : null)) };
   s.fits = fitEdges(sub, { tolOf });
-  s.z = applyZ(s, zOrder(s.pm, s.seg.regions));
+  // P3: same-ink pieces linked through what lies on them are one shape — not a gradient, a translucent layer, a logo,
+  // a forced primitive, a named region, one not drawn, one given a z edit: those stay their own
+  const moved = new Set(s.zMoves.map((m) => m.id)), skipNow = unfilled(s);
+  // the background (bottom of the plain order) stays alone: grouped, a paper-coloured dot on a disc would join it and
+  // turn the disc (a live shape) into a ring path
+  const z0 = zOrder(s.pm, s.seg.regions), bg = z0.indexOf(0);
+  const groups = s.params.inkGroups === false || s.tile ? undefined : inkGroups(s.seg.regions, (i) => (i === bg || s.meta[i].ramp || s.meta[i].multiply || s.meta[i].logo || s.meta[i].prim || s.meta[i].name || skipNow.has(i) || moved.has(i) ? -1 : s.meta[i].colour));
+  if (groups) for (const i of moved) groups[i] = i;
+  s.z = applyZ(s, groups ? zOrder(s.pm, s.seg.regions, groups) : z0);
   const exact = new Map(s.meta.map((m, i) => [i, m.multiply] as const).filter(([i, m]) => m && s.seg.regions[i].area) as [number, number[]][]);
   const skip = unfilled(s), given = new Map(s.meta.map((m, i) => [i, m.fill] as const).filter(([, f]) => f !== undefined) as [number, number][]);
   s.fillers = fillers(s.seg.regions, s.z, skip, given);
-  const shapes = stacked(s.pm, s.seg.regions, s.z, s.fits, { tile: s.tile, skip, exact, filler: s.fillers });
+  const shapes = stacked(s.pm, s.seg.regions, s.z, s.fits, { tile: s.tile, skip, exact, filler: s.fillers, groups });
   // strokes (F18): one centreline each, slotted into the stack at the region's z
   for (const [i, m] of s.meta.entries()) {
     if (!m.stroke || !s.seg.regions[i]?.area || skipped(s).has(i)) continue;
@@ -386,6 +394,8 @@ export function recompute(s: Scene): void {
   s.shapes = shapes;
   s.ramps = s.seg.regions.map((r, id) => (r.area && s.meta[id].ramp ? rampOf(s.seg.map, w, h, s.lab, id) : null));
   const out = rasterize(renderShapes(s), w, h, { ids: true, bg: [255, 255, 255] });
+  // a group shape is drawn under its first member's id: its other members' pixels are theirs (IoU, refine, conf)
+  if (groups && out.ids) for (let i = 0; i < w * h; i++) { const d = out.ids[i], r = s.seg.map[i]; if (d >= 0 && r >= 0 && d !== r && groups[r] === groups[d]) out.ids[i] = r; }
   s.render = out.img;
   s.drawn = out.ids;
   s.estRmse = Math.round((s.inner ? rmse(crop(s.work, ...(s.inner as [number, number, number, number])), crop(out.img, ...(s.inner as [number, number, number, number]))) : rmse(s.work, out.img)) * 1000) / 1000;
@@ -415,9 +425,15 @@ export function primitives(s: Scene, shapes: Shape[], sub: PlanarMap = s.pm): (P
     for (const p of outer.parts) { const q = partPts(s.pm, p); pts.push(...(pts.length ? q.slice(1) : q)); }
     const pr = detectPrimitive(pts, m.prim);
     if (!pr || sub === s.pm) { out[sh.region] = pr; continue; }
-    const sp: number[][] = [];
-    for (const p of outer.parts) { const q = partPts(sub, p); sp.push(...(sp.length ? q.slice(1) : q)); }
-    out[sh.region] = refinePrim(pr, sp);
+    // fitted to where the region itself shows (P3): the parts of its stacked outline that run along shapes above it
+    // are hidden (a badge's inner disc carried the rolling pin's handles: its circle sat 4 px off)
+    const own: number[][] = [], all: number[][] = [];
+    for (const p of outer.parts) {
+      const e = s.pm.edges[p.edge], q = partPts(sub, p), inner = p.reversed ? e.right : e.left;
+      all.push(...q);
+      if (inner === sh.region || (p.reversed ? e.left : e.right) < 0) own.push(...q);
+    }
+    out[sh.region] = refinePrim(pr, own.length >= Math.max(24, all.length * 0.3) ? own : all);
   }
   return out;
 }
@@ -429,8 +445,10 @@ export function refinePrim(pr: Prim, pts: number[][]): Prim {
   if (pr.kind !== 'circle' && pr.kind !== 'ellipse') return pr;
   if (pts.length < 12) return pr;
   if (pr.kind === 'circle') {
-    const [cx, cy, r] = fitCircle(pts);
-    return Number.isFinite(r) && Math.abs(r - pr.a) < 3 && Math.hypot(cx - pr.cx, cy - pr.cy) < 3 ? { ...pr, cx, cy, a: r, b: r } : pr;
+    const [cx, cy, r] = fitCircleRobust(pts);
+    // a sanity bound (3 px, or 3 % on a large circle: a bump in the outline pulls the moments' centre that far)
+    const lim = Math.max(3, 0.03 * pr.a);
+    return Number.isFinite(r) && Math.abs(r - pr.a) < lim && Math.hypot(cx - pr.cx, cy - pr.cy) < lim ? { ...pr, cx, cy, a: r, b: r } : pr;
   }
   let q = { ...pr };
   const cs = Math.cos(pr.angle), sn = Math.sin(pr.angle);

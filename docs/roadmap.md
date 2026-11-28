@@ -37,8 +37,10 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   19 118 → 13 774, fills 82 → 65 (= theirs), match 96.82 → 96.91 %; suite est_rmse equal or better on all nine
 - [x] ✅ P2 (2026-11-29): sub-pixel edge points, fit polish (no new anchors), tips as corners, primitives on sub-pixel
   points — match 96.91 → 97.44 %, anchors 13 774 → 13 464; suite est_rmse better on 8 of 9, equal on 1
-- [ ] ⏳ P3 occlusion-aware outlines: a lower shape's hidden run becomes the simplest curve inside its occluder; drop
-  holes drawn over (fox: 702 edge segments → 2 864 anchors today)
+- [x] ✅ P3 (2026-11-29): same-ink pieces linked through what lies on them drawn as one shape at the group's place
+  in the stack (an outline under its fills, as one silhouette) — anchors 13 464 → 7 292 (theirs 7 751), match
+  97.44 → 97.59 %; suite anchors −3 to −36 %, est_rmse equal on 7, better on 1, 01 +0.006 (counters are holes now)
+- [ ] ❓ owner: a group is one compound path (116 elements vs their 748) — or one path per piece?
 - [ ] ⏳ P4 arc / conic pieces in the fitter (their segments are 50–70 % elliptical arcs); partly hidden circles →
   primitives
 - [ ] ⏳ P5 palette and defaults: mix inks merged; a default analyze + build reaches the target without edits

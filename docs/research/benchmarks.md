@@ -924,6 +924,7 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 | `scene` (baseline) | 19 118 | 82 | 96.82 % |
 | `scene` after P1 (border patches, minor inks) | 13 774 | 65 | 96.91 % |
 | `scene` after P2 (sub-pixel edges, fit polish) — 2026-11-29 | 13 464 | 65 | 97.44 % |
+| `scene` after P3 (one shape per ink group) — 2026-11-29 | 7 292 | 65 | 97.59 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 
