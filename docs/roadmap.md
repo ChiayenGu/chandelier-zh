@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-27 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
+Last updated: 2026-11-28 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
 
 Current release: **0.6.2** (2026-11-27). What each release added and the dated log of every change:
 [CHANGELOG](../CHANGELOG.md). Known bugs and unverified parts: [bugs.md](bugs.md).
@@ -24,6 +24,25 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 - [ ] ⏳ Fresh-agent trial on a machine without Pillow (PDF pages in `preview {image}` verified live 2026-11-25)
 - [ ] 🧊 Scene speed and quality ideas (analyze is ≤ 2.3 s of 5–11 min runs, so fewer calls first; region-step and
   fitting ideas, ramp hints, render-and-compare) — [scene-plan § 10](research/scene-plan.md#10-future-ideas-speed-and-quality-2026-11-27)
+
+### Vectorization parity with PerfectVector (owner, 2026-11-28)
+
+Goal: `scene` on flat art as clean as PerfectVector, no settings — on their public 8-image benchmark mean match
+≥ 99.0 % (now 96.83, theirs 99.13), total anchors ≤ 8 000 (now 19 118, theirs 7 751). Findings, baseline and the
+plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, score `node bench/pv-bench.mjs`.
+
+- [ ] 🔄 P0 harness: fetch + offline scorer done; left: score their SVGs with resvg to check our scorer (±0.1 of
+  `figures.json`), live variant (build → SVG export → resvg), anchor count from the exported SVG
+- [ ] ⏳ P1 fringes are not regions: edge-mix pixels join the nearer side; drop fringe-only inks (fox 83 of 129
+  regions and bakery 203 of 270 are under 0.05 %)
+- [ ] ⏳ P2 sub-pixel edges: fit to the t = 0.5 crossing between the two side inks (83–100 % of off pixels lie within
+  2 px of an edge)
+- [ ] ⏳ P3 occlusion-aware outlines: a lower shape's hidden run becomes the simplest curve inside its occluder; drop
+  holes drawn over (fox: 702 edge segments → 2 864 anchors today)
+- [ ] ⏳ P4 arc / conic pieces in the fitter (their segments are 50–70 % elliptical arcs); partly hidden circles →
+  primitives
+- [ ] ⏳ P5 palette and defaults: mix inks merged; a default analyze + build reaches the target without edits
+- [ ] ⏳ P6 gate: recreate suite (owner verdicts), live-scene, benchmarks.md table
 
 ### Platforms and panel
 

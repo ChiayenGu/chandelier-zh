@@ -1,0 +1,113 @@
+# PerfectVector parity: what it does, where `scene` stands, the plan (2026-11-28)
+
+Goal (owner, 2026-11-28): `scene` results close to PerfectVector's on flat artwork — few anchors, few colours, edges
+where the artwork's edges are — with no settings. Roadmap: "Vectorization parity with PerfectVector".
+
+## 1. Sources
+
+- Pages read 2026-11-28: `perfectvector.com/vtracer-alternative`, `/`, `/about`, `/faq`, `/potrace-vs-vtracer`,
+  `/potrace-alternative`, `/blog/svg-too-many-nodes`, `/docs/api`, `/api`, `/llms.txt`.
+- **No source code, papers or libraries are published.** "We combine deep learning and classical computer vision in
+  the core vectorization models and algorithms we develop in-house" (/about); "it estimates the shapes the artwork was
+  drawn with and writes curves, circles and rectangles into the SVG" instead of "clustering pixels and following their
+  edges" (/vtracer-alternative FAQ). Weak by their own list: photos, gradient-heavy art, very low-res or blurry
+  sources, fur/grain/watercolour textures. No upscaling, gradient or anti-aliasing method is described.
+- **Their benchmark is public and reproducible:** 8 AI-generated images (1000 px, wordmark 1200 × 292), JPEG q45 4:2:0
+  inputs, clean PNG originals, the PerfectVector / VTracer default / VTracer tuned (best of 174 settings) SVGs, and
+  `figures.json` with the metrics. `bench/pv-fetch.sh` downloads it into the git-ignored `tmp/perfectvector/` (their
+  images stay out of git); `bench/pv-bench.mjs` scores `scene` on it.
+- Their metrics: **anchors** as Illustrator shows them (one per segment end; circle/ellipse/rect 4, rounded rect 8);
+  **fill colours** in the file; **pixel match** = share of pixels within 32/255 in every RGB channel of the clean
+  original, SVG rendered with resvg at input size.
+
+## 2. What their SVGs show (read from the 8 files, 2026-11-28)
+
+| Observation | Evidence | What it tells us |
+|---|---|---|
+| Every `<path>` is one closed contour, no holes, no compound paths | `M` count = path count in all 8 files (fox 29/29, lemon 326/326) | Pure stacking: holes are made by shapes drawn on top |
+| Lower shapes are whole silhouettes | fox: the first path is the full dark outline of the fox, everything else sits on it | The hidden part of a lower outline is free to be simple |
+| Segments are mostly elliptical arcs | arcs : cubics : quads : lines — fox 287 : 89 : 33 : 36, bakery 332 : 77 : 37 : 187, coffee 59 : 18 : 16 : 1 | Fitting with arc/conic pieces: fewer, rounder pieces than free cubics |
+| Corners are tiny arcs (r 0.2–1 px) between pieces | e.g. `A0.47 0.47 0 0 0 184.74,719.24` | Their fitter rounds every corner; we keep sharp corners (designer convention) |
+| Real primitives | `<circle>`, `<ellipse>`, `<rect>` in 7 of 8 files (lemon 13 ellipses, 12 rects) | Same idea as our S2a primitives |
+| Small palettes | 4 colours on coffee, bakery, weather, wordmark; 8 fox; 13 lighthouse; 26 still life | JPEG/anti-aliasing fringes never become inks |
+| Background is one `<rect>` | first element in every file | — |
+
+## 3. Where `scene` stands (baseline, 2026-11-28)
+
+`node bench/pv-bench.mjs` — `scene analyze` defaults (`colors` 16, `min_de` 6, `detail` normal, `max_px` = image
+size), our own anti-aliased rasterizer instead of resvg (§ 5 P0 checks the difference), anchors = segments of the
+stacked shapes the build would write. macOS 27.2, Node 22.23.3, commit cc5a72d, no Illustrator.
+
+| Image | ours: anchors | colours | match % | PerfectVector: anchors | colours | match % | VTracer tuned: anchors | match % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| bakery-badge | 6 357 | 15 | 94.82 | 698 | 4 | 99.17 | 1 316 | 96.25 |
+| coffee-icon | 108 | 7 | 98.78 | 98 | 4 | 99.71 | 157 | 98.34 |
+| fox-mascot | 2 864 | 12 | 97.17 | 473 | 8 | 99.29 | 1 247 | 97.11 |
+| lemon-lineart | 1 260 | 2 | 94.44 | 3 152 | 2 | 97.83 | 893 | 92.55 |
+| lighthouse-scene | 354 | 13 | 98.81 | 282 | 13 | 99.55 | 669 | 98.42 |
+| still-life | 7 647 | 16 | 93.76 | 2 662 | 26 | 98.24 | 5 170 | 94.08 |
+| weather-icons | 404 | 8 | 98.50 | 221 | 4 | 99.67 | 596 | 98.27 |
+| wordmark | 124 | 5 | 98.35 | 165 | 4 | 99.57 | 159 | 98.35 |
+| **total / mean** | **19 118** | **78** | **96.83** | **7 751** | **65** | **99.13** | **10 207** | **96.7** |
+
+So: match at VTracer-tuned level, 2.5× PerfectVector's anchors. Where it is lost:
+
+- **Match: almost all off pixels lie on edges.** Share of off pixels within 2 px of an edge of the clean original:
+  83 % (still life), 95–100 % on the other seven. Colours inside regions are right; boundaries sit off by about a
+  pixel. Our boundaries run along pixel cracks of the quantized map, so every anti-aliased pixel goes wholly to one
+  side.
+- **Anchors (1): fringe regions.** Regions under 0.05 % of the image: fox 83 of 129 (509 anchors), bakery 203 of 270
+  (1 745 anchors). PerfectVector writes 35 and 68 elements. Most are JPEG/anti-aliasing slivers between two inks; they
+  also bring the extra inks (bakery 15 vs 4).
+- **Anchors (2): stacking repeats edges.** Fox: 702 fitted edge segments become 2 864 anchors in the stacked shapes,
+  because a lower shape's outline follows every edge of the shapes above it. PerfectVector's lower shapes run under
+  their occluders with a few simple curves.
+
+## 4. Targets
+
+On the 8 images, default settings, no edits: mean match ≥ 99.0 %, total anchors ≤ 8 000, colours ≤ 70 — and no
+image worse than today. On our recreate suite: no case worse by the owner's eye (quality first, then calls).
+
+## 5. Plan (in order; each step: unit tests, `pv-bench` before/after, suite check, CHANGELOG row)
+
+**P0 — Harness (half done).** `bench/pv-fetch.sh` + `bench/pv-bench.mjs` (done). Left: (a) check our scorer by
+scoring PerfectVector's and VTracer's own SVGs with it — rasterize with `@resvg/resvg-js` (dev dependency, the renderer
+they used) and reproduce `figures.json` match % within ±0.1; (b) a live variant: `scene build` in Illustrator, export
+SVG, score with resvg, so Illustrator's rendering is in the loop (labelled artboards per AGENTS.md); (c) count anchors
+from the exported SVG the way they do (their counting rules above).
+
+**P1 — Fringes are not regions (region step, `regions.ts`/`quantize.ts`).** A pixel or thin run whose colour lies on
+the line between the two inks beside it (mix t in 0.1–0.9, small residual) is an edge mix: it joins the side its t is
+nearer to, instead of forming a region or an ink. Tell a real thin stroke by its own plateau across the run (scene-plan
+§ 10 idea: a halo is a smooth mix, a stroke has a flat middle). Inks used only by fringes are dropped. Expected: fox
+~40 regions, bakery ~80, colours near theirs; anchors −20–30 %. Check lemon line art and small text don't lose strokes.
+
+**P2 — Sub-pixel edges (`fitedges.ts`).** For each planar-map edge, sample the unsmoothed image along the normal at
+each crack point, project the colours onto the line between the two side inks and take the t = 0.5 crossing as the
+edge point (sub-pixel); fit to those points instead of crack midpoints. Corners and junctions stay where the map puts
+them. This targets the 83–100 % of off pixels on edges; also lets the fitter smooth less (scene-plan § 10: "fit to
+sub-pixel edge positions"). Expected: match +1.5–2 points on bakery, lemon, still life.
+
+**P3 — Occlusion-aware outlines (`stack.ts`).** In the stacked build, a run of a lower shape's outline that lies under
+a higher shape it continues under is free: replace it by the simplest curve that stays inside the occluder (a 1 px
+margin keeps the print overlap): a straight chord, or a smooth bridge continuing the tangents at both ends, or the
+lower shape's fitted primitive (an eye white under its pupil becomes a whole ellipse). A hole whose inside is wholly
+drawn by higher shapes is dropped, so most shapes become one contour like theirs. Expected: anchors ÷ 2–3 on fox,
+bakery, still life; match unchanged (hidden parts don't render). Risk: a designer moving a top shape sees the
+simplified part — that is the point (whole shapes), but check with the owner.
+
+**P4 — Arc and conic pieces (`fitcurve.ts`).** Before a free cubic, try a circular/elliptical arc for each piece
+between corners (algebraic conic fit, accepted within tolerance); an arc up to 90° is one cubic in Illustrator, so
+anchors fall where the outline is round and curves look drawn, not traced. With P3, a partly hidden circle is a full
+`ellipse` primitive. We keep sharp corners (their tiny corner arcs are not copied).
+
+**P5 — Palette and defaults.** After P1, merge small inks that are mixes of two others; check whether `colors` 16 /
+`min_de` 6 are still the right defaults (their 4-colour images should come out at 4–5). The aim is no settings: a
+default analyze + build reaches § 4 without edits, which also cuts agent calls (F23).
+
+**P6 — Gate and docs.** Recreate suite pass on the new build (owner verdicts, labelled artboards),
+`test/live-scene.mjs`, benchmarks.md row with the final `pv-bench` table; README only if the numbers go there (from
+benchmarks.md).
+
+**Not adopted:** a learned model (no training data or GPU on users' machines; would not ship in the npm package);
+rounding every corner with tiny arcs; text as paths only (we keep live text through `text` edits).

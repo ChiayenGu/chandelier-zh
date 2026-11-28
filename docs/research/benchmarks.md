@@ -913,6 +913,20 @@ build without `drop in`). (6) A wrong guide costs most: 09 v3 (248 k) followed t
 shapes". (7) Small slips add a round each (`content_box` read as corners, a session in pt, font trial and error,
 guessed argument names). Improvements: [changelog](../../CHANGELOG.md); open items: [roadmap](../roadmap.md#recreation-quality-and-cost-from-milestone-06).
 
+## 2k. `scene` on PerfectVector's tracer benchmark — 2026-11-28
+
+Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), scored with their metrics by
+`node bench/pv-bench.mjs` (our rasterizer, not resvg yet). macOS 27.2, Node 22.23.3, commit cc5a72d, no Illustrator,
+`scene analyze` defaults.
+
+| | anchors (8 images) | fill colours | mean pixel match |
+|---|---:|---:|---:|
+| `scene` (baseline) | 19 118 | 78 | 96.83 % |
+| PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
+| VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
+
+Per image and the analysis: [perfectvector.md § 3](perfectvector.md#3-where-scene-stands-baseline-2026-11-28).
+
 ## 3. Targets
 
 | Metric | Target | Status |
