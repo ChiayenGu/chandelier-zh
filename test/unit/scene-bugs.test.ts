@@ -78,3 +78,14 @@ describe('scene analyze options (F28, F37)', () => {
     expect(analyze(im, { ...P, crop: [0, 0, 60, 40], margin: 0 }, { dir: '/tmp', path: 'x' }).work.w).toBe(60);
   });
 });
+
+describe('an ink pulled off its colour by the crop margin (05 v4, 2026-11-28)', () => {
+  it('colors 2: the logo blue stays the blue when the margin takes in a grey pasteboard', () => {
+    // white panel with a blue mark, a wide grey pasteboard round it; the crop is the mark, its margin reaches the grey
+    const im = paint(400, 300, [rect(100, 80, 200, 140, WHITE), ellipse(200, 150, 40, 40, [0, 109, 182])], { bg: [150, 150, 150], noise: 1 });
+    const s = analyze(im, { ...P, colors: 2, photo: false, crop: [140, 95, 120, 110] }, { dir: '/tmp', path: 'x' });
+    const [ix, iy, iw, ih] = s.inner!, id = s.seg.map[Math.round(iy + ih / 2) * s.work.w + Math.round(ix + iw / 2)], c = s.colours[s.meta[id].colour];
+    // #006db6 is L 45, a 3, b −46
+    expect(Math.hypot(c.L - 45, c.a - 3, c.b + 46)).toBeLessThan(6);
+  });
+});

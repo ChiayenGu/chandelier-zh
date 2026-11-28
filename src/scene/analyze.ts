@@ -255,6 +255,19 @@ export function ownInks(s: Scene, minInner: number): number {
     for (const i of far) if (s.meta[i].colour === ci) { const m = inner[i]; n += m.n; L += m.L * m.n; a += m.a * m.n; b += m.b * m.n; }
     if (n) s.colours[ci] = { L: L / n, a: a / n, b: b / n };
   }
+  // at the `colors` cap no ink can be added: an old ink whose regions' insides all sit far from it (a crop's margin
+  // took in a grey pasteboard and k-means averaged it into the logo blue, case 05) moves to them instead. Only when
+  // they agree (each within T of their mean) and the regions without an inside of their own (n = 0) don't count.
+  // Artwork only: a photo's insides carry its lighting (case 06 got worse)
+  for (let ci = 0; ci < (s.photo ? 0 : first); ci++) {
+    const ids = R.map((_, i) => i).filter((i) => R[i].area && s.meta[i].colour === ci && inner[i].n >= minInner);
+    let n = 0, L = 0, a = 0, b = 0;
+    for (const i of ids) { const m = inner[i]; n += m.n; L += m.L * m.n; a += m.a * m.n; b += m.b * m.n; }
+    if (!n) continue;
+    const mean = { L: L / n, a: a / n, b: b / n }, c = s.colours[ci];
+    if (de76(mean.L, mean.a, mean.b, c.L, c.a, c.b) <= T) continue;
+    if (ids.every((i) => de76(inner[i].L, inner[i].a, inner[i].b, mean.L, mean.a, mean.b) <= T)) { s.colours[ci] = mean; moved++; }
+  }
   return moved;
 }
 
