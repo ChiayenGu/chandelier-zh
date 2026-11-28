@@ -335,6 +335,8 @@ New:
 - `src/scene/overlay.ts`, `summary.ts`, `edits.ts` (`parseEdit`, `applyEdits`), `store.ts` (`put`, `get`, `save`,
   `load`), `analyze.ts` (`analyze`, `recompute`), `build.ts` (`buildSteps`).
 - S2: `primitives.ts`, `ramps.ts`, `soft.ts` (soft-shaded areas cut along creases, F38). S3: `refine.ts`.
+- `svg.ts` (`sceneSvg`, `shapesSvg`, `loopsD`): the scene as SVG without Illustrator, for `bench/pv-bench.mjs`
+  ([perfectvector.md](perfectvector.md)); `analyze.ts` `renderShapes` feeds both it and the renderer.
 - `src/tools/scene.ts` (`ToolDef` with `run()`).
 - Tests: `test/unit/scene-fixtures.ts`, `test/unit/scene-*.test.ts`, `test/live-scene.mjs`.
 - `bench/scene-bench.mjs <image> [--map …]` (stdout only).

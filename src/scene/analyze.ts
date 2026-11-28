@@ -14,7 +14,7 @@ import { fitEdges } from './fitedges.js';
 import { zOrder, stacked, fillers, type Shape } from './stack.js';
 import { partPts } from './planar.js';
 import { detectPrimitive, primSegs, type Prim } from './primitives.js';
-import { rasterize, rmse } from './raster.js';
+import { rasterize, rmse, type RShape } from './raster.js';
 import { centreline, strokeOutline } from './stroke.js';
 import { DETAIL, type Params, type Scene } from './types.js';
 
@@ -312,6 +312,14 @@ function geometryMap(s: Scene): Int32Array {
 }
 
 /** geometry and checks from the current labels and meta */
+/** the scene's shapes as our renderer (and the SVG writer) draw them: colour, gradient, blend, even-odd */
+export function renderShapes(s: Scene): RShape[] {
+  return s.shapes.map((sh) => {
+    const rp = s.ramps[sh.region];
+    return { loops: sh.loops, rgb: colourRgb(s, sh.region), evenodd: sh.holes, id: sh.region, blend: sh.blend, grad: rp ? { ...rp, c0: labToRgb(rp.c0[0], rp.c0[1], rp.c0[2]), c1: labToRgb(rp.c1[0], rp.c1[1], rp.c1[2]) } : undefined };
+  });
+}
+
 export function recompute(s: Scene): void {
   const { w, h } = s.work;
   s.seg.regions = regionStats(s.seg.map, w, h, s.seg.regions.length, s.lab, s.quant.labels);
@@ -336,10 +344,7 @@ export function recompute(s: Scene): void {
   for (const sh of shapes) { const p = s.prims[sh.region]; if (p) { sh.loops = [primSegs(p)]; sh.holes = false; } }
   s.shapes = shapes;
   s.ramps = s.seg.regions.map((r, id) => (r.area && s.meta[id].ramp ? rampOf(s.seg.map, w, h, s.lab, id) : null));
-  const out = rasterize(shapes.map((sh) => {
-    const rp = s.ramps[sh.region];
-    return { loops: sh.loops, rgb: colourRgb(s, sh.region), evenodd: sh.holes, id: sh.region, blend: sh.blend, grad: rp ? { ...rp, c0: labToRgb(rp.c0[0], rp.c0[1], rp.c0[2]), c1: labToRgb(rp.c1[0], rp.c1[1], rp.c1[2]) } : undefined };
-  }), w, h, { ids: true, bg: [255, 255, 255] });
+  const out = rasterize(renderShapes(s), w, h, { ids: true, bg: [255, 255, 255] });
   s.render = out.img;
   s.drawn = out.ids;
   s.estRmse = Math.round((s.inner ? rmse(crop(s.work, ...(s.inner as [number, number, number, number])), crop(out.img, ...(s.inner as [number, number, number, number]))) : rmse(s.work, out.img)) * 1000) / 1000;

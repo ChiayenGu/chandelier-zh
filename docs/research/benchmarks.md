@@ -916,12 +916,12 @@ guessed argument names). Improvements: [changelog](../../CHANGELOG.md); open ite
 ## 2k. `scene` on PerfectVector's tracer benchmark — 2026-11-28
 
 Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), scored with their metrics by
-`node bench/pv-bench.mjs` (our rasterizer, not resvg yet). macOS 27.2, Node 22.23.3, commit cc5a72d, no Illustrator,
+`node bench/pv-bench.mjs` (resvg, their counting rules; `--check` reproduces their figures exactly). macOS 27.2, Node 22.23.3, commit cc5a72d, no Illustrator,
 `scene analyze` defaults.
 
 | | anchors (8 images) | fill colours | mean pixel match |
 |---|---:|---:|---:|
-| `scene` (baseline) | 19 118 | 78 | 96.83 % |
+| `scene` (baseline) | 19 118 | 82 | 96.82 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 

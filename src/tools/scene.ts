@@ -129,7 +129,8 @@ async function doBuild(s: Scene, a: any, ctx: Ctx): Promise<CallToolResult> {
   const plan = buildSteps(s, { rect, bleed: a.bleed, layer, artboard: a.artboard, position: a.position ?? (present ? undefined : 'top'), clear, ptPerUnit: ({ pt: 1, px: 1, mm: 72 / 25.4, in: 72 } as Record<string, number>)[ctx.settings.units] ?? 1 });
   const batch = ctx.tools.get('batch')!;
   // every created uuid is needed to record the build, so the inner batches reply in full (brief lists 20 per step)
-  const inner: Ctx = { ...ctx, settings: { ...ctx.settings, reply: 'full' } };
+  // and unclipped: a large scene's reply passes the 20 000-character budget, and clipped text is no longer JSON
+  const inner: Ctx = { ...ctx, settings: { ...ctx.settings, reply: 'full' }, unclipped: true };
   const items: Record<string, string> = {}, warnings: string[] = [];
   for (const steps of plan.batches) {
     const res = await batch.run!({ steps, rollback: true, stop_on_error: true }, inner);

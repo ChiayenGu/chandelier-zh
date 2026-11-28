@@ -31,8 +31,8 @@ Goal: `scene` on flat art as clean as PerfectVector, no settings — on their pu
 ≥ 99.0 % (now 96.83, theirs 99.13), total anchors ≤ 8 000 (now 19 118, theirs 7 751). Findings, baseline and the
 plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, score `node bench/pv-bench.mjs`.
 
-- [ ] 🔄 P0 harness: fetch + offline scorer done; left: score their SVGs with resvg to check our scorer (±0.1 of
-  `figures.json`), live variant (build → SVG export → resvg), anchor count from the exported SVG
+- [x] ✅ P0 harness (2026-11-28): their scorer reproduced exactly (`pv-bench --check`), scene → SVG offline, live
+  build → export → `--svg` equals the offline score; fixed `scene build` on large scenes (clipped batch reply)
 - [ ] ⏳ P1 fringes are not regions: edge-mix pixels join the nearer side; drop fringe-only inks (fox 83 of 129
   regions and bakery 203 of 270 are under 0.05 %)
 - [ ] ⏳ P2 sub-pixel edges: fit to the t = 0.5 crossing between the two side inks (83–100 % of off pixels lie within

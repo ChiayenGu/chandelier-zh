@@ -89,3 +89,22 @@ describe('an ink pulled off its colour by the crop margin (05 v4, 2026-11-28)', 
     expect(Math.hypot(c.L - 45, c.a - 3, c.b + 46)).toBeLessThan(6);
   });
 });
+
+// pv-bench P0 (2026-11-28): scene build parses batch's reply as JSON; on a large scene (bakery 270 regions) the
+// reply passed the 20 000-character budget, was clipped, and the build failed after its items were made.
+describe('batch reply for an inner caller', () => {
+  it('is not clipped when ctx.unclipped (scene build), is clipped otherwise', async () => {
+    const { TOOLS } = await import('../../src/tools/index.js');
+    const { defaultSettings } = await import('../../src/settings.js');
+    const tools = new Map(TOOLS.map((t) => [t.name, t]));
+    const big = { results: [{ ok: true, data: { items: Array.from({ length: 2000 }, (_, i) => ({ uuid: String(100000 + i), name: 'Scene r' + i })) } }], completed: 1, total: 1 };
+    const rt = { cmd: async () => ({ ok: true, data: JSON.parse(JSON.stringify(big)) }) };
+    const ctx = { T: { call: async () => ({}) }, rt, tmp: '/tmp', created: new Set<string>(), settings: { ...defaultSettings(), reply: 'full' as const }, tools } as never;
+    const args = { steps: [{ tool: 'create_shape', args: { items: [{ type: 'rect', rect: [0, 0, 10, 10] }] } }] };
+    const plain = await tools.get('batch')!.run!(args, ctx);
+    expect((plain.content[0] as { text: string }).text).toContain('[truncated');
+    const inner = await tools.get('batch')!.run!(args, { ...(ctx as object), unclipped: true } as never);
+    const d = JSON.parse((inner.content[0] as { text: string }).text);
+    expect(d.results[0].data.items).toHaveLength(2000);
+  });
+});

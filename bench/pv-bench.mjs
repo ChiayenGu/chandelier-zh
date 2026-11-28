@@ -1,33 +1,63 @@
 #!/usr/bin/env node
-// PerfectVector's public benchmark (perfectvector.com/vtracer-alternative), scored offline with their metrics:
-// anchors (one per segment end), fill colours, pixel match = share of pixels within 32/255 per RGB channel of the
-// clean original. Our side uses scene's own rasterizer (no Illustrator). Data: tmp/perfectvector/bench/<id>/
-// {input.jpg, clean.png} + tmp/perfectvector/dl/figures.json (git-ignored; bench/pv-fetch.sh downloads them; docs/research/perfectvector.md).
-// usage: node bench/pv-bench.mjs [ids…] [--colors 16] [--detail normal]
-import { readFileSync, readdirSync } from 'node:fs';
-import { decodeImage, resize } from '../dist/image.js';
+// PerfectVector's public tracer benchmark (perfectvector.com/vtracer-alternative): 8 images, scored with their metrics
+// and their renderer (resvg) — anchors (one per segment end), elements, fill colours, pixel match = share of pixels
+// within 32/255 in every RGB channel of the clean original. `node bench/pv-bench.mjs --check` reproduces their
+// figures.json from their own SVGs (exact on all 24, 2026-11-28). Data: bench/pv-fetch.sh → git-ignored
+// tmp/perfectvector/; plan and findings: docs/research/perfectvector.md.
+//
+//   node bench/pv-bench.mjs [ids…] [--colors 16] [--detail normal] [--out dir]   scene analyze → SVG (no Illustrator)
+//   node bench/pv-bench.mjs --svg <dir> [ids…]     score <dir>/<id>.svg (e.g. Illustrator exports of scene builds)
+//   node bench/pv-bench.mjs --check                score their SVGs (perfectvector, vtracer-tuned, vtracer)
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { decodeImage } from '../dist/image.js';
 import { analyze } from '../dist/scene/analyze.js';
+import { sceneSvg } from '../dist/scene/svg.js';
+import { renderSvg, match, svgStats } from './pv-svg.mjs';
 
 const root = 'tmp/perfectvector', args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : d; };
-const colors = +opt('--colors', 16), detail = opt('--detail', 'normal');
+const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? (args.splice(i, 1), true) : false; };
+const colors = +opt('--colors', 16), detail = opt('--detail', 'normal'), svgDir = opt('--svg'), check = flag('--check');
+const outDir = opt('--out', `${root}/out/scene`);
+if (!existsSync(`${root}/dl/figures.json`)) { console.error('no data: run bench/pv-fetch.sh first'); process.exit(1); }
 const fig = JSON.parse(readFileSync(`${root}/dl/figures.json`, 'utf8'));
-const ids = args.length ? args : readdirSync(`${root}/bench`);
-const match = (a, b) => { let ok = 0; const n = a.w * a.h; for (let i = 0; i < n; i++) { const j = i * 3; if (Math.abs(a.rgb[j] - b.rgb[j]) <= 32 && Math.abs(a.rgb[j + 1] - b.rgb[j + 1]) <= 32 && Math.abs(a.rgb[j + 2] - b.rgb[j + 2]) <= 32) ok++; } return 100 * ok / n; };
-const tot = { a: 0, pa: 0, c: 0, pc: 0, m: 0, pm: 0 };
-console.log('id                 ours: anchors colours match%   PV: anchors colours match%   ms');
-for (const id of ids) {
-  const src = decodeImage(readFileSync(`${root}/bench/${id}/input.jpg`)), clean = decodeImage(readFileSync(`${root}/bench/${id}/clean.png`));
-  const t = performance.now();
-  const s = analyze(src, { image: id, colors, minDe: 6, detail, maxPx: Math.max(src.w, src.h) }, { dir: '/dev/null', path: id });
-  const ms = Math.round(performance.now() - t);
-  const anchors = s.shapes.reduce((a, sh) => a + sh.loops.reduce((x, l) => x + l.length, 0), 0);
-  const drawn = s.seg.regions.filter((r) => r.area > 0 && !s.meta[r.id].drop);
-  const cols = new Set(drawn.map((r) => s.meta[r.id].colour)).size;
-  const ref = clean.w === s.render.w ? clean : resize(clean, s.render.w, s.render.h);
-  const m = match(s.render, ref), pv = fig.samples.find((x) => x.id === id).results.perfectvector;
-  Object.assign(tot, { a: tot.a + anchors, pa: tot.pa + pv.anchors, c: tot.c + cols, pc: tot.pc + pv.fillColors, m: tot.m + m, pm: tot.pm + pv.matchPercent });
-  console.log(`${id.padEnd(18)} ${String(anchors).padStart(12)} ${String(cols).padStart(7)} ${m.toFixed(2).padStart(7)}   ${String(pv.anchors).padStart(11)} ${String(pv.fillColors).padStart(7)} ${pv.matchPercent.toFixed(2).padStart(7)}  ${ms}`);
+const ids = args.length ? args : fig.samples.map((s) => s.id);
+const clean = (id) => decodeImage(readFileSync(`${root}/bench/${id}/clean.png`));
+const score = (file, ref) => ({ ...svgStats(file), match: match(renderSvg(file, ref.w), ref) });
+const f2 = (v) => v.toFixed(2);
+
+if (check) {
+  let bad = 0;
+  for (const id of ids) {
+    const ref = clean(id), s = fig.samples.find((x) => x.id === id);
+    for (const t of ['perfectvector', 'vtracer-tuned', 'vtracer']) {
+      const r = score(`${root}/bench/${id}/${t}.svg`, ref), p = s.results[t];
+      const ok = Math.abs(r.match - p.matchPercent) < 0.006 && r.anchors === p.anchors && r.elements === p.elements && r.fillColors === p.fillColors;
+      if (!ok) bad++;
+      console.log(`${ok ? 'ok  ' : 'DIFF'} ${id.padEnd(17)} ${t.padEnd(14)} match ${f2(r.match)}/${p.matchPercent} anchors ${r.anchors}/${p.anchors} elements ${r.elements}/${p.elements} fills ${r.fillColors}/${p.fillColors}`);
+    }
+  }
+  console.log(bad ? `${bad} differ from figures.json` : 'all equal to figures.json');
+  process.exit(bad ? 1 : 0);
 }
-const n = ids.length;
-console.log(`${'total / mean'.padEnd(18)} ${String(tot.a).padStart(12)} ${String(tot.c).padStart(7)} ${(tot.m / n).toFixed(2).padStart(7)}   ${String(tot.pa).padStart(11)} ${String(tot.pc).padStart(7)} ${(tot.pm / n).toFixed(2).padStart(7)}`);
+
+if (!svgDir) mkdirSync(outDir, { recursive: true });
+const tot = { a: 0, pa: 0, c: 0, pc: 0, e: 0, pe: 0, m: 0, pm: 0 };
+console.log(`${'image'.padEnd(17)} ${'anchors'.padStart(7)} ${'PV'.padStart(5)}  ${'elems'.padStart(5)} ${'PV'.padStart(4)}  ${'fills'.padStart(5)} ${'PV'.padStart(3)}  ${'match%'.padStart(6)} ${'PV'.padStart(6)}${svgDir ? '' : '     ms'}`);
+for (const id of ids) {
+  const ref = clean(id), pv = fig.samples.find((x) => x.id === id).results.perfectvector;
+  let file = `${svgDir}/${id}.svg`, ms = '';
+  if (!svgDir) {
+    const src = decodeImage(readFileSync(`${root}/bench/${id}/input.jpg`)), t = performance.now();
+    const s = analyze(src, { image: id, colors, minDe: 6, detail, maxPx: Math.max(src.w, src.h) }, { dir: '/dev/null', path: id });
+    ms = String(Math.round(performance.now() - t)).padStart(7);
+    file = `${outDir}/${id}.svg`;
+    writeFileSync(file, sceneSvg(s));
+  }
+  const r = score(file, ref);
+  tot.a += r.anchors; tot.pa += pv.anchors; tot.e += r.elements; tot.pe += pv.elements; tot.c += r.fillColors; tot.pc += pv.fillColors; tot.m += r.match; tot.pm += pv.matchPercent;
+  console.log(`${id.padEnd(17)} ${String(r.anchors).padStart(7)} ${String(pv.anchors).padStart(5)}  ${String(r.elements).padStart(5)} ${String(pv.elements).padStart(4)}  ${String(r.fillColors).padStart(5)} ${String(pv.fillColors).padStart(3)}  ${f2(r.match).padStart(6)} ${f2(pv.matchPercent).padStart(6)}${ms}`);
+}
+const k = ids.length;
+console.log(`${'total / mean'.padEnd(17)} ${String(tot.a).padStart(7)} ${String(tot.pa).padStart(5)}  ${String(tot.e).padStart(5)} ${String(tot.pe).padStart(4)}  ${String(tot.c).padStart(5)} ${String(tot.pc).padStart(3)}  ${f2(tot.m / k).padStart(6)} ${f2(tot.pm / k).padStart(6)}`);
+if (!svgDir) console.log(`SVGs: ${outDir}/`);

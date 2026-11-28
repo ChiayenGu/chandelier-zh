@@ -35,7 +35,7 @@ where the artwork's edges are — with no settings. Roadmap: "Vectorization pari
 ## 3. Where `scene` stands (baseline, 2026-11-28)
 
 `node bench/pv-bench.mjs` — `scene analyze` defaults (`colors` 16, `min_de` 6, `detail` normal, `max_px` = image
-size), our own anti-aliased rasterizer instead of resvg (§ 5 P0 checks the difference), anchors = segments of the
+size), our own anti-aliased rasterizer (resvg after P0: 96.82 %, the same), anchors = segments of the
 stacked shapes the build would write. macOS 27.2, Node 22.23.3, commit cc5a72d, no Illustrator.
 
 | Image | ours: anchors | colours | match % | PerfectVector: anchors | colours | match % | VTracer tuned: anchors | match % |
@@ -70,11 +70,9 @@ image worse than today. On our recreate suite: no case worse by the owner's eye 
 
 ## 5. Plan (in order; each step: unit tests, `pv-bench` before/after, suite check, CHANGELOG row)
 
-**P0 — Harness (half done).** `bench/pv-fetch.sh` + `bench/pv-bench.mjs` (done). Left: (a) check our scorer by
-scoring PerfectVector's and VTracer's own SVGs with it — rasterize with `@resvg/resvg-js` (dev dependency, the renderer
-they used) and reproduce `figures.json` match % within ±0.1; (b) a live variant: `scene build` in Illustrator, export
-SVG, score with resvg, so Illustrator's rendering is in the loop (labelled artboards per AGENTS.md); (c) count anchors
-from the exported SVG the way they do (their counting rules above).
+**P0 — Harness (done 2026-11-28, journal below).** `bench/pv-fetch.sh` downloads the data; `bench/pv-bench.mjs`
+writes `scene`'s shapes as SVG (`src/scene/svg.ts`) and scores any SVG with resvg and their counting rules
+(`bench/pv-svg.mjs`); `--check` reproduces their figures exactly; `--svg <dir>` scores Illustrator exports.
 
 **P1 — Fringes are not regions (region step, `regions.ts`/`quantize.ts`).** A pixel or thin run whose colour lies on
 the line between the two inks beside it (mix t in 0.1–0.9, small residual) is an edge mix: it joins the side its t is
@@ -111,3 +109,33 @@ benchmarks.md).
 
 **Not adopted:** a learned model (no training data or GPU on users' machines; would not ship in the npm package);
 rounding every corner with tiny arcs; text as paths only (we keep live text through `text` edits).
+
+## 6. Journal — what was changed, why, and what it did
+
+One entry per step, newest last. Numbers: `node bench/pv-bench.mjs` (8 images, mean match %, total anchors), macOS
+27.2, Node 22.23.3, Illustrator 29.1.0 where a live build is involved.
+
+### 2026-11-28 · P0 harness
+
+- **Scorer = theirs.** `bench/pv-svg.mjs` renders an SVG with `@resvg/resvg-js` 2.6.2 (new dev dependency; the
+  renderer their benchmark names) at the clean original's width and counts anchors (segment ends per subpath, the
+  closing duplicate removed; circle/ellipse/rect 4, rounded rect 8), elements and fills (inherited through `<g>`,
+  black when unset; nothing inside `<clipPath>`/`<defs>`). `node bench/pv-bench.mjs --check` on their 24 SVGs
+  (PerfectVector, VTracer tuned, VTracer default × 8): match %, anchors, elements and fills **all equal to their
+  `figures.json`** — so our numbers and theirs are on one scale.
+- **Our side offline.** `src/scene/svg.ts` writes the analysed scene as SVG (the shapes our own renderer draws:
+  cubic outlines, even-odd holes, linear ramps, multiply layers); `renderShapes()` moved out of `recompute()` in
+  `analyze.ts` so the renderer and the writer share it. Scored with resvg: 96.82 % (our own rasterizer said 96.83 %),
+  so `est_rmse`-style internal checks are a fair proxy.
+- **Live check.** One document, 8 labelled artboards (`tmp/perfectvector/out/pv-bench-live.ai`), `scene analyze` +
+  `scene build` per image (2 calls each), SVG export, scored with `--svg`: on the 5 images that built, anchors 3 850
+  vs 3 854 offline, match equal to two decimals. **The offline loop predicts the Illustrator result**; later steps are
+  measured offline and checked live at the end.
+- **Bug found and fixed:** `scene build` failed on the three largest scenes (bakery 270 regions, still life 269,
+  lemon 262) with "not valid JSON": it runs `batch` with full replies and parses the text, but `batch` clips any reply
+  at 20 000 characters. Worse, the items were already made (the build is recorded only after the parse). Fix: an
+  inner caller sets `ctx.unclipped` (new optional `Ctx` field) and `batch` returns the whole JSON; unit test in
+  `scene-bugs.test.ts`. The running MCP server needs a reconnect to load it; the leftovers on those three layers are
+  found by name on the rebuild.
+- Baseline stays: **96.82 % match, 19 118 anchors, 82 fills** (PerfectVector 99.13 %, 7 751, 65). Fills count a
+  gradient as one fill, so ramps raise ours slightly over the earlier 78 inks.

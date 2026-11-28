@@ -75,7 +75,7 @@ files: run the steps on each file (paths, folders, globs "jobs/*.ai"): open → 
     d.results.forEach((r, i) => { if (r.ok) { tools.get(a.steps[i].tool)?.after?.(r.data, parsed[i], ctx); r.data = project(a.steps[i].tool, r.data, parsed[i], ctx.settings); } });
     let out: unknown = d;
     if (a.results === 'errors') out = { ...d, results: d.results.map((r, i) => (r.ok ? null : { step: i, ...r })).filter(Boolean) };
-    const content: { type: 'text'; text: string }[] = [{ type: 'text', text: clip(J(out)) }];
+    const content: { type: 'text'; text: string }[] = [{ type: 'text', text: ctx.unclipped ? J(out) : clip(J(out)) }];
     if (env.warnings?.length) content.push({ type: 'text', text: 'warnings: ' + J(env.warnings) });
     return { content, isError: d.failed_step !== undefined };
   },

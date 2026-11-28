@@ -14,6 +14,8 @@ export interface Ctx {
   settings: Settings;
   /** all tools by name (batch looks steps up here) */
   tools: Map<string, ToolDef>;
+  /** a tool calling another and parsing its JSON reply (scene build → batch): no response budget, the text stays JSON */
+  unclipped?: boolean;
 }
 
 /** A tool step as the runtime runs it (alone, or inside batch). */
