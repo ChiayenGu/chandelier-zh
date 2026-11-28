@@ -67,6 +67,8 @@ describe('soft-shaded areas cut along creases (F38)', () => {
     const off = analyze(petals(noise), { ...P, photo: false, soft: false }, { dir: '/tmp', path: 'x' });
     expect(off.seg.map[100 * off.work.w + 110]).not.toBe(off.seg.map[100 * off.work.w + 80]);
     expect(summary(s)).toMatch(/soft shading/);
+    // no merge hint between two pieces cut apart at a crease
+    expect(summary(s)).not.toMatch(new RegExp(`merge r(${a}|${b}) r(${a}|${b}) `));
   });
 
   it('flat inks with JPEG noise and a photo are left alone', () => {

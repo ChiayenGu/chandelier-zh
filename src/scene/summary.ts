@@ -77,8 +77,11 @@ export function summary(s: Scene, o: SummaryOpts = {}): string {
   hints.splice(4);
   findOverlaps(s).filter((o) => !s.meta[o.a].multiply && !s.meta[o.x].drop).slice(0, 3).forEach((o) => hints.push(`r${o.x} ≈ r${o.a} × r${o.b} over r${o.s} (ΔE ${o.de}: layers r${o.a} r${o.b})`));
   const pairs: [number, number, number][] = [];
+  const softSet = new Set(soft);
   for (const r of regs) for (const n of r.nbrs.keys()) {
     const q = s.seg.regions[n];
+    // two pieces of a soft area were cut apart at a crease on purpose (F38): their means are close by nature
+    if (softSet.has(r.id) && softSet.has(n)) continue;
     // tiny regions are the drop hint's (F23: ΔE 1–2 merges of 0.01 % specks filled the hint line on 08)
     if (n > r.id && q.area >= total * 5e-4 && r.area >= total * 5e-4) { const d = de76(r.L, r.a, r.b, q.L, q.a, q.b); if (d < minDe * 1.5) pairs.push([d, r.id, n]); }
   }
