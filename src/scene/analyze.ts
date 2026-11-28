@@ -3,11 +3,12 @@
 import { createHash } from 'node:crypto';
 import { fitLongest, crop, type Img } from '../image.js';
 import { rgbToLab, labToRgb, de76, type Lab } from './color.js';
-import { planeStats, findRamps, rampOf } from './ramps.js';
+import { planeStats, fitPlane, findRamps, rampOf } from './ramps.js';
 import { rectify } from './rectify.js';
 import { bilateral } from './smooth.js';
 import { quantize, type Quant } from './quantize.js';
-import { segment, regionStats } from './regions.js';
+import { segment, regionStats, compact } from './regions.js';
+import { blur, borderSoftness, softAreas, creasePieces, spans as spansOf } from './soft.js';
 import { planarMap } from './planar.js';
 import { fitEdges } from './fitedges.js';
 import { zOrder, stacked, fillers, type Shape } from './stack.js';
@@ -97,9 +98,14 @@ export function analyze(src: Img, p: Params, o: { id?: string; dir: string; path
   const minArea = Math.max(4, Math.round(Math.max(12, area * 5e-5) * d.area));
   const seg = segment(lab, quant.labels, { minDe: p.minDe, minArea, centres: quant.centres });
   if (inner) { cutToCrop(seg.map, work.w, work.h, inner); seg.regions = regionStats(seg.map, work.w, work.h, seg.regions.length, lab, quant.labels); }
-  // ramps: bands of one gradient. A photo's are lighting: merged into one flat region; artwork's: a hint
+  // soft-shaded areas (F38): bands cut along creases instead, one gradient per piece (artwork only)
+  const softPx = photo || p.soft === false ? null : softSplit(seg, work, lab, quant.labels, p.minDe, minArea, area);
+  const softIds = new Set<number>();
+  if (softPx) for (let i = 0; i < softPx.length; i++) if (softPx[i] && seg.map[i] >= 0) softIds.add(seg.map[i]);
+  // ramps: bands of one gradient. A photo's are lighting: merged into one flat region; artwork's: a hint (soft pieces
+  // already have their own)
   const st = planeStats(seg.map, work.w, work.h, lab, seg.regions.length);
-  const rampGroups = findRamps(seg.regions, st, p.minDe, Math.max(minArea, area * 5e-4)).map((ids) => {
+  const rampGroups = findRamps(seg.regions.map((r) => (softIds.has(r.id) ? { ...r, area: 0 } : r)), st, p.minDe, Math.max(minArea, area * 5e-4)).map((ids) => {
     const L = ids.map((i) => seg.regions[i].L);
     return { ids, dL: Math.round(Math.max(...L) - Math.min(...L)), merged: photo };
   });
@@ -118,10 +124,71 @@ export function analyze(src: Img, p: Params, o: { id?: string; dir: string; path
     pm: null as never, fits: [], z: [], prims: [], ramps: [], shapes: [], render: work, iou: [], estRmse: 0, ms: 0,
   };
   if (p.ownInks !== false) ownInks(s, Math.max(minArea, 20));
+  // a soft piece whose colour changes across it is a gradient (the rest stay flat)
+  if (softIds.size) {
+    for (const id of softIds) {
+      const rp = seg.regions[id].area ? rampOf(seg.map, work.w, work.h, lab, id) : null;
+      if (rp && de76(rp.c0[0], rp.c0[1], rp.c0[2], rp.c1[0], rp.c1[1], rp.c1[2]) >= p.minDe) s.meta[id].ramp = true;
+    }
+    s.soft = [...softIds].sort((x, y) => x - y);
+  }
   s.initial = snapshot(s);
   recompute(s);
   s.ms = Math.round(performance.now() - t0);
   return s;
+}
+
+/** F38: soft areas of artwork cut along their creases. Replaces seg's map and regions; returns 1 per pixel of a soft area */
+function softSplit(seg: ReturnType<typeof segment>, work: Img, lab: Lab, labels: Uint8Array, minDe: number, minArea: number, area: number): Uint8Array | null {
+  const { w, h } = work, raw = rgbToLab(work);
+  const fine = { w, h, L: blur(raw.L, w, h, 1), A: blur(raw.A, w, h, 1), B: blur(raw.B, w, h, 1) };
+  const spans = spansOf(seg.map, fine, seg.regions.length);
+  // a gradient quantizes into several bands: an area needs 3 or more of a piece's size (a flat ink with two noise
+  // fragments next to it is not one)
+  const minPiece = Math.max(minArea * 4, area * 0.002);
+  const areas = softAreas(seg.regions, borderSoftness(seg.map, fine), minDe, area * 0.005, spans).filter((ids) => ids.filter((i) => seg.regions[i].area >= minPiece).length >= 3);
+  if (!areas.length) return null;
+  const flag = new Uint8Array(w * h);
+  let next = seg.regions.length;
+  for (const ids of areas) {
+    const { piece, count } = creasePieces(seg.map, raw.L, w, h, ids, minPiece);
+    for (let i = 0; i < piece.length; i++) if (piece[i] >= 0) { seg.map[i] = next + piece[i]; flag[i] = 1; }
+    next += count;
+    // what lies far off its piece's gradient is a detail of its own (a flower's dark centre, a deep crease): its own
+    // flat region, drawn on the piece
+    next = detailsOff(seg.map, piece, count, lab, 2 * minDe, minArea, next, flag);
+  }
+  const c = compact(seg, lab, labels);
+  seg.map = c.map; seg.regions = c.regions;
+  return flag;
+}
+
+/** pixels of a soft area more than `de` from their piece's colour plane, in 4-connected blobs of minArea or more,
+ * become regions (ids from `next`, flag cleared); returns the next free id */
+function detailsOff(map: Int32Array, piece: Int32Array, count: number, lab: Lab, de: number, minArea: number, next: number, flag: Uint8Array): number {
+  const { w, h } = lab, n = w * h, fits = planeStats(piece, w, h, lab, count).map((q) => (q.n >= 3 ? fitPlane(q).k : null));
+  const off = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const k = piece[i] >= 0 ? fits[piece[i]] : null;
+    if (!k) continue;
+    const X = (i % w) + 0.5 - w / 2, Y = ((i / w) | 0) + 0.5 - h / 2;
+    const dL = lab.L[i] - (k[0][0] + k[0][1] * X + k[0][2] * Y), dA = lab.A[i] - (k[1][0] + k[1][1] * X + k[1][2] * Y), dB = lab.B[i] - (k[2][0] + k[2][1] * X + k[2][2] * Y);
+    if (dL * dL + dA * dA + dB * dB > de * de) off[i] = 1;
+  }
+  const stack: number[] = [], blob: number[] = [];
+  for (let s0 = 0; s0 < n; s0++) {
+    if (off[s0] !== 1) continue;
+    blob.length = 0; off[s0] = 2; stack.push(s0);
+    while (stack.length) {
+      const i = stack.pop()!, x = i % w;
+      blob.push(i);
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && off[j] === 1) { off[j] = 2; stack.push(j); }
+    }
+    if (blob.length < minArea) continue;
+    for (const i of blob) { map[i] = next; flag[i] = 0; }
+    next++;
+  }
+  return next;
 }
 
 /** a region's colour inside, 2 px or more from its outline (an outline mixes with its neighbours: a small region's

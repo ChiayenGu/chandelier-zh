@@ -27,6 +27,8 @@ export interface Params {
   photo?: boolean;
   /** regions far from their ink get one near their own colour (default on) */
   ownInks?: boolean;
+  /** soft-shaded areas of artwork cut along their creases, one gradient each (F38; default on, false = off) */
+  soft?: boolean;
   /** a crop is read with this margin around it (fraction of its longer side, default 0.2; 0 = off) */
   margin?: number;
 }
@@ -51,6 +53,8 @@ export interface Scene {
   photo: boolean;
   /** ramp groups found at analyze: merged (photo) or offered as a hint */
   rampGroups: { ids: number[]; dL: number; merged: boolean }[];
+  /** regions cut from soft-shaded areas along their creases (F38) */
+  soft?: number[];
   quant: Quant;
   seg: Segmentation;
   colours: Colour[];

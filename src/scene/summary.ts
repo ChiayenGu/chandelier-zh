@@ -65,6 +65,9 @@ export function summary(s: Scene, o: SummaryOpts = {}): string {
   const tiny = drawnRegs.filter((r) => r.area < total * 5e-4);
   if (s.photo && usedColours.length > 6) hints.push(`photo with ${usedColours.length} inks: if the artwork is fewer flat inks rendered with a material (foil, emboss, print on texture), analyze again with colors = that number`);
   if (tiny.length > 60) hints.push(`${tiny.length} regions under 0.05 % (small text or texture): "drop < 0.05", or "text x y w h" over text`);
+  // F38: soft-shaded areas already cut along their creases, one gradient per piece
+  const soft = (s.soft ?? []).filter((i) => s.seg.regions[i]?.area > 0 && !s.meta[i].drop);
+  if (soft.length) hints.push(`soft shading: ${idRanges(soft)} cut along creases, ${soft.filter((i) => s.meta[i].ramp).length} with a gradient ("rN flat" = flat; "merge rA rB" joins two)`);
   for (const g of s.rampGroups) {
     const live = g.ids.filter((i) => s.seg.regions[i].area > 0);
     if (g.merged) { if (live.length && !s.meta[live[0]].ramp) hints.push(`r${live[0]}: lighting flattened (ΔL ${g.dL}; "ramp r${live[0]}" keeps it as a gradient)`); }

@@ -12,9 +12,6 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 
 ### Recreation quality and cost (from milestone 0.6)
 
-- [ ] 🔄 `scene` analyze, soft-shaded areas come out as a patchwork (F38): soft band borders can be told from
-  outlines, but the bands cross the petals; needs a crease-following segmentation
-  ([scene-plan § 10](research/scene-plan.md#10-future-ideas-speed-and-quality-2026-11-27))
 - [ ] 🔄 `scene` runs use more calls than the manual method on flat art (F23): 0.6.1 took edits the runs made by hand
   (F52, F25, F39, hints under 0.05 %); measure in the next suite run, and whether the 2026-11-27 changes (grainy ramp
   hints F29, short curved edges F32, curvature-matched joints) help on real jobs

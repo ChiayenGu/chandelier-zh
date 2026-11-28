@@ -89,7 +89,7 @@ describe('F22 ramp stops where Illustrator puts its default gradient span', () =
       const t = Math.max(0, Math.min(1, (((x - 200) * ux + (y - 150) * uy) / 150 + 1) / 2));
       rgb.set([230 - 140 * t, 120 - 90 * t, 40 + 80 * t].map(Math.round), i);
     }
-    const s = analyze({ w: W, h: H, rgb }, P, { dir: '/tmp', path: 'x' });
+    const s = analyze({ w: W, h: H, rgb }, { ...P, soft: false }, { dir: '/tmp', path: 'x' });
     const ids = s.rampGroups[0].ids;
     applyEdits(s, ['ramp ' + ids.map((i) => 'r' + i).join(' ')]);
     const id = ids[0], rp = s.ramps[id]!, steps = buildSteps(s, { rect: [0, 0, W, H] }).batches[0];
@@ -137,7 +137,7 @@ describe('F29 ramp hints on grainy soft gradients', () => {
   const grad = (c0: number[], c1: number[]) => Array.from({ length: 260 }, (_, i) => rect(20 + i, 30, 1, 140, c0.map((c, k) => Math.round(c + ((c1[k] - c) * i) / 259)) as RGB));
   it('a gradient is a ramp at noise σ 1–8; a step between two flat inks never is', { timeout: 30_000 }, () => {
     for (const noise of [1, 4, 8]) {
-      const g = analyze(paint(300, 200, grad([220, 160, 120], [120, 60, 40]), { bg: [245, 245, 245], noise, jpeg: 70 }), { ...P, photo: false }, { dir: '/tmp', path: 'x' });
+      const g = analyze(paint(300, 200, grad([220, 160, 120], [120, 60, 40]), { bg: [245, 245, 245], noise, jpeg: 70 }), { ...P, photo: false, soft: false }, { dir: '/tmp', path: 'x' });
       expect(g.rampGroups.length).toBeGreaterThan(0);
       const st = analyze(paint(300, 200, [rect(20, 30, 130, 140, [200, 140, 100]), rect(150, 30, 130, 140, [170, 110, 75])], { bg: [245, 245, 245], noise, jpeg: 70 }), { ...P, photo: false }, { dir: '/tmp', path: 'x' });
       expect(st.rampGroups).toEqual([]);

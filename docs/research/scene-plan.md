@@ -334,7 +334,7 @@ New:
 - `src/scene/raster.ts`: `rasterize(shapes, w, h, {evenodd, ids?})`.
 - `src/scene/overlay.ts`, `summary.ts`, `edits.ts` (`parseEdit`, `applyEdits`), `store.ts` (`put`, `get`, `save`,
   `load`), `analyze.ts` (`analyze`, `recompute`), `build.ts` (`buildSteps`).
-- S2: `primitives.ts`, `ramps.ts`. S3: `refine.ts`.
+- S2: `primitives.ts`, `ramps.ts`, `soft.ts` (soft-shaded areas cut along creases, F38). S3: `refine.ts`.
 - `src/tools/scene.ts` (`ToolDef` with `run()`).
 - Tests: `test/unit/scene-fixtures.ts`, `test/unit/scene-*.test.ts`, `test/live-scene.mjs`.
 - `bench/scene-bench.mjs <image> [--map …]` (stdout only).
@@ -478,7 +478,7 @@ Runs and numbers: [benchmarks § 2i](benchmarks.md). Status: ⏳ open · ✅ fix
 | F35 | ✅ | 06 v3 | no edit to drop every region inside a box: `drop in x y w h [fill …]` |
 | F36 | ✅ | 06 v3 | crown leaves touching a dropped frame line belong to the line's region and go with it (no split edit) → fixed 2026-11-27: `split rN in x y w h`: the part of rN in the box becomes a new region with the same ink |
 | F37 | ✅ | 06 v3 | `max_px` doesn't upscale a small crop: `detail: high` can't add resolution → fixed 2026-11-27: `max_px` given: a smaller crop or face is upscaled to it (default unchanged: never above the source pixels, so ids stay) |
-| F38 | ⏳ | 09 v4 | a crop of soft-shaded petals is a patchwork at any `colors` / `min_de` — tried 2026-11-27 (§ 10 Soft shading): telling soft band borders from outlines works (slope 2–4 px beside a border ÷ slope across it, on the unsmoothed image: outlines 0.04–0.27, bands of one hue 0.5–1.1, petal creases 0.3–0.45), but the colour bands cut across the petals, so merging them gives one gradient for the whole hat; needs a segmentation that follows the creases |
+| F38 | ✅ | 09 v4 | a crop of soft-shaded petals is a patchwork at any `colors` / `min_de` — tried 2026-11-27 (§ 10 Soft shading): telling soft band borders from outlines works (slope 2–4 px beside a border ÷ slope across it, on the unsmoothed image: outlines 0.04–0.27, bands of one hue 0.5–1.1, petal creases 0.3–0.45), but the colour bands cut across the petals, so merging them gives one gradient for the whole hat; needs a segmentation that follows the creases. Done 2026-11-28 (`src/scene/soft.ts`): analyze (artwork only) joins bands across soft borders whose regions change colour inside themselves (p10–p90 ≥ min_de / 2) into soft areas (≥ 3 bands of a piece's size), cuts each along its creases (watershed of L blurred within the area, valleys ≥ max(2, 2.5 × noise σ), a cut kept only where the border is darker than both pieces' median by half that), one linear gradient per piece; what lies > 2 × min_de off its piece's plane (a flower's dark centre) stays its own flat region. Suite: only 09 changes (hat crop 54 → 77 regions, 11 gradient pieces; the other 8 images give identical output) |
 | F39 | ✅ | 09 v4 | `drop < %` threw away most of the bracelet (jewellery-scale detail) → fixed 2026-11-27: a size drop names the clusters it took (5+ small regions with gaps under 1 % of the image) in a `dropped:` line with their box — wide flat ones as `text x y w h`, the rest as `keep in x y w h` (09 detail high: the bracelet first, 41 regions; 06: the tree's 122 holes and both caption lines). Not spared automatically: small text is a cluster too |
 | F40 | ✅ | 09 v4 | analyze overlays of small crops too small to read: enlarged up to 4× |
 | F41 | ✅ | 09 v5 | a rebuild left items from the first build (r143–r151): the runtime lists 100 created items per step, the build recorded only those — steps now hold ≤ 100 items, leftovers found by name are cleared; live test with 170 items |
@@ -676,9 +676,13 @@ v3 and v4 worse than v2).
   inside each side ÷ the step across it, unsmoothed Lab — the bilateral filter turns gradients into stairs, so on
   the smoothed image every border looks like a step): outlines 0.04–0.27, bands of one hue 0.5–1.1, dark petal creases
   0.3–0.45. Merging across borders above 0.5 joins the whole hat into one region (one gradient), because the colour
-  bands cross the petals and no region border runs along a crease. Next step if taken up: segment soft-shaded areas
-  by their creases (valleys of L, or watershed on the gradient magnitude) and give each piece its own ramp; the
-  border measure then decides which pieces are one shape.
+  bands cross the petals and no region border runs along a crease. **Done 2026-11-28** (F38 row in § 9): soft areas
+  cut along creases by a watershed of L, one ramp per piece. What did not work on the way: per-region plane slope as
+  the "is a band" test (a ring band round a highlight has zero plane slope: replaced by the colour range inside it);
+  a fit test (gradient pieces vs flat bands by rmse — on 09's hat the 20 flat bands fit as well as the pieces and
+  the test refused the hat: rmse misleads here too); blurring L over the area's edge (a white background made the
+  rim a ridge of false highlights: blur within the area); a fixed valley depth of 4 (joined 09's petals) or 2 (cut
+  grainy shading along its slope: depth now follows the area's noise, and a cut must lie in a valley).
 - **Parts and crops:** upsample a small crop so `detail: "high"` adds real resolution (F37); `split` a region at a
   frame line so leaves touching it survive (F36); build a part under the main layer or clipped to its silhouette.
 - **Render-and-compare optimisation** (research): move anchors and gradient stops to minimise the difference between

@@ -46,9 +46,10 @@ no scene). Layout jobs (calendars, cards, panels) don't need it.
    `split r5 in x y w h` to cut a part off a region, `r10 logo` on marks, `rN circle` / `rect` to force a primitive — only when the **whole** outline is that primitive
    (a disc with a lobe is not a circle: keep it free and fix the round stretch afterwards) —, `c0 = swatch:…` for
    brand inks, `name` the parts.
-   Hints are suggestions: take `ramp …` only for a gradient that is artwork — and give `ramp rA rB rC` yourself
-   when a soft-shaded shape comes out as camouflage-like bands (a hat brim): its bands become one shape with a linear
-   gradient; `layers rA rB` only when the overlap
+   Soft-shaded artwork (a hat, petals) comes back already cut along its creases, one gradient per piece (hint
+   `soft shading: …`; `rN flat` makes a piece flat, `merge rA rB` joins two). Hints are suggestions: take `ramp …`
+   only for a gradient that is artwork — and give `ramp rA rB rC` yourself when a soft-shaded shape still comes out as
+   camouflage-like bands: its bands become one shape with a linear gradient; `layers rA rB` only when the overlap
    really is two translucent inks (the new inks must look right in the summary), `cN = cM` when two inks are one.
    Edits add up; `undo`, `undo 3` or `reset` go back. Check the new summary.
 3. **Build.** `scene {action: "build", id, artboard, layer}` → one undo step on its own layer: a new layer goes on
@@ -83,7 +84,7 @@ no scene). Layout jobs (calendars, cards, panels) don't need it.
 keep the scene for the rest. Don't spend more than two builds on one part.
 **A soft-shaded illustration** (gradients on the main shapes — a hat, skin; case 09, the owner's best run): keep the
 scene for the **whole** illustration from one analyze of the full image (`detail: "high"`, default `colors`), and in
-one edit call: `ramp` the bands of each big soft-shaded shape into one gradient shape, set the few inks that merged
+one edit call: `ramp` the bands of each big soft-shaded shape that the `soft shading` hint didn't cover into one gradient shape, set the few inks that merged
 (hair, lips) by hand **as swatches** (`swatches add` the sampled colour, then `r9 = swatch:Hair`: refine changes any other hand-set ink, hair and lips included), `merge` split parts, `name` the inks. Don't hand-draw the big shapes instead (the runs that
 did looked worse), and refine before the hand work (it measures what covers the scene too). Draw by hand only what the
 scene can't hold: lips (the scene's come out as a lumpy blob — two fitted paths), a layered flower — petals as rotated ellipses or fitted shapes with **flat** fills in 2–3 greens and
