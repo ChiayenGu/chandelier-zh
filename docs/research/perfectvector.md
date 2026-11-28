@@ -306,3 +306,38 @@ just rise.
 Proposed instead of P4 as planned: **P4′ palette** (an adaptive ink count; inks kept apart when each has large
 regions) and **thin detail** (veins: a thin region inside one shape whose colour is its own is a stroke, not a rim),
 then P5 decides the tolerance with anchors to spare. Waiting for the owner.
+
+### 2026-11-29 · P4′ inks that follow the image (owner chose this over arcs)
+
+**Ink count.** At 24 inks fox's outline brown split into two inks with large regions (centres ΔE 7.2 apart, clean
+colours under them ΔE 3.7) — the ink groups broke up and anchors doubled — while still life's inks at 24 were nearly
+all real (clean ΔE 6–30). Centres can't tell the two cases apart (real pairs also sit ΔE 7–8 apart); the colour
+*inside* the regions (2 px from their outlines) follows the clean art.
+1. `sameInks` (analyze, after `minorInks`): inks whose regions' insides are within ΔE 5 fold into the larger.
+   Keeps fox's white vs cream (5.9), still life's pairs at 6.6+.
+2. `misfit` + `Params.moreColors`: when `colors` is not given and over 1 % of the flat inside pixels (3 × 3 of one
+   label) are more than 2 × `min_de` from their ink, the image is quantized again with twice the cap (≤ 32). Measured
+   misfit at 16 inks: still life 1.50 %, suite 03 1.88 %; every other benchmark and suite image ≤ 0.76 %. A plain cap
+   test (`k ≥ colors`) never fires: the quantizer drops specks, still life came back with 15.
+
+| step | anchors | fills | mean match | still life |
+|---|---:|---:|---:|---:|
+| after P3 | 7 292 | 65 | 97.59 % | 94.73 % |
+| + sameInks | 7 051 | 64 | 97.59 % | 94.73 % |
+| + more inks when misfit > 1 % | **8 324** | **71** | **97.76 %** | **96.02 %** |
+| PerfectVector | 7 751 | 65 | 99.13 % | 98.24 % |
+
+Anchors pass theirs again (still life has 23 inks now, theirs 26); quality first. Recreate suite: est_rmse equal on
+eight, 03 0.100 → 0.096 (it re-quantizes; 3 257 → 4 187 anchors).
+
+**Thin detail (leaf veins): measured, not built.** Vein pixels 1–2 px wide are 888 in still life (0.09 % of the
+image): even all of them would add < 0.1 point. Quantizing loses 23 % of them (blended pixels), the region merges 15 %.
+
+**What the remaining gap is.** With colours right, our wrong pixels sit within 1 px of an edge: 2–4.5 % of the image
+vs PerfectVector's 0.7–2.2 %; edge pixels' coverage is off by 0.13–0.19 (theirs 0.05–0.10, the JPEG itself 0.045).
+Tried and dropped (each ≈ 0): reading the crossing from brightness only (JPEG keeps luma at full resolution), local
+side colours instead of inks, pre-smoothed crack points; an rms split rule in the fitter (+0.31 for +2 886 anchors,
+half as efficient as a plain tolerance step: tol 1.0 → +0.23 for +1 066). Traced on coffee's cup: the sub-pixel point
+0.24 px from the truth, the fitted curve 0.66 px (one cubic over a 320 px S-curve, tolerance 1.5). So the match gap is
+now a trade of anchors for accuracy — the tolerance decision of P5 — unless a better fitter (anchors and tangents
+optimised together) gets more accuracy per anchor.

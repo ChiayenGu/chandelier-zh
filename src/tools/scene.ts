@@ -22,7 +22,7 @@ let tmpN = 0;
 export const scene: ToolDef = {
   name: 'scene',
   description: `Image → editable vector scene (pixel work here; image px until build).
-"analyze": image (PNG/JPEG); crop [x,y,w,h] px (+margin: shapes ending in it kept) or map: 4 corners px (TL,TR,BR,BL) of a photographed face (bilinear: tapered face); size [w,h] target aspect; colors (max inks, 16); min_de (6: closer inks merge); detail low|normal|high; max_px (1000; upscales a smaller crop); photo (auto; false: shading → ramp hints) → id, a 1-page summary (15 largest regions with where = box px; hints) + overlay (ids on the image | flat render).
+"analyze": image (PNG/JPEG); crop [x,y,w,h] px (+margin: shapes ending in it kept) or map: 4 corners px (TL,TR,BR,BL) of a photographed face (bilinear: tapered); size [w,h] target aspect; colors (max inks; default 16, 32 if needed); min_de (6: closer inks merge); detail low|normal|high; max_px (1000; upscales a smaller crop); photo (auto; false: shading → ramp hints) → id, summary (15 largest regions, where = box px; hints) + overlay (ids on image | flat render).
 "edit": id, edits ["merge r3 r4" (r3 keeps its ink), "drop r12 r20-r40" (what it sits on fills it; "… fill r0" | "… fill none"), "drop < 0.05" (all under 0.05 %), "drop in x y w h" (all inside the box), "split r5 in x y w h" (part in box → new region), "keep r12", "undo [n]", "reset", "r2 = swatch:Brand", "c1 = #d9822b", "r3 = c1", "r3 over r5", "r3 top", "name r3|c0 Wave", "tolerance r3 0.5", "r9 ellipse|circle|rect|rounded|polygon|free|auto", "ramp r3 r4 r5" (one region, linear gradient), "r3 flat", "layers r3 r5" (translucent, multiply over their overlap), "r8 stroke" (band → centreline stroke), "r10 logo" (grouped, finer), "r4 placeholder", "text x y w h" (left for live text → build text_boxes), "r7 text", "stack off", "show r40-r80"] → summary (overlay: true adds the image).
 "build": id; rect (default the artboard), artboard, bleed, layer ("Scene"), position (new layer: "top" default; "bottom", "below:Name"; an existing layer stays put unless given) → one undo step: global swatches + one path or live shape per region; a re-build replaces only its own items (deleted regions stay dropped).
 "refine": id; threshold (ΔE, 6) → measures the build per region and edge against the image, corrects shifted inks, re-fits missing edges, rebuilds once → report + heat map.
@@ -79,7 +79,7 @@ async function doAnalyze(a: any, ctx: Ctx): Promise<CallToolResult> {
   if (!existsSync(path)) return fail('image not found: ' + path);
   if (a.crop && a.map) return fail('give crop or map, not both');
   const src = await readImage(path, join(ctx.tmp, `scene-src${++tmpN}.png`));
-  const p: Params = { image: path, crop: a.crop, map: a.map, bilinear: a.bilinear, size: a.size, colors: a.colors ?? 16, minDe: a.min_de ?? 6, detail: a.detail ?? 'normal', maxPx: a.max_px ?? 1000,
+  const p: Params = { image: path, crop: a.crop, map: a.map, bilinear: a.bilinear, size: a.size, colors: a.colors ?? 16, ...(a.colors === undefined ? { moreColors: true } : {}), minDe: a.min_de ?? 6, detail: a.detail ?? 'normal', maxPx: a.max_px ?? 1000,
     ...(a.max_px !== undefined ? { upscale: true } : {}), ...(a.photo !== undefined ? { photo: a.photo } : {}) };
   const s = analyze(src, p, { dir: a.dir ? resolve(a.dir) : join(ctx.tmp, 'scenes'), path, bytes: readFileSync(path) });
   put(s); save(s);

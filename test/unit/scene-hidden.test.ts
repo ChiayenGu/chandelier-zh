@@ -41,3 +41,32 @@ describe('P3 primitives on the visible outline', () => {
     expect(pr.a).toBeCloseTo(320, 0);
   });
 });
+
+// P4′ (2026-11-29): the ink count follows the image when colors is not given; one colour split in two folds back
+describe('P4′ inks', () => {
+  it('flat areas no ink matches → quantized again with more inks (only when colors was not given)', async () => {
+    const { misfit, prepare } = await import('../../src/scene/analyze.js');
+    // 20 flat patches of distinct colours: more than a cap of 8 can hold
+    const cs: RGB[] = Array.from({ length: 20 }, (_, i) => [(i * 53) % 256, (i * 97 + 40) % 256, (i * 151 + 80) % 256] as RGB);
+    const img = paint(500, 400, cs.map((c, i) => rect((i % 5) * 100, Math.floor(i / 5) * 100, 100, 100, c)), { ss: 1 });
+    const base = { image: 't', colors: 8, minDe: 6, detail: 'normal' as const, maxPx: 500 };
+    const a = prepare(img, base), b = prepare(img, { ...base, moreColors: true });
+    expect(misfit(a.lab, a.quant, 12)).toBeGreaterThan(0.01);
+    expect(b.quant.k).toBeGreaterThan(a.quant.k);
+  });
+  it('two inks whose regions look the same inside fold into one; a real second colour stays', async () => {
+    const { sameInks } = await import('../../src/scene/analyze.js');
+    // two orange patches apart (two regions, one ink) and a teal one
+    const s = analyze(paint(400, 200, [rect(20, 20, 100, 160, ORANGE), rect(150, 20, 100, 160, ORANGE), rect(280, 20, 100, 160, TEAL)], { ss: 2 }), P, { dir: '/dev/null', path: 't' });
+    const oranges = s.seg.regions.filter((g) => g.area && s.colours[s.meta[g.id].colour].b > 40).map((g) => g.id);
+    expect(oranges).toHaveLength(2);
+    // as a high ink count does: the second patch on its own ink, its centre a little off (ΔE 6)
+    const c = s.colours[s.meta[oranges[1]].colour];
+    s.colours.push({ L: c.L + 6, a: c.a, b: c.b });
+    s.meta[oranges[1]].colour = s.colours.length - 1;
+    const teal = s.seg.regions.find((g) => g.area && s.colours[s.meta[g.id].colour].a < -10)!.id, tealInk = s.meta[teal].colour;
+    expect(sameInks(s, 20)).toBe(1);
+    expect(s.meta[oranges[0]].colour).toBe(s.meta[oranges[1]].colour);
+    expect(s.meta[teal].colour).toBe(tealInk);
+  });
+});

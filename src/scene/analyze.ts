@@ -50,7 +50,12 @@ export function prepare(src: Img, p: Params) {
   const r = rectify(src, { crop, map: p.map, bilinear: p.bilinear, size: p.size, maxPx, upscale: p.upscale });
   const work = r.img, raw = rgbToLab(work), lab = bilateral(raw, { passes: d.passes });
   const skip = work.a ? work.a.map((v) => (v < 128 ? 1 : 0)) : undefined;
-  const quant = sortInks(quantize(lab, { colors: p.colors, minDe: p.minDe, skip }));
+  let quant = sortInks(quantize(lab, { colors: p.colors, minDe: p.minDe, skip }));
+  // P4′: flat areas whose colour no ink matches (over 1 % of the inside pixels more than 2 × min_de from their ink) mean
+  // the cap merged real colours — a still life's light bush went into the dark green (1.5 %; PerfectVector writes 26
+  // inks) — so it is quantized again with twice as many; inks that are one colour fold later (sameInks). Only when
+  // the agent did not set colors. Flat art without the problem stays under 0.8 %
+  if (p.moreColors && p.colors < 32 && misfit(lab, quant, 2 * p.minDe) > 0.01) quant = sortInks(quantize(lab, { colors: Math.min(32, p.colors * 2), minDe: p.minDe, skip }));
   // noise measured at ≤ 600 px: a full-resolution JPEG of flat art has pixel noise too, a photo keeps its grain
   const small = fitLongest(work, 600), sl = rgbToLab(small);
   // the crop in working px (when read with a margin)
@@ -61,6 +66,19 @@ export function prepare(src: Img, p: Params) {
     inner = [ix, iy, Math.min(work.w - ix, Math.round(c[2] * sx)), Math.min(work.h - iy, Math.round(c[3] * sy))];
   }
   return { work, toSource: r.toSource, lab, quant, photo: p.photo ?? isPhoto(sl, bilateral(sl)), inner };
+}
+
+/** share of inside pixels (the 3 × 3 around them one ink) more than de from their ink's centre */
+export function misfit(lab: Lab, q: { labels: Uint8Array; centres: Float32Array }, de: number): number {
+  const { w, h } = lab, L = q.labels, c = q.centres;
+  let inner = 0, mis = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x, l = L[i];
+    if (l === 255 || L[i - 1] !== l || L[i + 1] !== l || L[i - w] !== l || L[i + w] !== l || L[i - w - 1] !== l || L[i - w + 1] !== l || L[i + w - 1] !== l || L[i + w + 1] !== l) continue;
+    inner++;
+    if (de76(lab.L[i], lab.A[i], lab.B[i], c[l * 3], c[l * 3 + 1], c[l * 3 + 2]) > de) mis++;
+  }
+  return inner ? mis / inner : 0;
 }
 
 /** a crop read with a margin: what lies outside the crop goes, except the pieces of a region that cross the crop edge
@@ -127,6 +145,7 @@ export function analyze(src: Img, p: Params, o: { id?: string; dir: string; path
   };
   if (p.ownInks !== false) ownInks(s, Math.max(minArea, 20));
   if (p.minorInks !== false && !photo) minorInks(s);
+  if (p.minorInks !== false && !photo) sameInks(s, Math.max(minArea, 20));
   // a soft piece whose colour changes across it is a gradient (the rest stay flat)
   if (softIds.size) {
     for (const id of softIds) {
@@ -307,6 +326,38 @@ export function minorInks(s: Scene): number {
   const root = (i: number) => { for (let q = 0; into[i] !== i && q < 64; q++) i = into[i]; return i; };
   for (let i = 0; i < map.length; i++) if (map[i] >= 0) map[i] = root(map[i]);
   s.seg.regions = regionStats(map, w, h, R.length, s.lab, s.quant.labels);
+  return n;
+}
+
+/** P4′ (2026-11-29): two inks whose regions look the same inside (area-weighted means 2 px or more from their
+ * outlines, ΔE < 5) are one colour split by JPEG noise at a high ink count: the smaller takes the larger's ink. Their
+ * centres can sit ΔE 7–8 apart (k-means places a centre between a colour and its edge mixes), as far as two real
+ * colours; the insides tell them apart (PerfectVector's clean originals: a fox's outline brown split in two at 24
+ * inks, inside ΔE 3.7; a real white and cream, 5.9). Returns the inks folded. */
+export function sameInks(s: Scene, minInner: number): number {
+  const { w, h } = s.work, R = s.seg.regions, inner = interiorMeans(s.seg.map, w, h, R.length, s.lab), k = s.colours.length;
+  const acc = Array.from({ length: k }, () => [0, 0, 0, 0]);
+  for (const r of R) {
+    const m = inner[r.id];
+    if (!r.area || m.n < minInner || s.meta[r.id].ramp) continue;
+    const a = acc[s.meta[r.id].colour]; a[0] += m.L * m.n; a[1] += m.a * m.n; a[2] += m.b * m.n; a[3] += m.n;
+  }
+  const to = new Int32Array(k).map((_, i) => i), find = (i: number): number => (to[i] === i ? i : (to[i] = find(to[i])));
+  const pairs: [number, number, number][] = [];
+  for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
+    if (!acc[i][3] || !acc[j][3]) continue;
+    const d = de76(acc[i][0] / acc[i][3], acc[i][1] / acc[i][3], acc[i][2] / acc[i][3], acc[j][0] / acc[j][3], acc[j][1] / acc[j][3], acc[j][2] / acc[j][3]);
+    if (d < 5) pairs.push([d, i, j]);
+  }
+  pairs.sort((x, y) => x[0] - y[0]);
+  let n = 0;
+  for (const [, i, j] of pairs) {
+    const a = find(i), b = find(j);
+    if (a === b) continue;
+    const [big, small] = acc[a][3] >= acc[b][3] ? [a, b] : [b, a];
+    to[small] = big; n++;
+  }
+  if (n) for (const m of s.meta) m.colour = find(m.colour);
   return n;
 }
 

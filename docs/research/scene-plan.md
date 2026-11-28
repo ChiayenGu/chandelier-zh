@@ -57,7 +57,7 @@ shape: {
   map: z.array(xy).length(4).optional(),                    // face corners px: TL, TR, BR, BL
   bilinear: z.boolean().optional(),                         // per-row map (tapered face)
   size: xy.optional(),                                      // target aspect [w,h]
-  colors: z.number().int().min(2).max(64).optional(),       // cap, default 16
+  colors: z.number().int().min(2).max(64).optional(),       // cap, default 16 (32 when flat areas need more, P4′)
   min_de: z.number().min(0).optional(),                     // merge floor, default 6
   detail: z.enum(['low', 'normal', 'high']).optional(),
   max_px: z.number().min(200).max(3000).optional(),         // working size, default 1000

@@ -17,7 +17,7 @@ import { renderSvg, match, svgStats } from './pv-svg.mjs';
 const root = 'tmp/perfectvector', args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : d; };
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? (args.splice(i, 1), true) : false; };
-const colors = +opt('--colors', 16), detail = opt('--detail', 'normal'), svgDir = opt('--svg'), check = flag('--check');
+const colorsArg = opt('--colors'), colors = +(colorsArg ?? 16), detail = opt('--detail', 'normal'), svgDir = opt('--svg'), check = flag('--check');
 const outDir = opt('--out', `${root}/out/scene`);
 if (!existsSync(`${root}/dl/figures.json`)) { console.error('no data: run bench/pv-fetch.sh first'); process.exit(1); }
 const fig = JSON.parse(readFileSync(`${root}/dl/figures.json`, 'utf8'));
@@ -49,7 +49,7 @@ for (const id of ids) {
   let file = `${svgDir}/${id}.svg`, ms = '';
   if (!svgDir) {
     const src = decodeImage(readFileSync(`${root}/bench/${id}/input.jpg`)), t = performance.now();
-    const s = analyze(src, { image: id, colors, minDe: 6, detail, maxPx: Math.max(src.w, src.h) }, { dir: '/dev/null', path: id });
+    const s = analyze(src, { image: id, colors, ...(colorsArg ? {} : { moreColors: true }), minDe: 6, detail, maxPx: Math.max(src.w, src.h) }, { dir: '/dev/null', path: id });
     ms = String(Math.round(performance.now() - t)).padStart(7);
     file = `${outDir}/${id}.svg`;
     writeFileSync(file, sceneSvg(s));

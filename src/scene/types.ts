@@ -18,6 +18,8 @@ export interface Params {
   bilinear?: boolean;
   size?: number[];
   colors: number;
+  /** colors was not given: when the image fills the cap (every ink distinct), quantize again with up to 32 (P4′) */
+  moreColors?: boolean;
   minDe: number;
   detail: Detail;
   maxPx: number;

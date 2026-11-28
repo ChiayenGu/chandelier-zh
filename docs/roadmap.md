@@ -41,14 +41,19 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   in the stack (an outline under its fills, as one silhouette) — anchors 13 464 → 7 292 (theirs 7 751), match
   97.44 → 97.59 %; suite anchors −3 to −36 %, est_rmse equal on 7, better on 1, 01 +0.006 (counters are holes now)
 - [ ] ❓ owner: a group is one compound path (116 elements vs their 748) — or one path per piece?
-- [ ] ❓ P4 arc / conic pieces — measured 2026-11-29: low value (the fit is not the ceiling, anchors already under
-  theirs); proposed instead: adaptive ink count (still life loses most to the 16-colour cap: +1.2 points at 24) and
-  thin detail (leaf veins) — owner decision
-- [ ] ⏳ P5 palette and defaults: mix inks merged; a default analyze + build reaches the target without edits
+- [x] ✅ P4′ (2026-11-29, owner chose it over arcs): inks follow the image — `sameInks` folds a colour split in two,
+  more inks when flat areas match none (`colors` not given) — match 97.59 → 97.76 % (still life 94.73 → 96.02), anchors
+  7 292 → 8 324; leaf veins measured at < 0.1 point (not built)
+- [ ] ⏳ P5 tolerance and defaults: the match gap is now anchors for accuracy (tol 1.0: +0.23 for +1 066 anchors) —
+  pick the default, or a better fitter (anchors and tangents optimised together); a default analyze + build reaches
+  the target without edits
 - [ ] ⏳ P6 gate: recreate suite (owner verdicts), live-scene, benchmarks.md table
 
 ### Platforms and panel
 
+- [ ] ⏳ GitHub Packages (owner, 2026-11-29): publish `chandelier-mcp` to the GitHub npm registry too, so the repo's
+  "Packages" sidebar lists it (scoped name `@<owner>/chandelier-mcp` there, `publishConfig` per registry, a release
+  workflow step); add it to the release order in AGENTS.md
 - [ ] ⏳ Windows W1: what a modal dialog (e.g. from `menu_command`) does to the bridge — needs the owner at the VM
   ([windows-plan § 12](windows-plan.md), bug list V2)
 - [ ] ⏳ Panel: a test on x64 Windows (V3), the hidden-panel check (V4, owner), a signed ZXP (needs Adobe's
