@@ -9,10 +9,11 @@ them. When a bug is fixed: tick it here, move it to "Fixed", add a row to the [c
 
 ## Open
 
-Illustrator-side issues seen on Windows are quirks C30, C31. No open bugs (#27 is on branch `future/plan-then-run`).
+Illustrator-side issues seen on Windows are quirks C30, C31. #27 is on branch `future/plan-then-run`.
 
 | # | Sev. | Found | Where | Bug | Workaround | Fix idea |
 |---|---|---|---|---|---|---|
+| 31 | low | 2026-11-29 (PerfectVector live check) | `scene analyze` | `overlay: false` still returns the overlay image (schema: "overlay: true adds the image" is for `edit`); 8 analyses cost 8 images of tokens | none | honour `overlay: false` on analyze (summary text only) |
 
 ## To verify
 
@@ -28,6 +29,7 @@ Recent fixes found during work (older ones are in the [changelog](../CHANGELOG.m
 
 | Fixed | Bug | Where it is recorded |
 |-------|-----|----------------------|
+| 2026-11-28 | `scene build` on a large scene (≥ ~260 regions) failed with invalid JSON after making its items: the inner `batch` reply was clipped at 20 000 characters | CHANGELOG 2026-11-28 (P0), [perfectvector.md § 6](research/perfectvector.md) |
 | 2026-11-27 | #28 🔴 one `preview` reply (5 regions at 1400 px + a reference) passed 16 MB and Claude Code dropped the server (suite 08 v4): every reply's PNGs now fit 6 M base64 chars in total and 3.7 M each — shrunk by one factor, with a note (`fitImages` in `src/server.ts`, any tool) | changelog; `test/unit/reply-images.test.ts` |
 | 2026-11-27 | #29 🟠 `scene analyze {colors: 2}` came back with 11 inks (suite 06 v4): own-colour inks (F52) are added only while the scene has fewer than `colors` | changelog; scene-analyze test |
 | 2026-11-27 | #30 🟡 frame lines crossing a part crop, dropped, were repainted with the background ink outside the build rect (suite 06 v4): a dropped region's pieces outside the crop are left empty (`fill rF` still fills them) | changelog; scene-analyze test |

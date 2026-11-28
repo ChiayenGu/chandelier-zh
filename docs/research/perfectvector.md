@@ -341,3 +341,21 @@ half as efficient as a plain tolerance step: tol 1.0 → +0.23 for +1 066). Trac
 0.24 px from the truth, the fitted curve 0.66 px (one cubic over a 320 px S-curve, tolerance 1.5). So the match gap is
 now a trade of anchors for accuracy — the tolerance decision of P5 — unless a better fitter (anchors and tangents
 optimised together) gets more accuracy per anchor.
+
+### 2026-11-29 · Live re-check on the P4′ build
+
+After the MCP server was reconnected (it now runs the branch's `dist/`): one new document, 8 labelled artboards
+(`tmp/perfectvector/out/pv-bench-live-p4.ai`), `scene analyze` + `scene build` per image with defaults (2 calls each),
+SVG export of all artboards, `node bench/pv-bench.mjs --svg tmp/perfectvector/out/live-p4`. Illustrator 29.1.0,
+macOS 27.2, Node 22.23.3.
+
+| | anchors | elements | fills | mean match |
+|---|---:|---:|---:|---:|
+| live (Illustrator build → SVG) | 8 245 | 131 | 71 | 97.75 % |
+| offline (same code) | 8 324 | 131 | 71 | 97.76 % |
+| PerfectVector | 7 751 | 748 | 65 | 99.13 % |
+
+Per image live = offline to ±0.01 points; anchors equal except still life (4 051 live vs 4 129: Illustrator drops
+degenerate segments). The three large scenes that failed in P0 (bakery, still life, lemon) now build in one call each.
+Fox against its clean original in `preview {reference}`: rmse 0.051, outline drawn as one silhouette. Found on the way:
+`scene analyze` returns its overlay image even with `overlay: false` (bugs.md #31).
