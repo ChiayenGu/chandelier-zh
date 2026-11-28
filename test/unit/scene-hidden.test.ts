@@ -70,3 +70,23 @@ describe('P4′ inks', () => {
     expect(s.meta[teal].colour).toBe(tealInk);
   });
 });
+
+describe('P5 pieces and primitives', () => {
+  it('a group whose pieces lie apart is one path per piece, each named after a member inside it', () => {
+    // two dark discs on one orange panel: one ink, linked through the panel under them, drawn apart
+    const img = paint(300, 200, [rect(20, 20, 260, 160, ORANGE), ellipse(90, 100, 40, 40, DARK), ellipse(210, 100, 40, 40, DARK)], { ss: 4 });
+    const on = analyze(img, P, { dir: '/dev/null', path: 't' });
+    const dark = on.shapes.filter((sh) => on.colours[on.meta[sh.region].colour].L < 20);
+    expect(dark.length).toBe(2);
+    expect(new Set(dark.map((sh) => sh.region)).size).toBe(2);
+    expect(dark.every((sh) => sh.loops.length === 1)).toBe(true);
+  });
+  it('a rectangle found on cracks takes the sides of the given points', async () => {
+    const { refineRect } = await import('../../src/scene/analyze.js');
+    const pts: number[][] = [];
+    for (let i = 0; i <= 100; i++) { const t = i / 100; pts.push([10.4 + 80 * t, 20.3], [10.4 + 80 * t, 60.7], [10.4, 20.3 + 40.4 * t], [90.4, 20.3 + 40.4 * t]); }
+    const r = refineRect({ kind: 'rect', cx: 50, cy: 40, a: 40, b: 20, angle: 0, err: 0.4 }, pts);
+    expect(r.cx).toBeCloseTo(50.4, 1); expect(r.cy).toBeCloseTo(40.5, 1);
+    expect(r.a).toBeCloseTo(40, 1); expect(r.b).toBeCloseTo(20.2, 1);
+  });
+});

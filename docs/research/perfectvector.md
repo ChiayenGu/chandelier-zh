@@ -384,3 +384,31 @@ Recreate suite est_rmse: better on eight, equal on 04 (01 0.086 → 0.080, 05 0.
 98.13 %, 0.8 → 10 468 / 98.20 %. Tuning gave as much as tolerance 1.0 did before (+0.20) for no anchors; a further
 +0.20 would cost +16 % anchors, past PerfectVector's 7 751 — few, clean anchors are half the goal. `detail: "high"`
 (tol 0.8) stays the way to ask for accuracy.
+
+### 2026-11-29 · One path per piece (owner) and primitives only where they are accurate
+
+**One path per piece** (owner chose it over one compound path per ink group). `stack.ts` `splitPieces`: a group shape
+with several outer loops becomes one shape per outer loop with the holes it holds most tightly, each named after a
+group member whose pole lies inside it — so build names, records and rebuilds stay one per region, and a one-loop
+piece can be a live primitive again. Benchmark elements 131 → 488 (PerfectVector 748), anchors 8 324 → 8 337, match
+unchanged at first — except that pieces now went through primitive detection, and that cost 0.01–0.10 on four images.
+
+**Primitives only where accurate.** With primitives switched off for pieces the mean rose to 98.01 % (bakery +0.56):
+since sub-pixel edges and tangent tuning, a fitted outline is often closer to the edge than a detected primitive.
+Measured on the visible sub-pixel points (mean distance): bakery's outer ring as a circle 1.905 px vs its fit 0.456;
+lighthouse windows as rectangles 0.49–0.61 vs 0.23–0.41 (rectangles were never moved onto the sub-pixel points).
+1. `refineRect`: a rectangle's (or rounded rectangle's) sides move to the mean of the points nearest each side, away
+   from the corners (lighthouse windows: 0.5–0.6 → 0.31–0.38 px).
+2. An automatic primitive is kept only when its mean miss is within 0.1 px of the fitted outline's (`missOf`, nearest
+   sample through a 4 px grid; a first version searched along the ring and overestimated a rectangle's miss by 1 px).
+   Forced primitives (`rN ellipse` …) are always kept.
+
+| step | anchors | elements | mean match |
+|---|---:|---:|---:|
+| after P5 tuning | 8 324 | 131 | 97.93 % |
+| + one path per piece | 8 337 | 488 | 97.92 % |
+| + primitives only within 0.1 px of the fit, rectangles refined | **8 379** | **488** | **98.01 %** |
+| PerfectVector | 7 751 | 748 | 99.13 % |
+
+Recreate suite (P5 → now): est_rmse 01 0.080 → 0.076, 02 0.086 → 0.085, 05 0.038 → 0.036, 08 0.075 → 0.074, others
+equal; separate paths instead of compound ones (01 10 → 249 elements, 03 123 → 508).

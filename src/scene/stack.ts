@@ -172,9 +172,41 @@ export function stacked(pm: PlanarMap, regions: Region[], z: number[], fits: Seg
     // regions not drawn go with their filler
     if (!exact && o.filler) for (const [x, f] of o.filler) if (set.has(f)) set.add(x);
     const loops = loopsOf(pm, set);
+    // a group whose pieces lie apart (an ink's leaves, a drawing's lines): one shape per piece — its outer loop and
+    // the holes inside it — named after a member in it, so each piece is its own path (owner, 2026-11-29)
+    if (mine && mine.length > 1 && !exact && loops.filter((l) => l.outer).length > 1) {
+      for (const piece of splitPieces(pm, loops, mine, regions)) out.push({ region: piece.region, loops: piece.loops.map((l) => loopSegs(pm, fits, l)), raw: piece.loops, holes: piece.loops.some((l) => !l.outer) });
+      continue;
+    }
     out.push({ region: id, loops: loops.map((l) => loopSegs(pm, fits, l)), raw: loops, holes: loops.some((l) => !l.outer), ...(exact ? { blend: 'multiply' as const } : {}) });
   }
   return out;
+}
+
+/** a loop's boundary points (crack coordinates) */
+const loopPts = (pm: PlanarMap, l: Loop): number[][] => { const out: number[][] = []; for (const p of l.parts) { const q = partPts(pm, p); out.push(...(out.length ? q.slice(1) : q)); } return out; };
+const inside = (poly: number[][], x: number, y: number) => {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+
+/** a group's loops → pieces: each outer loop with the holes it holds most tightly, and a member region inside it
+ * (members in z order; a piece with no member inside keeps the first member) */
+export function splitPieces(pm: PlanarMap, loops: Loop[], members: number[], regions: Region[]): { region: number; loops: Loop[] }[] {
+  const outers = loops.filter((l) => l.outer).map((l) => ({ l, poly: loopPts(pm, l), area: -l.area, holes: [] as Loop[], region: -1 }));
+  const holder = (x: number, y: number) => { let best = -1; for (let k = 0; k < outers.length; k++) if (inside(outers[k].poly, x, y) && (best < 0 || outers[k].area < outers[best].area)) best = k; return best; };
+  for (const h of loops.filter((l) => !l.outer)) { const q = loopPts(pm, h)[0]; const k = q ? holder(q[0], q[1]) : -1; if (k >= 0) outers[k].holes.push(h); else if (outers.length) outers[0].holes.push(h); }
+  const used = new Set<number>();
+  for (const m of members) {
+    const r = regions[m], pole = r.pole?.length ? r.pole : [r.cx, r.cy];
+    const k = holder(pole[0] + 0.5, pole[1] + 0.5);
+    if (k >= 0 && outers[k].region < 0 && !used.has(m)) { outers[k].region = m; used.add(m); }
+  }
+  return outers.map((o) => ({ region: o.region >= 0 ? o.region : members.find((m) => !used.has(m) && used.add(m)) ?? members[0], loops: [o.l, ...o.holes] }));
 }
 
 export { partPts };

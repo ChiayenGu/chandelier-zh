@@ -484,15 +484,59 @@ export function primitives(s: Scene, shapes: Shape[], sub: PlanarMap = s.pm): (P
       all.push(...q);
       if (inner === sh.region || (p.reversed ? e.left : e.right) < 0) own.push(...q);
     }
-    out[sh.region] = refinePrim(pr, own.length >= Math.max(24, all.length * 0.3) ? own : all);
+    const vis = own.length >= Math.max(24, all.length * 0.3) ? own : all, rp = refinePrim(pr, vis);
+    // P5: an automatic primitive only where it follows the edge about as closely as the fitted outline (within 0.1 px
+    // mean): since sub-pixel edges and tangent tuning, a badge's outer ring as a circle missed by 1.9 px (fit 0.46)
+    const pm_ = missOf(primSegs(rp), vis), fm_ = missOf(sh.loops[0] ?? [], vis);
+    out[sh.region] = m.prim || pm_ <= fm_ + 0.1 ? rp : null;
   }
   return out;
+}
+
+/** P5: a rectangle's sides moved onto the sub-pixel points: each point goes to the side it lies nearest (in the
+ * rectangle's own frame, away from the corners), each side to its points' mean; angle and corner radius kept. Found
+ * on the crack outline a rectangle sat 0.2–0.3 px further from the edge than the fitted outline (lighthouse windows) */
+export function refineRect(pr: Prim, pts: number[][]): Prim {
+  const cs = Math.cos(pr.angle), sn = Math.sin(pr.angle), corner = Math.max(2, pr.kind === 'rounded' ? (pr.r ?? 0) + 2 : 2);
+  const side = [[0, 0], [0, 0], [0, 0], [0, 0]]; // right, left, bottom, top: [sum, count]
+  for (const [x, y] of pts) {
+    const X = x - pr.cx, Y = y - pr.cy, u = X * cs + Y * sn, v = -X * sn + Y * cs;
+    const du = Math.abs(Math.abs(u) - pr.a), dv = Math.abs(Math.abs(v) - pr.b);
+    if (du < dv && Math.abs(v) < pr.b - corner) { const k = u > 0 ? 0 : 1; side[k][0] += u; side[k][1]++; }
+    else if (dv < du && Math.abs(u) < pr.a - corner) { const k = v > 0 ? 2 : 3; side[k][0] += v; side[k][1]++; }
+  }
+  if (side.some((s) => s[1] < 3)) return pr;
+  const [r, l, b, t] = side.map((s) => s[0] / s[1]);
+  const a = (r - l) / 2, bb = (b - t) / 2, du = (r + l) / 2, dv = (b + t) / 2;
+  if (!(a > 0 && bb > 0) || Math.abs(a - pr.a) > 3 || Math.abs(bb - pr.b) > 3 || Math.hypot(du, dv) > 3) return pr;
+  return { ...pr, a, b: bb, cx: pr.cx + du * cs - dv * sn, cy: pr.cy + du * sn + dv * cs };
+}
+
+/** mean distance (px) of points (every 4th) from segments sampled about 1 px apart (nearest sample through a 4 px
+ * grid, exact up to the sampling) */
+function missOf(segs: Seg[], pts: number[][]): number {
+  if (!segs.length || !pts.length) return Infinity;
+  const G = 4, grid = new Map<number, number[][]>(), key = (x: number, y: number) => Math.floor(x / G) * 100003 + Math.floor(y / G);
+  for (const c of segs) {
+    const n = Math.max(4, Math.ceil(Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) + Math.hypot(c[2][0] - c[1][0], c[2][1] - c[1][1]) + Math.hypot(c[3][0] - c[2][0], c[3][1] - c[2][1])));
+    for (let k = 0; k < n; k++) { const q = bez(c, k / n), kk = key(q[0], q[1]); let l = grid.get(kk); if (!l) grid.set(kk, (l = [])); l.push(q); }
+  }
+  let sum = 0, cnt = 0;
+  for (let i = 0; i < pts.length; i += 4) {
+    const [x, y] = pts[i];
+    let bd = Infinity;
+    for (let r = 1; r <= 8 && bd === Infinity; r *= 2) // look in a growing ring of cells until something is found
+      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) for (const q of grid.get(key(x + dx * G, y + dy * G)) ?? []) bd = Math.min(bd, Math.hypot(q[0] - x, q[1] - y));
+    sum += Number.isFinite(bd) ? bd : 32; cnt++;
+  }
+  return sum / cnt;
 }
 
 /** P2: a circle or ellipse found on the crack outline, moved onto the sub-pixel outline (the same loop's points
  * after subpixelEdges): the circle refitted by least squares, an ellipse's centre and radii by radial projection
  * (angle kept). A badge's rings sat 0.3–0.7 px inside their edges on the cracks (JPEG). Other kinds stay as found. */
 export function refinePrim(pr: Prim, pts: number[][]): Prim {
+  if (pr.kind === 'rect' || pr.kind === 'rounded') return refineRect(pr, pts);
   if (pr.kind !== 'circle' && pr.kind !== 'ellipse') return pr;
   if (pts.length < 12) return pr;
   if (pr.kind === 'circle') {

@@ -928,6 +928,7 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 | `scene` after P4′ (inks follow the image) — 2026-11-29 | 8 324 | 71 | 97.76 % |
 | same, built live in Illustrator 29.1.0 → SVG export — 2026-11-29 | 8 245 | 71 | 97.75 % |
 | `scene` after P5 (tangent tuning) — 2026-11-29 | 8 324 | 71 | 97.93 % |
+| + one path per piece, accurate primitives only — 2026-11-29 | 8 379 | 71 | 98.01 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 

@@ -40,7 +40,8 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 - [x] ✅ P3 (2026-11-29): same-ink pieces linked through what lies on them drawn as one shape at the group's place
   in the stack (an outline under its fills, as one silhouette) — anchors 13 464 → 7 292 (theirs 7 751), match
   97.44 → 97.59 %; suite anchors −3 to −36 %, est_rmse equal on 7, better on 1, 01 +0.006 (counters are holes now)
-- [ ] ❓ owner: a group is one compound path (116 elements vs their 748) — or one path per piece?
+- [x] ✅ one path per piece of a group (owner, 2026-11-29); automatic primitives kept only within 0.1 px of the fit,
+  rectangles refined onto sub-pixel points — match 97.93 → 98.01 %, elements 131 → 488 (theirs 748)
 - [x] ✅ P4′ (2026-11-29, owner chose it over arcs): inks follow the image — `sameInks` folds a colour split in two,
   more inks when flat areas match none (`colors` not given) — match 97.59 → 97.76 % (still life 94.73 → 96.02), anchors
   7 292 → 8 324; leaf veins measured at < 0.1 point (not built)
