@@ -865,6 +865,23 @@ relax, tolerance 1.5 px), photo detection on flat areas at ≤ 600 px, `drop < %
 rewritten (render-based ink fix, disagreeing inks reported, drawn edges only, undo when worse), build layer on top;
 recreate.md § 5.0 rewritten. Offline effect on case 08's crop: 572 → 288 regions, 5,539 → 2,716 segments.
 
+### Suite pass on the F38 build, 2026-11-28 (paused after 5 of 8 runs)
+
+Commit 500e39f (soft-shaded areas cut along creases, F38); the ink fix F53 came after these runs. Illustrator 29.1, macOS
+27.2, Node 22.23. Fresh subagents, guide as of 2026-11-28, one run at a time; tokens and tool uses from the task
+notifications.
+
+| Case | Run | Method | Time | Tool uses / tokens | RMSE (crop) | What `scene` gave / notes | Result |
+|---|---|---|---|---|---|---|---|
+| 09 | v9 | scene (F38) | 5.8 min | 57 / 203 k | 0.079 ([0,0,620,617]) | whole image at detail high: hint `soft shading` (6 pieces with a gradient), 2 text boxes, lips/black swatches, 1 refine; a part scene for the hair (merged into black in both analyses); flower, bracelet, lips, hair gradient, text by hand (the guide still says flower by hand) | evaluator: close to v8, more brim shading; awaiting owner |
+| 09 | v10 | manual | 5.6 min | **29** / **149 k** | 0.125 | — | simplified flower, face and bracelet; awaiting owner |
+| 05 | v3 | manual | **4.3 min** | **29** / 154 k | 0.082 ([40.5,29.3,1206.5,1005.4]) | — | mark from profile tracks + fit, constructed wordmark, Tahoma; v1 (2026-11-26) took 6.1 min / 53 |
+| 05 | v4 | scene | 6.3 min | 49 / 190 k | 0.086 ([39,29,1209,1008]) | the mark from a crop (`colors: 2`, 12 regions): lumpy edges from the small JPEG, blue ink wrong (#416898 vs #006db6: F53, fixed after the run); deleted and redrawn from profile tracks | scene part not kept |
+| 07 | v1 | manual | 4.6 min | 23 / 133 k | 0.133 ([38,34,765,425]) | — | screenshot shows the 2 mm bleed (aspect 94 × 54); icons from 24-unit icon paths; swoosh gradient kept flat |
+
+F23 reading so far: manual used fewer calls than `scene` on 09 (29 vs 57) and 05 (29 vs 49) and less time on 05;
+`scene` gave the better rmse on 09 only. Still to run: 07 v2 scene, 01 scene, 02 scene.
+
 ## 2j. Token use across versions, same tasks — 2026-11-27
 
 Two measures, never mixed: the M2 and calendar macros count API input tokens (§ 2); the recreate suite reports the

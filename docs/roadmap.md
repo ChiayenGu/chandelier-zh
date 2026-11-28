@@ -15,7 +15,7 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 - [ ] 🔄 `scene` runs use more calls than the manual method on flat art (F23): 0.6.1 took edits the runs made by hand
   (F52, F25, F39, hints under 0.05 %); measure in the next suite run, and whether the 2026-11-27 changes (grainy ramp
   hints F29, short curved edges F32, curvature-matched joints) help on real jobs
-- [ ] ⏳ Suite pairs on the release build: 09, 05 and 07 (manual + scene), 01 and 02 (scene listed)
+- [ ] 🔄 Suite pairs on the F38 build (2026-11-28, [benchmarks § 2i](research/benchmarks.md)): done 09 and 05 (manual + scene), 07 manual; left 07 scene, 01 and 02 (scene); owner verdicts
   ([recreate-testing.md](recreate-testing.md))
 - [ ] ⏳ Recreate suite: case 03 waits for a better reference; the owner adds a logo, an illustration, a poster and a
   label (cases live in the git-ignored `tmp/recreate-suite/`)
