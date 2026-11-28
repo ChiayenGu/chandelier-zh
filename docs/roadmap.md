@@ -33,8 +33,8 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 - [x] ✅ P0 harness (2026-11-28): their scorer reproduced exactly (`pv-bench --check`), scene → SVG offline, live
   build → export → `--svg` equals the offline score; fixed `scene build` on large scenes (clipped batch reply)
-- [ ] ⏳ P1 fringes are not regions: edge-mix pixels join the nearer side; drop fringe-only inks (fox 83 of 129
-  regions and bakery 203 of 270 are under 0.05 %)
+- [x] ✅ P1 (2026-11-28): border patches join a near neighbour, fringe-only inks fold into their major ink — anchors
+  19 118 → 13 774, fills 82 → 65 (= theirs), match 96.82 → 96.91 %; suite est_rmse equal or better on all nine
 - [ ] ⏳ P2 sub-pixel edges: fit to the t = 0.5 crossing between the two side inks (83–100 % of off pixels lie within
   2 px of an edge)
 - [ ] ⏳ P3 occlusion-aware outlines: a lower shape's hidden run becomes the simplest curve inside its occluder; drop

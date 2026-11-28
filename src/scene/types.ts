@@ -27,6 +27,8 @@ export interface Params {
   photo?: boolean;
   /** regions far from their ink get one near their own colour (default on) */
   ownInks?: boolean;
+  /** internal: inks used only by small regions near a major ink join it (P1); false = off */
+  minorInks?: boolean;
   /** soft-shaded areas of artwork cut along their creases, one gradient each (F38; default on, false = off) */
   soft?: boolean;
   /** a crop is read with this margin around it (fraction of its longer side, default 0.2; 0 = off) */

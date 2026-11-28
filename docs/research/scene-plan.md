@@ -333,7 +333,7 @@ New:
 - `src/scene/stack.ts`: `zOrder`, `stacked`.
 - `src/scene/raster.ts`: `rasterize(shapes, w, h, {evenodd, ids?})`.
 - `src/scene/overlay.ts`, `summary.ts`, `edits.ts` (`parseEdit`, `applyEdits`), `store.ts` (`put`, `get`, `save`,
-  `load`), `analyze.ts` (`analyze`, `recompute`), `build.ts` (`buildSteps`).
+  `load`), `analyze.ts` (`analyze`, `recompute`, `ownInks`, `minorInks` (P1)), `build.ts` (`buildSteps`).
 - S2: `primitives.ts`, `ramps.ts`, `soft.ts` (soft-shaded areas cut along creases, F38). S3: `refine.ts`.
 - `svg.ts` (`sceneSvg`, `shapesSvg`, `loopsD`): the scene as SVG without Illustrator, for `bench/pv-bench.mjs`
   ([perfectvector.md](perfectvector.md)); `analyze.ts` `renderShapes` feeds both it and the renderer.

@@ -124,6 +124,7 @@ export function analyze(src: Img, p: Params, o: { id?: string; dir: string; path
     pm: null as never, fits: [], z: [], prims: [], ramps: [], shapes: [], render: work, iou: [], estRmse: 0, ms: 0,
   };
   if (p.ownInks !== false) ownInks(s, Math.max(minArea, 20));
+  if (p.minorInks !== false && !photo) minorInks(s);
   // a soft piece whose colour changes across it is a gradient (the rest stay flat)
   if (softIds.size) {
     for (const id of softIds) {
@@ -269,6 +270,42 @@ export function ownInks(s: Scene, minInner: number): number {
     if (ids.every((i) => de76(inner[i].L, inner[i].a, inner[i].b, mean.L, mean.a, mean.b) <= T)) { s.colours[ci] = mean; moved++; }
   }
   return moved;
+}
+
+/** P1 (2026-11-28): an ink none of whose regions reaches 0.05 % of the image, within ΔE 2.5 × min_de of an ink that
+ * has a larger region, is a JPEG / anti-aliasing variant of it (PerfectVector's benchmark: bakery 15 inks vs 4 in the
+ * clean art, five of them navy; coffee 6 vs 4). Each of its regions joins the touching region of that ink it shares
+ * most border with, or takes that ink when none touches. Gradient regions keep theirs. Returns the regions changed. */
+export function minorInks(s: Scene): number {
+  const { w, h } = s.work, R = s.seg.regions, small = w * h * 5e-4, k = s.colours.length, map = s.seg.map;
+  const largest = new Float64Array(k);
+  for (const r of R) if (r.area) largest[s.meta[r.id].colour] = Math.max(largest[s.meta[r.id].colour], r.area);
+  const major = [...largest.keys()].filter((c) => largest[c] >= small);
+  const to = new Int32Array(k).fill(-1);
+  for (let c = 0; c < k; c++) {
+    if (!largest[c] || largest[c] >= small) continue;
+    const C = s.colours[c];
+    let best = -1, bd = Infinity;
+    for (const m of major) { const M = s.colours[m], d = de76(C.L, C.a, C.b, M.L, M.a, M.b); if (d < bd) { bd = d; best = m; } }
+    if (best >= 0 && bd < 2.5 * s.params.minDe) to[c] = best;
+  }
+  const into = new Int32Array(R.length).map((_, i) => i);
+  let n = 0;
+  for (const r of R) {
+    const m = s.meta[r.id];
+    if (!r.area || m.ramp || to[m.colour] < 0) continue;
+    const c = to[m.colour];
+    let best = -1, bl = 0;
+    for (const [id, len] of r.nbrs) if (R[id].area && s.meta[id].colour === c && !s.meta[id].ramp && len > bl) { bl = len; best = id; }
+    if (best >= 0) into[r.id] = best;
+    m.colour = c;
+    n++;
+  }
+  if (!n) return 0;
+  const root = (i: number) => { for (let q = 0; into[i] !== i && q < 64; q++) i = into[i]; return i; };
+  for (let i = 0; i < map.length; i++) if (map[i] >= 0) map[i] = root(map[i]);
+  s.seg.regions = regionStats(map, w, h, R.length, s.lab, s.quant.labels);
+  return n;
 }
 
 export const colourRgb = (s: Scene, id: number) => { const c = s.colours[s.meta[id].colour]; return labToRgb(c.L, c.a, c.b); };

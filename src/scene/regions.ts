@@ -253,10 +253,20 @@ export function mergeRegions(regions: Region[], minArea: number, lim: number, ke
   if (lim > 0) {
     const total = R.reduce((a, r) => a + r.area, 0);
     for (let i = 0; i < R.length; i++) {
-      if (!R[i].area || R[i].nbrs.size !== 1) continue;
-      const [n] = [...R[i].nbrs.keys()], d = dist(i, n);
-      // near colour: any size; a small patch (< 0.05 %) up to ΔE 8 × lim (JPEG blocks of a saturated ink reach ΔE ~25)
-      if (R[n].area > R[i].area && (d < lim * 4 || (R[i].area < total * 5e-4 && d < lim * 8))) join(i, n);
+      if (!R[i].area || !R[i].nbrs.size) continue;
+      if (R[i].nbrs.size === 1) {
+        const [n] = [...R[i].nbrs.keys()], d = dist(i, n);
+        // near colour: any size; a small patch (< 0.05 %) up to ΔE 8 × lim (JPEG blocks of a saturated ink reach ΔE ~25)
+        if (R[n].area > R[i].area && (d < lim * 4 || (R[i].area < total * 5e-4 && d < lim * 8))) join(i, n);
+        continue;
+      }
+      // a small patch on a border between shapes (JPEG blocks along an edge, P1 2026-11-28): joins its closest
+      // neighbour when that one is near in colour. Against the clean originals of PerfectVector's benchmark, ΔE
+      // < 10/3 × lim (10 at min_de 6) took 221 of 337 such artefacts and 2 of 337 real details (those sit ΔE 44–80 off)
+      if (R[i].area >= total * 5e-4) continue;
+      let best = -1, bd = Infinity;
+      for (const n of R[i].nbrs.keys()) { const d = dist(i, n); if (d < bd) { bd = d; best = n; } }
+      if (best >= 0 && R[best].area > R[i].area && bd < (lim * 10) / 3) join(i, best);
     }
   }
   // similar neighbours, closest pair first; the smaller joins the larger
@@ -291,6 +301,7 @@ export function segment(lab: Lab, labels: Uint8Array, o: SegOpts = {}): Segmenta
   // a rim fragment's neighbours were fragments too before the merges: check once more against the merged regions
   return !o.noDissolve && dissolveThin(merged, lab, Math.max(6, minDe * 2), o.centres, minDe) ? compact(merged, lab, voted) : merged;
 }
+
 
 /** renumber ids 0..n-1 by area (largest first) and recompute stats */
 export function compact(seg: Segmentation, lab: Lab, labels?: Uint8Array): Segmentation {

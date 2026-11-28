@@ -74,7 +74,7 @@ image worse than today. On our recreate suite: no case worse by the owner's eye 
 writes `scene`'s shapes as SVG (`src/scene/svg.ts`) and scores any SVG with resvg and their counting rules
 (`bench/pv-svg.mjs`); `--check` reproduces their figures exactly; `--svg <dir>` scores Illustrator exports.
 
-**P1 — Fringes are not regions (region step, `regions.ts`/`quantize.ts`).** A pixel or thin run whose colour lies on
+**P1 — Fringes are not regions (done 2026-11-28, journal § 6: border patches + minor inks).** A pixel or thin run whose colour lies on
 the line between the two inks beside it (mix t in 0.1–0.9, small residual) is an edge mix: it joins the side its t is
 nearer to, instead of forming a region or an ink. Tell a real thin stroke by its own plateau across the run (scene-plan
 § 10 idea: a halo is a smooth mix, a stroke has a flat middle). Inks used only by fringes are dropped. Expected: fox
@@ -139,3 +139,42 @@ One entry per step, newest last. Numbers: `node bench/pv-bench.mjs` (8 images, m
   found by name on the rebuild.
 - Baseline stays: **96.82 % match, 19 118 anchors, 82 fills** (PerfectVector 99.13 %, 7 751, 65). Fills count a
   gradient as one fill, so ramps raise ours slightly over the earlier 78 inks.
+
+### 2026-11-28 · P1 border artefacts and minor inks
+
+**Diagnosis first.** The rim dissolve (`dissolveThin`) already removes 1–2 px rims; what stayed were different. Ground
+truth from the clean originals: of the 717 regions under 0.05 % on the 8 images, 337 are real (their clean colour
+differs from every neighbour's: lemon hatching, bakery lettering, eye highlights) and 337 are JPEG artefacts (clean
+colour = a neighbour's). Artefacts: width 3–4 px, 2–4 neighbours, ΔE 4–13 from the nearest neighbour. Real details:
+mostly one neighbour, ΔE 44–80. The only near-colour merge in `mergeRegions` required **exactly one** neighbour, so
+an artefact on a border between two shapes was never merged.
+
+**Change 1 — border patches (`regions.ts` `mergeRegions`).** A patch under 0.05 % with two or more neighbours joins
+its closest one when that one is within ΔE 10/3 × lim (10 at `min_de` 6). On the ground truth: 221 of 337 artefacts
+go, 2 of 337 real details are lost. Tried ΔE 12: 2 % fewer anchors, but 5 real details lost — kept 10 (quality first).
+On lighthouse anchors went up (354 → 442): the rule moved 142 px that were wrongly sky into the white stripe (clean
+colour off-white, so the region is now right); the new stripe/top junctions cost anchors, which is P3/P4's job.
+
+**Change 2 — minor inks (`analyze.ts` `minorInks`, after `ownInks`).** An ink none of whose regions reaches 0.05 %,
+within ΔE 2.5 × `min_de` of an ink that has a larger region, is a JPEG variant: each of its regions joins the touching
+region of that ink it shares most border with, or takes the ink. Gradients keep theirs; photos are skipped.
+`Params.minorInks: false` turns it off (internal). Two wrong turns on the way: doing it inside `segment()` with the
+quantizer's centres (a centre can sit ΔE 25 from what its regions look like, so bakery's navy variants were missed)
+and with region-mean colours (a small region's mean is pulled to its neighbours: worse, 71 fills). The inks the build
+draws (`s.colours`, after `ownInks` and the soft split) are the right ones.
+
+| step | anchors | fills | mean match | notes |
+|---|---:|---:|---:|---|
+| baseline (P0) | 19 118 | 82 | 96.82 % | |
+| + border patches | 14 314 | 77 | 96.90 % | −25 % anchors |
+| + minor inks | **13 774** | **65** | **96.91 %** | coffee and wordmark at PerfectVector's 4 colours; total fills = theirs |
+| PerfectVector | 7 751 | 65 | 99.13 % | |
+
+**Our recreate suite** (`bench/scene-bench.mjs` on the 9 references, before → after): est_rmse equal or better on all
+nine (01 0.090 → 0.086, 03 0.106 → 0.103, 06 0.065 → 0.062, 08 0.084 → 0.082; others equal), fewer regions and edges
+everywhere (06: 312 → 266 regions). Case 07 (business card, small text) checked by eye: same quality, the phone number
+more complete. Unit tests: two in `scene-bugs.test.ts`.
+
+**What it tells us for the next steps.** The anchors now sit mostly in stacking: 13 774 drawn vs 4 644 fitted edge
+pieces (each edge once). The small regions still hold 2 722 anchors, but most are real detail (lemon 596, bakery
+lettering). So P3 (occlusion-aware outlines) is the big anchor lever, P2 (sub-pixel edges) the match lever.

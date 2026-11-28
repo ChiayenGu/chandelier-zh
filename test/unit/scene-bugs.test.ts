@@ -108,3 +108,29 @@ describe('batch reply for an inner caller', () => {
     expect(d.results[0].data.items).toHaveLength(2000);
   });
 });
+
+// P1 (2026-11-28, docs/research/perfectvector.md § 6): JPEG artefacts on borders and the inks only they use
+describe('P1: border artefacts and minor inks', () => {
+  it('a small patch between two shapes joins its neighbour when near in colour; a contrasting detail stays', async () => {
+    const { mergeRegions } = await import('../../src/scene/regions.js');
+    const reg = (id: number, area: number, L: number, a: number, b: number, nbrs: [number, number][]) => ({ id, area, L, a, b, nbrs: new Map(nbrs) }) as never;
+    // 0, 1: two large shapes; 2: a patch ΔE ~7 from 0 on their border; 3: a detail ΔE ~50 from both
+    const R = [reg(0, 100000, 20, 10, -40, [[1, 400], [2, 20], [3, 20]]), reg(1, 100000, 95, 0, 5, [[0, 400], [2, 20], [3, 20]]),
+      reg(2, 60, 25, 12, -36, [[0, 20], [1, 20]]), reg(3, 60, 55, 60, 40, [[0, 20], [1, 20]])];
+    const root = mergeRegions(R, 12, 3);
+    expect(root[2]).toBe(0);
+    expect(root[3]).toBe(3);
+  });
+  it('an ink used only by small specks near a major ink is folded into it', () => {
+    // a navy panel on white with small specks of a violet navy (ΔE 13 from the panel, off the navy–white line) on its top edge: they touch
+    // both, so neither the one-neighbour merge nor the ΔE 10 border rule takes them
+    const specks = Array.from({ length: 40 }, (_, i) => rect(66 + (i % 20) * 23, i < 20 ? 55 : 415, 10, 10, [30, 30, 110] as RGB));
+    const img = paint(600, 480, [rect(60, 60, 480, 360, [10, 30, 90]), ...specks], { ss: 2 });
+    const inks = (s: ReturnType<typeof analyze>) => new Set(s.seg.regions.filter((r) => r.area).map((r) => s.meta[r.id].colour)).size;
+    const p = { image: 't', colors: 16, minDe: 6, detail: 'normal' as const, maxPx: 600 };
+    const on = analyze(img, p, { dir: '/dev/null', path: 't' }), off = analyze(img, { ...p, minorInks: false }, { dir: '/dev/null', path: 't' });
+    expect(inks(off)).toBeGreaterThan(2);
+    expect(inks(on)).toBe(2);
+    expect(on.seg.regions.filter((r) => r.area).length).toBeLessThan(off.seg.regions.filter((r) => r.area).length);
+  });
+});

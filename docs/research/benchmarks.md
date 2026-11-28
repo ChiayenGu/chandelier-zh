@@ -922,6 +922,7 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 | | anchors (8 images) | fill colours | mean pixel match |
 |---|---:|---:|---:|
 | `scene` (baseline) | 19 118 | 82 | 96.82 % |
+| `scene` after P1 (border patches, minor inks) | 13 774 | 65 | 96.91 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 
