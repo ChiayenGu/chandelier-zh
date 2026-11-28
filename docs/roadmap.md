@@ -41,8 +41,9 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   in the stack (an outline under its fills, as one silhouette) — anchors 13 464 → 7 292 (theirs 7 751), match
   97.44 → 97.59 %; suite anchors −3 to −36 %, est_rmse equal on 7, better on 1, 01 +0.006 (counters are holes now)
 - [ ] ❓ owner: a group is one compound path (116 elements vs their 748) — or one path per piece?
-- [ ] ⏳ P4 arc / conic pieces in the fitter (their segments are 50–70 % elliptical arcs); partly hidden circles →
-  primitives
+- [ ] ❓ P4 arc / conic pieces — measured 2026-11-29: low value (the fit is not the ceiling, anchors already under
+  theirs); proposed instead: adaptive ink count (still life loses most to the 16-colour cap: +1.2 points at 24) and
+  thin detail (leaf veins) — owner decision
 - [ ] ⏳ P5 palette and defaults: mix inks merged; a default analyze + build reaches the target without edits
 - [ ] ⏳ P6 gate: recreate suite (owner verdicts), live-scene, benchmarks.md table
 

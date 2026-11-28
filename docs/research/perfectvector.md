@@ -285,3 +285,24 @@ are now holes in the digits, as in a font, instead of paper ellipses on them; lo
 **Open question for the owner:** a group is now one compound path (all of bakery's yellow leaves one path, lemon's
 black lines one path: 116 elements vs PerfectVector's 748). Splitting a group shape into one path per piece (same
 anchors, same picture) is a small change if separate paths are easier to edit.
+
+### 2026-11-29 · P4 measured before building: arcs would not pay; colours and thin detail would
+
+Before writing an arc / conic fitter, three measurements on the P3 build:
+- **The fit is not the ceiling.** Fitting the current points almost exactly (tol 0.3, P2 numbers) reached ~97.9 %;
+  arcs could at best reach the same accuracy with fewer segments, and anchors are already under PerfectVector's (7 292
+  vs 7 751). A cubic already follows a circular arc of ≤ 90° to 0.03 % of its radius.
+- **Anchors at x/y extremes** (the designer convention in `fitCurve`): 3 % of anchors (7 292 → 7 079 without them,
+  match −0.04). Not a lever.
+- **Tolerance now:** 1.5 → 7 292 / 97.59 %, 1.0 → 8 332 / 97.84 %, 0.7 → 9 824 / 97.99 %.
+
+**Where still life loses (94.7 vs 98.2 %, the largest gap), from its error map:** whole areas in the wrong colour,
+not edges. At the `colors` cap of 16 k-means merges the light bush (#8caa88) into the darker green (#6e8d66) and the
+pink tulips into orange; the light veins in the dark leaves are dissolved by the region step. `--colors 24`: still
+life 94.73 → 95.94 % (anchors 2 851 → 3 986), but fox 1 044 → 1 963 anchors and lemon −0.4; `--colors 32`: still life
+96.00 %. So the cap should follow the image (more inks only where they are distinct colours with real area), not
+just rise.
+
+Proposed instead of P4 as planned: **P4′ palette** (an adaptive ink count; inks kept apart when each has large
+regions) and **thin detail** (veins: a thin region inside one shape whose colour is its own is a stroke, not a rim),
+then P5 decides the tolerance with anchors to spare. Waiting for the owner.
