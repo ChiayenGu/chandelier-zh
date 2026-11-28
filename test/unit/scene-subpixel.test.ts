@@ -65,3 +65,15 @@ describe('P2 primitives onto the sub-pixel outline', () => {
     expect(pe.b).toBeCloseTo(30.5, 1);
   });
 });
+
+describe('P5 tangent tuning', () => {
+  it('turning the split joints’ directions brings the curve closer with the same segments', () => {
+    // a wave with noise (as sub-pixel points of a JPEG edge carry), long enough to need several segments
+    const f = (x: number) => 40 * Math.sin(x / 60) + 12 * Math.sin(x / 23);
+    const pts = Array.from({ length: 601 }, (_, i) => [i, f(i) + 0.3 * Math.sin(i * 1.7)]);
+    const err = (segs: ReturnType<typeof fitCurve>) => { let e = 0, n = 0; for (const sg of segs) for (let t = 0.05; t < 1; t += 0.05) { const p = bez(sg, t); e += Math.abs(p[1] - f(p[0])); n++; } return e / n; };
+    const on = fitCurve(pts, { tolerance: 1.5 }), off = fitCurve(pts, { tolerance: 1.5, tune: false });
+    expect(on.length).toBe(off.length);
+    expect(err(on)).toBeLessThan(err(off));
+  });
+});

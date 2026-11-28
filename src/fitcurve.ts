@@ -159,6 +159,8 @@ export interface FitOpts {
   /** points that must be anchors (the nearest measured point is used): two paths fitted apart that share a stretch
    * get the same anchors there */
   anchors?: number[][];
+  /** turn the directions at split joints and free ends for a closer fit (default true) */
+  tune?: boolean;
 }
 
 /** Points (in order, ≥ 2) → Bézier segments. Anchors at extremes with horizontal / vertical handles, then split where
@@ -210,8 +212,86 @@ export function fitCurve(pts: number[][], o: FitOpts = {}): Seg[] {
     if (!last) t1 = T!;
     from = i;
   }
+  if (o.tune !== false) tuneTangents(out, p, tol, new Set(idx), !T0, !T1);
   matchCurvature(out, p, tol);
   return extendSegs(out, o.extend);
+}
+
+/** a segment over points q with fixed end directions: least-squares handles, a few Newton steps; its squared and
+ * largest miss */
+function refit(q: P[], t1: P, t2: P): { c: Seg; sq: number; max: number } {
+  let u = chord(q), c = generate(q, u, t1, t2), best = c, bs = sqError(q, c, u), bm = maxError(q, c, u)[0];
+  for (let k = 0; k < 8; k++) {
+    u = u.map((t, i) => { const d = sub(bez(c, t), q[i]), d1 = bez1(c, t), d2 = bez2(c, t), den = dot(d1, d1) + dot(d, d2); return den ? Math.min(1, Math.max(0, t - dot(d, d1) / den)) : t; });
+    c = generate(q, u, t1, t2);
+    const s = sqError(q, c, u);
+    if (s >= bs * 0.999) break;
+    best = c; bs = s; bm = maxError(q, c, u)[0];
+  }
+  return { c: best, sq: bs, max: bm };
+}
+
+const rot = (v: P, a: number): P => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)];
+
+/** P5 (2026-11-29): the direction at each joint the fitter split at (not an extreme with its axis-aligned handles, not
+ * a forced anchor) and at a free end was taken from the neighbouring points only; it is turned in steps (6° down to
+ * 0.4°, one pass: a second added 0.03 points for 22 % more analyze time) while that lowers the squared miss of the two segments beside it and keeps both within tolerance. Same
+ * anchors, closer curves (a cup's side sat 0.66 px off its points over one 320 px segment). */
+export function tuneTangents(out: Seg[], p: P[], tol: number, fixedAt: Set<number>, freeStart: boolean, freeEnd: boolean): void {
+  if (!out.length || p.length < 3) return;
+  // across a long gap nothing holds the curve (as for the polish in fitPiece): left as fitted
+  const sp = p.slice(1).map((q, i) => len(sub(q, p[i]))).sort((x, y) => x - y);
+  if (sp[sp.length - 1] > Math.max(4, 8 * sp[sp.length >> 1])) return;
+  // the point index each segment ends on (segments start and end on measured points, in order)
+  const ends: number[] = [0];
+  for (let k = 0, i = 0; k < out.length; k++) {
+    const e = out[k][3];
+    let j = i;
+    while (j < p.length - 1 && len(sub(p[j], e)) > 1e-6) j++;
+    ends.push(j); i = j;
+  }
+  if (ends[ends.length - 1] !== p.length - 1) return;
+  const pts = (k: number) => p.slice(ends[k], ends[k + 1] + 1);
+  const dir0 = (c: Seg): P => norm(sub(c[1], c[0])), dir1 = (c: Seg): P => norm(sub(c[2], c[3]));
+  const cur = out.map((c, k) => { const q = pts(k); return q.length > 2 ? refit(q, dir0(c), dir1(c)) : null; });
+  const ok = (r: { max: number } | null, was: { max: number } | null) => !!r && r.max <= Math.max(tol, was?.max ?? 0) + 1e-9;
+  for (let pass = 0; pass < 1; pass++) {
+    // inner joints
+    for (let k = 0; k + 1 < out.length; k++) {
+      if (fixedAt.has(ends[k + 1])) continue;
+      const A = out[k], B = out[k + 1], qa = pts(k), qb = pts(k + 1);
+      if (qa.length < 3 || qb.length < 3) continue;
+      let T = dir0(B), base = (cur[k]?.sq ?? Infinity) + (cur[k + 1]?.sq ?? Infinity);
+      if (!Number.isFinite(base)) continue;
+      // a smooth joint only (a corner keeps its two directions)
+      if (dot(norm(sub(A[3], A[2])), T) < 0.999) continue;
+      for (const deg of [6, 3, 1.5, 0.8, 0.4]) for (let improved = true; improved; ) {
+        improved = false;
+        for (const sgn of [1, -1]) {
+          const T2 = rot(T, (sgn * deg * Math.PI) / 180);
+          const ra = refit(qa, dir0(out[k]), mul(T2, -1)), rb = refit(qb, T2, dir1(out[k + 1]));
+          if (ra.sq + rb.sq < base * 0.999 && ok(ra, cur[k]) && ok(rb, cur[k + 1])) {
+            out[k] = ra.c; out[k + 1] = rb.c; cur[k] = ra; cur[k + 1] = rb; base = ra.sq + rb.sq; T = T2; improved = true; break;
+          }
+        }
+      }
+    }
+    // free ends
+    for (const [k, start] of [[0, true], [out.length - 1, false]] as [number, boolean][]) {
+      if ((start && !freeStart) || (!start && !freeEnd)) continue;
+      const q = pts(k);
+      if (q.length < 3 || !cur[k]) continue;
+      let T = start ? dir0(out[k]) : dir1(out[k]);
+      for (const deg of [6, 3, 1.5, 0.8, 0.4]) for (let improved = true; improved; ) {
+        improved = false;
+        for (const sgn of [1, -1]) {
+          const T2 = rot(T, (sgn * deg * Math.PI) / 180);
+          const r = start ? refit(q, T2, dir1(out[k])) : refit(q, dir0(out[k]), T2);
+          if (r.sq < cur[k]!.sq * 0.999 && ok(r, cur[k])) { out[k] = r.c; cur[k] = r; T = T2; improved = true; break; }
+        }
+      }
+    }
+  }
 }
 
 /** signed curvature of a cubic at its start (end = false) or end */

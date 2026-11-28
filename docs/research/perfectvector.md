@@ -99,7 +99,7 @@ between corners (algebraic conic fit, accepted within tolerance); an arc up to 9
 anchors fall where the outline is round and curves look drawn, not traced. With P3, a partly hidden circle is a full
 `ellipse` primitive. We keep sharp corners (their tiny corner arcs are not copied).
 
-**P5 — Palette and defaults.** After P1, merge small inks that are mixes of two others; check whether `colors` 16 /
+**P5 — Palette and defaults (tolerance done 2026-11-29: tangent tuning, `normal` stays 1.5; journal § 6).** After P1, merge small inks that are mixes of two others; check whether `colors` 16 /
 `min_de` 6 are still the right defaults (their 4-colour images should come out at 4–5). The aim is no settings: a
 default analyze + build reaches § 4 without edits, which also cuts agent calls (F23).
 
@@ -359,3 +359,28 @@ Per image live = offline to ±0.01 points; anchors equal except still life (4 05
 degenerate segments). The three large scenes that failed in P0 (bakery, still life, lemon) now build in one call each.
 Fox against its clean original in `preview {reference}`: rmse 0.051, outline drawn as one silhouette. Found on the way:
 `scene analyze` returns its overlay image even with `overlay: false` (bugs.md #31).
+
+### 2026-11-29 · P5 tangent tuning, and the tolerance decision
+
+**The change (`fitcurve.ts` `tuneTangents`).** The direction at each joint where the fitter split a curve (not an
+extreme with its axis-aligned handles, not a forced anchor, not a corner) and at a free end came from the
+neighbouring points only and was never revisited. Now it is turned in steps (6°, 3°, 1.5°, 0.8°, 0.4°) while that
+lowers the squared miss of the two segments beside it and keeps both within tolerance; one pass. Same anchors.
+Skipped where the points have a long gap (unit test "a long gap": the curve wandered 6.3 px inside it).
+`FitOpts.tune: false` turns it off; it also improves `create_path {fit}`.
+
+| variant | anchors | mean match | analyze, 8 images |
+|---|---:|---:|---:|
+| after P4′ | 8 324 | 97.76 % | 19.8 s |
+| tuning, 2 passes × 8 Newton steps | 8 324 | 97.96 % | 34.2 s |
+| **tuning, 1 pass × 8 (kept)** | **8 324** | **97.93 %** | **27.9 s** |
+| tuning, 1 pass × 4 | 8 324 | 97.87 % | 24.6 s |
+
+Every benchmark image better (coffee 99.26 → 99.45, wordmark 98.90 → 99.13, lemon 95.46 → 96.03 with 2 passes).
+Recreate suite est_rmse: better on eight, equal on 04 (01 0.086 → 0.080, 05 0.041 → 0.038, 07 0.104 → 0.100, 09
+0.048 → 0.044).
+
+**Tolerance (P5's decision): `normal` stays at 1.5.** With tuning: 1.25 → 8 883 anchors / 98.02 %, 1.0 → 9 646 /
+98.13 %, 0.8 → 10 468 / 98.20 %. Tuning gave as much as tolerance 1.0 did before (+0.20) for no anchors; a further
++0.20 would cost +16 % anchors, past PerfectVector's 7 751 — few, clean anchors are half the goal. `detail: "high"`
+(tol 0.8) stays the way to ask for accuracy.

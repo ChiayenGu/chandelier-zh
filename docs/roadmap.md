@@ -44,9 +44,8 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 - [x] ✅ P4′ (2026-11-29, owner chose it over arcs): inks follow the image — `sameInks` folds a colour split in two,
   more inks when flat areas match none (`colors` not given) — match 97.59 → 97.76 % (still life 94.73 → 96.02), anchors
   7 292 → 8 324; leaf veins measured at < 0.1 point (not built)
-- [ ] ⏳ P5 tolerance and defaults: the match gap is now anchors for accuracy (tol 1.0: +0.23 for +1 066 anchors) —
-  pick the default, or a better fitter (anchors and tangents optimised together); a default analyze + build reaches
-  the target without edits
+- [x] ✅ P5 (2026-11-29): tangent tuning in `fitCurve` (same anchors, match 97.76 → 97.93 %, analyze +41 %);
+  `normal` tolerance stays 1.5 (1.0 would add +0.20 for +16 % anchors); suite est_rmse better on 8 of 9
 - [ ] ⏳ P6 gate: recreate suite (owner verdicts), live-scene, benchmarks.md table
 
 ### Platforms and panel
