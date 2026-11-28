@@ -47,6 +47,15 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   7 292 → 8 324; leaf veins measured at < 0.1 point (not built)
 - [x] ✅ P5 (2026-11-29): tangent tuning in `fitCurve` (same anchors, match 97.76 → 97.93 %, analyze +41 %);
   `normal` tolerance stays 1.5 (1.0 would add +0.20 for +16 % anchors); suite est_rmse better on 8 of 9
+- [ ] ⏳ Visual defects the pixel metric hides (owner, 2026-11-29, live P5 run): (1) kinks and steps at junctions —
+  vertices on the pixel grid, pieces meeting without a smooth continuation (fox ears, scarf over the outline); (2)
+  lumpy bands — a constant-width outline traced as two wobbling edges (an automatic `stroke` for such bands, F18);
+  (3) spurs and slivers at three-way junctions (fox head, orange under an eye); (4) thin lines broken into dashes and
+  specks (still-life veins). Needs a defect count next to pixel match (kinks, spurs, specks, width wobble) so a fix
+  is measured, not only seen
+- [ ] ⏳ Text in the benchmark: real jobs box text for live text (`text x y w h`, text on a path for curved text —
+  recreate-scene.md § 2–3); pv-bench runs defaults, so letters come back as traced shapes (as PerfectVector's do).
+  An automatic "looks like text" hint/box would make the default closer to a real job
 - [ ] ⏳ P6 gate: recreate suite (owner verdicts), live-scene, benchmarks.md table
 
 ### Platforms and panel

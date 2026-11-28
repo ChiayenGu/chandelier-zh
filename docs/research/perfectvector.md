@@ -435,3 +435,12 @@ specks ("no drawable segments"), with no change in match. All eight built in one
 1.9, fox 1.4 points behind). Next levers, in order of measured headroom: a fitter that also moves the anchors (not
 only their directions), better sub-pixel points (ours 0.12 px off on average vs the JPEG's own 0.045), and the
 P6 owner pass on the recreate suite.
+
+### 2026-11-29 · Owner review of the live P5 artboards
+
+"Bakery has awful text … other artboards also have a lot of artifacts." Text: by design in this benchmark — defaults,
+no edits, letters traced as shapes like PerfectVector's; a real job boxes text and sets it live (curved text on a
+path). Artifacts, seen on the artboards: kinks/steps at junctions (vertices on the pixel grid, no smooth continuation),
+lumpy constant-width bands (two independently traced edges following JPEG wobble), spurs and wrong-colour slivers at
+three-way junctions, thin lines broken into dashes and specks. Pixel match barely counts these: the next step is a
+defect count beside it, then fixes measured by it (roadmap).
