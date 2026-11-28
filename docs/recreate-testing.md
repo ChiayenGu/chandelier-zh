@@ -50,7 +50,7 @@ only adds an artboard and layers.
    `configure {artboard: 0, units: "mm"}`.
 2. **Label every artboard (required, owner 2026-11-26)** — the reference, the baseline and each run: a point text
    just above the artboard on the locked, non-printing layer "Version labels" (create it once): run name · method ·
-   time · tool uses · rmse, e.g. "v10 · scene · 8.1 min · 47 calls · rmse 0.138"; add the owner's verdict when given
+   time · tool uses · tokens · rmse, e.g. "v10 · scene · 8.1 min · 47 calls · 159k tok · rmse 0.138"; add the owner's verdict when given
    ("· perfect"). Put a provisional label ("v3 · manual · running") when the artboard is added and complete it when the
    run reports. The same applies to benchmark documents (one label per arm).
 3. **Add the artboard** to the right of the last one: `artboards {add, rect: [x, 0, w, h], name: "Front panel vN"}`

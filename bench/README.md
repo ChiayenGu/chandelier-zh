@@ -3,6 +3,10 @@
 Compares (A) ExtendScript files via `osascript`, (B) `ie3jp/illustrator-mcp-server`, (C) this project.
 Methodology, results and targets: [docs/research/benchmarks.md](../docs/research/benchmarks.md).
 
+**Label every artboard** of a benchmark document (one per arm or run, the reference too): a point text above it on the
+locked, non-printing layer "Version labels" — run · method · time · tool uses · tokens · rmse (+ the owner's verdict);
+see [recreate-testing.md](../docs/recreate-testing.md) step 2.
+
 | File | Purpose |
 |------|---------|
 | `micro.mjs` | Per-call latency and bulk-creation benchmark on a scratch document (closed without saving) |

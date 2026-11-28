@@ -66,3 +66,7 @@ claude --dangerously-load-development-channels server:<name>  # with CHANDELIER_
 - Never auto-launch Illustrator (only `status {launch:true}`).
 - Coordinates in every tool: artboard top-left origin, y grows down, session `units` (see `docs/plan.md` D5).
 - Measurements in docs carry a date and environment (Illustrator version, macOS, Node).
+- **Every artboard of a benchmark or test document is labelled** (reference, baseline, each run or arm): a point
+  text just above it on a locked, non-printing layer "Version labels" — run · method · time · tool uses · tokens · rmse,
+  plus the owner's verdict once given; a provisional "· running" label when the artboard is added
+  ([recreate-testing.md](docs/recreate-testing.md) step 2).
