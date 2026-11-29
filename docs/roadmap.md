@@ -10,6 +10,19 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 
 ## Open
 
+### ⭐ Next session, highest priority (owner, 2026-11-29)
+
+- [ ] ⏳ **Shape models fitted offline, built once.** "Drawing by hand" today means an agent placing points through
+  Illustrator calls and its own eyes — slow and imprecise. Instead, in code, before Illustrator: take each piece from
+  the scene's regions (sub-pixel outlines), fit the simplest clean model that stays within tolerance — **leaf / lens**
+  (two arcs to a pointed tip: wheat kernels, leaves), **constant-width stroke** on a centreline (stems, lines between
+  kernels, cartoon outlines), **capsule / rounded rect** (handles, bands), next to today's circle / ellipse / rect —
+  score variants offline with the pv-bench renderer and metric (ms each), then **one build call**. Prototype on the
+  bakery badge's wheat and rolling pin (`tmp/perfectvector/out/bakery-real-job.ai`, layer "Wheat and pin"): compare
+  anchors, match and close-ups with today's trace; if clearly better, make it a `scene` feature and change the guide's
+  "draw by hand" step (recreate-scene.md § 5.0, recreate-freeform.md § 5) to it. Also expected to fix the visual
+  defects below (lumpy bands → strokes; spurs and kinks gone in model shapes).
+
 ### Recreation quality and cost (from milestone 0.6)
 
 - [ ] 🔄 `scene` runs use more calls than the manual method on flat art (F23): 0.6.1 took edits the runs made by hand
