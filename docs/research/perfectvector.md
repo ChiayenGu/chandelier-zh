@@ -586,3 +586,22 @@ The time is the open item: stroke / band / knob fits and the neck search on ever
 went from 5 to 15 s (scene tests analyze several times). Next (roadmap): fit pieces in parallel (worker threads — every
 piece is independent), and GPU or SIMD for the distance fields and renders.
 
+**Live, the recreate suite in Illustrator** (2026-11-29, Illustrator 29.1.0; `tmp/shape-models/suite-shape-models.ai`,
+27 labelled artboards: per case reference | old flow — the same analysis with `rN free` on the pieces that got a model,
+built with `scene` | new flow — `scene` analyze + build; rmse = `preview {reference}` of the artboard):
+
+| case | old anchors · rmse | new anchors · rmse | models |
+|---|---|---|---|
+| 01 wall calendar | 1 446 · 0.083 | **1 423 · 0.081** | stroke 5, band 2 |
+| 02 desk calendar | 1 576 · 0.074 | **1 563 · 0.073** | band 1, stroke 2 |
+| 03 packaging front | 4 181 · 0.086 | 4 181 · 0.086 | — |
+| 04 ribbons photo | 1 249 · 0.039 | 1 249 · 0.039 | — (photo) |
+| 05 sign panel | 621 · 0.035 | **589 · 0.035** | leaf 1, band 1, stroke 3 |
+| 06 foil logo mockup | 1 374 · 0.054 | 1 374 · 0.054 | — |
+| 07 business card | 1 274 · 0.086 | **1 254 · 0.086** | leaf 4, stroke 3, band 2 |
+| 08 round emblem | 993 · 0.068 | **975 · 0.068** | leaf 3, stroke 2, leaf+band+band 1 |
+| 09 flat illustration | 672 · 0.044 | **666 · 0.043** | leaf 4 |
+
+Never worse in rmse (better on 01, 02, 09), fewer anchors on 6 of 9, every build one call. Found on the way: bug #32
+(a long layer name breaks gradient swatch lookup at build).
+

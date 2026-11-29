@@ -1,6 +1,6 @@
 # Bug list
 
-Last updated: 2026-11-27 (bugs #1–#26, #28–#30 fixed or closed; none open) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
+Last updated: 2026-11-29 (bugs #1–#26, #28–#30 fixed or closed; #31, #32 open) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
 Severity: 🔴 breaks a job · 🟠 wrong result with a workaround · 🟡 annoyance / limitation
 
 Chandelier's own bugs and gaps, to fix later. **Illustrator's** quirks (crashes on certain API calls, renumbered
@@ -13,6 +13,7 @@ Illustrator-side issues seen on Windows are quirks C30, C31. #27 is on branch `f
 
 | # | Sev. | Found | Where | Bug | Workaround | Fix idea |
 |---|---|---|---|---|---|---|
+| 32 | 🟠 | 2026-11-29 (suite shape-models run) | `scene build` | With a long `layer` ("09-flat-illustration new", 24 characters) the build fails at the first gradient step: "the name was not found" (the ramp swatch `<layer> r<N> ramp` is not found by that name — likely truncated by Illustrator); 12 of 20 steps done, not rolled back (empty layer + swatches left) | a short layer name ("09 new") | measure Illustrator's swatch-name limit; shorten generated swatch names (hash the layer part) and roll back a failed build |
 | 31 | low | 2026-11-29 (PerfectVector live check) | `scene analyze` | `overlay: false` still returns the overlay image (schema: "overlay: true adds the image" is for `edit`); 8 analyses cost 8 images of tokens | none | honour `overlay: false` on analyze (summary text only) |
 
 ## To verify
