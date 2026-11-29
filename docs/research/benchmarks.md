@@ -932,6 +932,7 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 | same, built live in Illustrator 29.1.0 → SVG export — 2026-11-29 | 8 308 | 71 | 98.01 % |
 | + shape models (leaf, quad, capsule, rounded where as accurate) — 2026-11-29 | 8 336 | 71 | 98.03 % |
 | + stroke, band, knob, parts (checkpoint; analyze +85 %) — 2026-11-29 | 8 323 | 70 | 98.04 % |
+| same, built live in Illustrator 29.1.0 → SVG export — 2026-11-29 | 8 261 | 71 | 98.04 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 

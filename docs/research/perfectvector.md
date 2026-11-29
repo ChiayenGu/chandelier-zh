@@ -605,3 +605,17 @@ built with `scene` | new flow — `scene` analyze + build; rmse = `preview {refe
 Never worse in rmse (better on 01, 02, 09), fewer anchors on 6 of 9, every build one call. Found on the way: bug #32
 (a long layer name breaks gradient swatch lookup at build).
 
+**Live, the 8-image benchmark with shape models** (2026-11-29, Illustrator 29.1.0, macOS 27.2, Node 22.23.3;
+`tmp/perfectvector/out/pv-bench-live-models.ai`, 8 labelled artboards; script `tmp/perfectvector/out/live-models.mjs`:
+`scene` analyze + build with defaults, 2 calls per image, SVG export, PerfectVector's scorer):
+
+| | anchors | paths | fills | mean match |
+|---|---:|---:|---:|---:|
+| live, P5 build (before shape models) | 8 308 | 439 | 71 | 98.01 % |
+| **live, shape models** | **8 261** | 441 | 71 | **98.04 %** |
+| offline, same code | 8 323 | — | 70 | 98.04 % |
+| PerfectVector | 7 751 | 748 | 65 | 99.13 % |
+
+Per image: coffee 99.45, bakery 97.49, wordmark 99.12, weather 99.08, fox 97.96, lighthouse 99.06, still life 96.27,
+lemon 95.91 %. Analyze + build 63 s for the eight (script timing, MCP round trips included).
+
