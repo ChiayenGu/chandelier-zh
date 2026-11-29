@@ -36,6 +36,10 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
   no model keeps the trace. Stalks bad pixels vs clean −3 / −24 / −24 %, anchors 14 / 12 / 12 (were 14 / 15 / 15);
   bakery crop 215 → 209 anchors, 98.11 → 98.23 %. The right pin handle stays traced by data: its 5-anchor trace beats
   the knob (130 vs 153 bad pixels); the knob fit now tries three starts (left handle 0.24 → 0.22 px)
+- [ ] ⏳ Bakery stalk 11: its middle part has no model that passes the gate, so it stays traced (`leaf+trace+quad`,
+  14 anchors, bad pixels vs clean only −3 %; stalks 12 and 13 went 15 → 12). Needs a model kind that fits it or a
+  per-part gate that allows it without the steps and filled notches seen before; gain at most 2–3 anchors on one
+  stalk ([perfectvector.md](research/perfectvector.md))
 
 ### Recreation quality and cost (from milestone 0.6)
 - [ ] 🔄 `scene` runs use more calls than the manual method on flat art (F23): 0.6.1 took edits the runs made by hand
