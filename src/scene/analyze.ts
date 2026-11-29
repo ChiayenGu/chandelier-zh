@@ -18,6 +18,7 @@ import { bez, type Seg } from '../fitcurve.js';
 import { rasterize, rmse, type RShape } from './raster.js';
 import { subpixelEdges } from './subpixel.js';
 import { centreline, strokeOutline } from './stroke.js';
+import { candidates, fitModels, fitParts, missStats, pickModel, splitParts } from './models.js';
 import { DETAIL, type Params, type Scene } from './types.js';
 
 let counter = 0;
@@ -402,11 +403,14 @@ function geometryMap(s: Scene): Int32Array {
 }
 
 /** geometry and checks from the current labels and meta */
+/** anchors a shape's build writes: a stroke's centreline (one more for an open line), else its loops' segments */
+export const shapeAnchors = (sh: { loops: Seg[][]; stroke?: { segs: Seg[]; closed: boolean } }) => (sh.stroke ? sh.stroke.segs.length + (sh.stroke.closed ? 0 : 1) : sh.loops.reduce((x, l) => x + l.length, 0));
+
 /** the scene's shapes as our renderer (and the SVG writer) draw them: colour, gradient, blend, even-odd */
 export function renderShapes(s: Scene): RShape[] {
   return s.shapes.map((sh) => {
     const rp = s.ramps[sh.region];
-    return { loops: sh.loops, rgb: colourRgb(s, sh.region), evenodd: sh.holes, id: sh.region, blend: sh.blend, grad: rp ? { ...rp, c0: labToRgb(rp.c0[0], rp.c0[1], rp.c0[2]), c1: labToRgb(rp.c1[0], rp.c1[1], rp.c1[2]) } : undefined };
+    return { loops: sh.loops, rgb: colourRgb(s, sh.region), evenodd: sh.holes, id: sh.region, blend: sh.blend, ...(sh.stroke ? { stroke: sh.stroke } : {}), grad: rp ? { ...rp, c0: labToRgb(rp.c0[0], rp.c0[1], rp.c0[2]), c1: labToRgb(rp.c1[0], rp.c1[1], rp.c1[2]) } : undefined };
   });
 }
 
@@ -442,6 +446,7 @@ export function recompute(s: Scene): void {
   }
   s.prims = primitives(s, shapes, sub);
   for (const sh of shapes) { const p = s.prims[sh.region]; if (p) { sh.loops = [primSegs(p)]; sh.holes = false; } }
+  s.models = models(s, shapes, sub);
   s.shapes = shapes;
   s.ramps = s.seg.regions.map((r, id) => (r.area && s.meta[id].ramp ? rampOf(s.seg.map, w, h, s.lab, id) : null));
   const out = rasterize(renderShapes(s), w, h, { ids: true, bg: [255, 255, 255] });
@@ -489,6 +494,80 @@ export function primitives(s: Scene, shapes: Shape[], sub: PlanarMap = s.pm): (P
     // mean): since sub-pixel edges and tangent tuning, a badge's outer ring as a circle missed by 1.9 px (fit 0.46)
     const pm_ = missOf(primSegs(rp), vis), fm_ = missOf(sh.loops[0] ?? [], vis);
     out[sh.region] = m.prim || pm_ <= fm_ + 0.1 ? rp : null;
+  }
+  return out;
+}
+
+/** Shape models (2026-11-29): a piece that is one clean outline — no primitive, no holes, nothing forced — is drawn
+ * as the simplest model (leaf with corners only at its two tips, quad, capsule, rounded rect) that follows its
+ * sub-pixel edge within 0.05 px of the traced outline (models.ts pickModel): fewer anchors, no wobble or spurs.
+ * Replaces the shape's loops in place; returns the model kind per region (null: traced). */
+/** anchors a model writes (leaf+ may add one or two: it is fitted only where a leaf is) */
+const MODEL_ANCHORS: Record<string, number> = { leaf: 2, stroke: 2, quad: 4, band: 4, knob: 5, capsule: 6, rounded: 8 };
+type Drawn = { loops: Seg[][]; kind: string; stroke?: { segs: Seg[]; width: number } } | null;
+const modelCache = new WeakMap<Scene, Map<string, Drawn>>();
+
+/** mean offset (px) between two outlines' fills: their non-overlapping area over b's length (a window around box) */
+function fillOffset(a: Seg[][], b: Seg[][], box: number[]): number {
+  const [x0, y0] = [box[0] - 6, box[1] - 6], W = box[2] - box[0] + 13, H = box[3] - box[1] + 13;
+  const at = (l: Seg[][]) => rasterize([{ loops: l.map((g) => g.map((c) => c.map((p) => [p[0] - x0, p[1] - y0]) as Seg)), rgb: [255, 255, 255] }], W, H, { bg: [0, 0, 0] }).img.rgb;
+  const ra = at(a), rb = at(b);
+  let xor = 0, per = 0;
+  for (let i = 0; i < W * H; i++) xor += Math.abs(ra[i * 3] - rb[i * 3]) / 255;
+  for (const l of b) for (const c of l) for (let k = 0; k < 8; k++) { const p = bez(c, k / 8), q = bez(c, (k + 1) / 8); per += Math.hypot(q[0] - p[0], q[1] - p[1]); }
+  return xor / (per || 1);
+}
+
+/** Shape models (2026-11-29): a piece that is one clean outline — no primitive, no holes, nothing forced — is drawn
+ * as the simplest model (leaf with corners only at its two tips, quad, band, capsule, rounded rect, knob, a centreline
+ * stroke) that follows its sub-pixel edge within 0.05 px of the traced outline (models.ts pickModel): fewer anchors,
+ * no wobble or spurs. A piece no model fits that is several shapes joined at narrow necks (a stem with leaves on it)
+ * is cut there and drawn as one compound shape of its parts' models (leaf+leaf+band), when the parts' union stays as
+ * close to the piece as its trace. Replaces the shape's loops in place; returns the model kind per region. */
+export function models(s: Scene, shapes: Shape[], sub: PlanarMap): (string | null)[] {
+  const out: (string | null)[] = s.seg.regions.map(() => null);
+  if (s.tile || s.photo || s.params.models === false) return out;
+  let cache = modelCache.get(s);
+  if (!cache) modelCache.set(s, (cache = new Map()));
+  for (const sh of shapes) {
+    const m = s.meta[sh.region], r = s.seg.regions[sh.region];
+    if (s.prims[sh.region] || sh.stroke || m.prim || m.ramp || sh.raw.length !== 1 || !sh.raw[0].outer || sh.loops.length !== 1 || r.area < 200) continue;
+    // its sub-pixel edge, and where it shows (hidden where the shape on the other side is drawn above it)
+    const all: number[][] = [], own: number[][] = [];
+    for (const p of sh.raw[0].parts) {
+      const e = s.pm.edges[p.edge], q = partPts(sub, p), other = p.reversed ? e.left : e.right;
+      all.push(...(all.length ? q.slice(1) : q));
+      if (other < 0 || s.z[other] < s.z[sh.region]) own.push(...q);
+    }
+    if (all.length < 24 || all.length > 4000) continue;
+    const full = own.length >= all.length - 2, vis = (full ? all : own) as [number, number][], loop = all as [number, number][];
+    if (vis.length < 24) continue;
+    // recompute runs on every edit and refine step: an unchanged piece (same edge points, same trace) is not refitted
+    let h = 0;
+    for (const q of all) h = (h * 31 + Math.round(q[0] * 64) * 7 + Math.round(q[1] * 64)) | 0;
+    for (const c of sh.loops[0]) h = (h * 31 + Math.round(c[3][0] * 64) * 7 + Math.round(c[3][1] * 64)) | 0;
+    const key = `${sh.region}:${all.length}:${own.length}:${h}`;
+    let got = cache.get(key);
+    if (got === undefined) {
+      got = null;
+      const n = sh.loops[0].length, tr = missStats(sh.loops[0], vis);
+      // models with no more anchors than the trace, or a capsule / rounded rect that may fit clearly closer (a
+      // 2-anchor trace stays a trace)
+      const kinds = candidates(loop).filter((k) => n > 2 && (MODEL_ANCHORS[k] <= n || k === "capsule" || k === "rounded"));
+      const pick = kinds.length ? pickModel(fitModels(loop, r.area, kinds, full, Math.max(0.3, tr.mean + 0.05)), { anchors: n, miss: tr.mean, p95: tr.p95 }, vis, full) : null;
+      if (pick) got = { loops: [pick.segs], kind: pick.kind, ...(pick.stroke ? { stroke: { segs: pick.stroke.segs, width: pick.stroke.width } } : {}) };
+      else if (full && n > 8) {
+        const { parts, cuts } = splitParts(loop, Math.max(120, r.area * 0.04));
+        const fp = parts.length > 1 ? fitParts(parts, cuts, { miss: tr.mean, p95: tr.p95 }) : null;
+        if (fp && fp.loops.reduce((a, l) => a + l.length, 0) < n && fillOffset(fp.loops, sh.loops, r.bbox) <= Math.max(0.35, tr.mean + 0.1)) got = { loops: fp.loops, kind: fp.kinds.join('+') };
+      }
+      cache.set(key, got);
+    }
+    if (!got) continue;
+    sh.loops = got.loops;
+    sh.holes = false;
+    if (got.stroke) sh.stroke = { segs: got.stroke.segs, closed: false, width: Math.round(got.stroke.width * 100) / 100 };
+    out[sh.region] = got.kind;
   }
   return out;
 }

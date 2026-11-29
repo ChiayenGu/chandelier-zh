@@ -4,6 +4,7 @@
 import { segsToD, bez, type Seg } from '../fitcurve.js';
 import { labHex, de76 } from './color.js';
 import { live, primSegs } from './primitives.js';
+import { shapeAnchors } from './analyze.js';
 import type { Scene } from './types.js';
 
 export interface BuildOpts {
@@ -114,7 +115,7 @@ export function buildSteps(s: Scene, o: BuildOpts): { batches: BatchStep[][]; it
     const ink = textInk(s, tb.ids), c = s.colours[ink.colour];
     return { rect: [r2(rx + tb.rect[0] * sx), r2(ry + tb.rect[1] * sy), r2(tb.rect[2] * sx), r2(tb.rect[3] * sy)], colour: c.swatch ? `swatch:${c.swatch}` : labHex(c.L, c.a, c.b), cap: r2(ink.cap * sy), regions: tb.ids.map((i) => 'r' + i).join(' ') };
   });
-  return { textBoxes, batches, items: items.length, swatches: swatchSteps, anchors: shapes.reduce((a, sh) => a + sh.loops.reduce((x, l) => x + l.length, 0), 0), bytes, regions: shapes.map((sh) => sh.region) };
+  return { textBoxes, batches, items: items.length, swatches: swatchSteps, anchors: shapes.reduce((a, sh) => a + shapeAnchors(sh), 0), bytes, regions: shapes.map((sh) => sh.region) };
 }
 
 /** The text in a box: the ink that stands out from what it sits on (F47: the largest region was the paper around the

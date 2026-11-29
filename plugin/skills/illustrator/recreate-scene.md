@@ -79,9 +79,18 @@ no scene). Layout jobs (calendars, cards, panels) don't need it.
    regions of the main scene that run under it: build the part under the main layer, or clip it to the part's
    silhouette.
 
+**Shape models — no hand drawing for simple pieces.** The scene draws a piece that is a simple shape as that shape,
+fitted offline, when it follows the edge as closely as a trace: kind `leaf` (two curves to pointed tips: kernels,
+leaves, petals), `quad` (a straight band with cut ends), `band` (a stem), `stroke` (a thin line, built as a stroked
+path), `capsule`, `rounded` (bands), `knob` (a handle), or parts joined at narrow necks (`leaf+leaf+band`: a stem with
+leaves, one compound shape), next to `circle`, `ellipse`, `rect`. Wheat, leaves, rolling-pin bands and stems come out
+clean from analyze + build — don't redraw them by hand. A leaf that stays `flat` may be joined to something no model
+fits: `split rN in x y w h` the leaf's box into its own region and it is fitted on its own. `rN free` keeps a piece
+traced.
+
 **When to leave the scene:** after one round of edits the build still shows camouflage-like boundaries inside bands
-(soft shading, texture), or a part keeps coming out lumpy → draw that part with § 5a–5c (profile tracks + fit) and
-keep the scene for the rest. Don't spend more than two builds on one part.
+(soft shading, texture), or a part keeps coming out lumpy and isn't a simple shape → draw that part with § 5a–5c
+(profile tracks + fit) and keep the scene for the rest. Don't spend more than two builds on one part.
 **A soft-shaded illustration** (gradients on the main shapes — a hat, skin; case 09, the owner's best run): keep the
 scene for the **whole** illustration from one analyze of the full image (`detail: "high"`, default `colors`), and in
 one edit call: `ramp` the bands of each big soft-shaded shape that the `soft shading` hint didn't cover into one gradient shape, set the few inks that merged

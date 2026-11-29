@@ -12,16 +12,24 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 
 ### ⭐ Next session, highest priority (owner, 2026-11-29)
 
-- [ ] ⏳ **Shape models fitted offline, built once.** "Drawing by hand" today means an agent placing points through
-  Illustrator calls and its own eyes — slow and imprecise. Instead, in code, before Illustrator: take each piece from
-  the scene's regions (sub-pixel outlines), fit the simplest clean model that stays within tolerance — **leaf / lens**
-  (two arcs to a pointed tip: wheat kernels, leaves), **constant-width stroke** on a centreline (stems, lines between
-  kernels, cartoon outlines), **capsule / rounded rect** (handles, bands), next to today's circle / ellipse / rect —
-  score variants offline with the pv-bench renderer and metric (ms each), then **one build call**. Prototype on the
-  bakery badge's wheat and rolling pin (`tmp/perfectvector/out/bakery-real-job.ai`, layer "Wheat and pin"): compare
-  anchors, match and close-ups with today's trace; if clearly better, make it a `scene` feature and change the guide's
-  "draw by hand" step (recreate-scene.md § 5.0, recreate-freeform.md § 5) to it. Also expected to fix the visual
-  defects below (lumpy bands → strokes; spurs and kinks gone in model shapes).
+- [x] ✅ **Shape models fitted offline, built once** (2026-11-29, [perfectvector.md](research/perfectvector.md)):
+  `scene` draws a piece as a leaf (corners only at its two tips), quad, capsule or rounded rect when it follows the
+  edge within 0.05 px of the trace — bakery wheat + pin 260 → 219 anchors, match 97.97 → 98.11 % (near edges
+  91.67 → 92.26 %), 13 of 15 kernels clean 2-anchor leaves; benchmark 8 379 → 8 336 anchors, 98.01 → 98.03 %;
+  suite equal; analyze +12 % (accepted by the owner: fewer Illustrator calls matter more). Guides: recreate-scene.md
+  ("Shape models"), recreate-freeform.md.
+- [x] ✅ Shape models follow-ups (2026-11-29, checkpoint): `stroke` models built and in the offline SVG, `band` (tapered
+  filled stem), `knob` (handle), pieces cut at necks into parts drawn as one compound shape (leaf+leaf+band) — suite
+  01 est_rmse 0.076 → 0.071, benchmark 98.04 %; analyze +85 % ([perfectvector.md](research/perfectvector.md))
+- [ ] ⏳ **Speed: multithreading, concurrency, parallelism, GPU** (owner, 2026-11-29). Shape models doubled `scene
+  analyze` (27 → 51 s for the 8 benchmark images); every piece is fitted on its own, so: fit pieces in parallel on
+  worker threads (Node `worker_threads`, one per core; the scene's pieces split across them), run the per-image stages
+  that don't depend on each other concurrently (sub-pixel edges, ramps, soft areas), and move the hot inner loops —
+  distance fields, rasterising candidates, quantising — to SIMD (WASM) or the GPU (WebGPU in Node / a compute shader).
+  Measure each step with `bench/scene-bench.mjs` and the interleaved off/on timing; target: analyze no slower than
+  before models
+- [ ] ⏳ Shape models, left: the bakery stalks stay traced at this checkpoint (their stem part is not thin enough for
+  `band` since candidates were narrowed for speed — widen again once fits are parallel); the right pin handle
 
 ### Recreation quality and cost (from milestone 0.6)
 

@@ -5,7 +5,7 @@ import { bez, type Seg } from '../fitcurve.js';
 import type { Img } from '../image.js';
 
 /** grad: linear gradient — colour c0 at projection t0, c1 at t1 along unit (ux, uy) from (cx, cy) */
-export interface RShape { loops: Seg[][]; rgb: number[]; evenodd?: boolean; id?: number; blend?: 'multiply'; grad?: { cx: number; cy: number; ux: number; uy: number; t0: number; t1: number; c0: number[]; c1: number[] } }
+export interface RShape { loops: Seg[][]; rgb: number[]; evenodd?: boolean; id?: number; blend?: 'multiply'; /** drawn as this centreline stroke (the SVG); loops are its outline (our render) */ stroke?: { segs: Seg[]; width: number; closed: boolean }; grad?: { cx: number; cy: number; ux: number; uy: number; t0: number; t1: number; c0: number[]; c1: number[] } }
 
 /** Bézier loops → closed polylines (about 0.5 px per step) */
 export function flatten(loops: Seg[][]): number[][][] {

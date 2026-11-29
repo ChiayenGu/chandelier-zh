@@ -37,6 +37,8 @@ export interface Params {
   inkGroups?: boolean;
   /** soft-shaded areas of artwork cut along their creases, one gradient each (F38; default on, false = off) */
   soft?: boolean;
+  /** internal: pieces drawn as shape models where as accurate as the trace (default on; false = off) */
+  models?: boolean;
   /** a crop is read with this margin around it (fraction of its longer side, default 0.2; 0 = off) */
   margin?: number;
 }
@@ -87,6 +89,9 @@ export interface Scene {
   z: number[];
   /** primitive per region (null: drawn from its fitted outline) */
   prims: (Prim | null)[];
+  /** shape model per region (leaf, quad, band, capsule, rounded, knob, stroke, or parts "leaf+leaf+band"; null: traced
+   * or a primitive) */
+  models?: (string | null)[];
   ramps: (Ramp | null)[];
   /** drawn shapes, bottom to top */
   shapes: Shape[];

@@ -36,6 +36,13 @@ export function shapesSvg(shapes: RShape[], w: number, h: number): string {
       defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${n(g.cx + g.ux * g.t0)}" y1="${n(g.cy + g.uy * g.t0)}" x2="${n(g.cx + g.ux * g.t1)}" y2="${n(g.cy + g.uy * g.t1)}"><stop offset="0" stop-color="${hex(g.c0)}"/><stop offset="1" stop-color="${hex(g.c1)}"/></linearGradient>`);
       fill = `url(#${id})`;
     }
+    if (sh.stroke) {
+      // a centreline stroke, as the build writes it (butt caps, mitred)
+      const st = sh.stroke, c0 = st.segs[0][0];
+      const sd = `M${n(c0[0])},${n(c0[1])}` + st.segs.map(([, c1, c2, p3]) => ` C${n(c1[0])},${n(c1[1])} ${n(c2[0])},${n(c2[1])} ${n(p3[0])},${n(p3[1])}`).join('') + (st.closed ? ' Z' : '');
+      body.push(`<path d="${sd}" fill="none" stroke="${fill}" stroke-width="${n(st.width)}" stroke-linecap="butt" stroke-linejoin="miter"/>`);
+      return;
+    }
     body.push(`<path d="${d}" fill="${fill}"${sh.evenodd ? ' fill-rule="evenodd"' : ''}${sh.blend === 'multiply' ? ' style="mix-blend-mode:multiply"' : ''}/>`);
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +

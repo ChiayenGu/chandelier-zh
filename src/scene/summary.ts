@@ -1,6 +1,7 @@
 // scene: the 1-page summary an agent reads instead of the pixels (one JSON line, a region table, inks, hints).
 import { de76, labHex } from './color.js';
 import { findOverlaps } from './overlap.js';
+import { shapeAnchors } from './analyze.js';
 import type { Scene } from './types.js';
 
 export interface SummaryOpts { show?: number[]; showColour?: number; limit?: number; file?: string; /** from the edits just applied (dropped clusters) */ notes?: string[] }
@@ -19,7 +20,7 @@ export const alive = (s: Scene) => s.seg.regions.filter((r) => r.area > 0);
 
 export function kindOf(s: Scene, id: number): string {
   const m = s.meta[id];
-  const p = s.prims[id], shape = p ? (p.kind === 'polygon' ? `poly${p.n}` : p.kind) : '';
+  const p = s.prims[id], shape = p ? (p.kind === 'polygon' ? `poly${p.n}` : p.kind) : s.models?.[id] ?? '';
   if (m.stroke && !m.drop && !m.text) { const st = s.shapes.find((sh) => sh.region === id)?.stroke; return st ? `stroke ${st.width}` : 'stroke?'; }
   const k = m.drop ? (s.fillers.has(id) ? `drop→r${s.fillers.get(id)}` : 'drop') : m.text ? 'text' : m.placeholder ? 'box' : m.logo ? 'logo' : m.ramp ? (shape ? shape + '+ramp' : 'ramp') : shape || 'flat';
   return m.multiply ? k + '×' : k;
@@ -34,7 +35,7 @@ export function summary(s: Scene, o: SummaryOpts = {}): string {
   const drawnRegs = regs.filter((r) => !s.meta[r.id].drop && !s.meta[r.id].text && !s.meta[r.id].placeholder);
   const usedColours = [...new Set(drawnRegs.map((r) => s.meta[r.id].colour))].sort((a, b) => a - b);
   // what the build writes: the drawn shapes' segments (a shared edge counts in each shape that uses it)
-  const anchors = s.shapes.reduce((a, sh) => a + sh.loops.reduce((x, l) => x + l.length, 0), 0);
+  const anchors = s.shapes.reduce((a, sh) => a + shapeAnchors(sh), 0);
   const head = { id: s.id, file: o.file, px: [w, h], ...(s.inner ? { crop_at: s.inner } : {}), ...(s.photo ? { photo: true } : {}), regions: regs.length, drawn: drawnRegs.length, colours: usedColours.length, edges: s.pm.edges.length, anchors, est_rmse: s.estRmse, ms: s.ms };
   const lines = [JSON.stringify(head)];
   const limit = o.limit ?? 40;

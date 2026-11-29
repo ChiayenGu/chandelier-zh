@@ -465,3 +465,124 @@ What a real job showed:
 - The wheat stays rough (kernel edges follow the JPEG's wobble; tolerance 2.5 did not smooth it: the roughness is in
   the region boundaries). The guide's next step would be drawing it by hand (§ 5); two builds is its limit.
 - Letterforms: Montserrat is close, not the original face (its C and R differ); the original's font is unknown.
+
+### 2026-11-29 · Shape models prototype: old flow (trace) vs new flow (models), measured
+
+Roadmap's top item. `src/scene/models.ts` fits simple models to a piece's sub-pixel edge points, offline: **leaf**
+(two cubics between pointed tips: least squares per side, then tips and handles polished together), **lens** (two
+circular arcs), **constant-width stroke** on one cubic centreline, **ellipse / circle**, **rect**, **quad** (straight
+band with cut ends), **capsule**, **rounded rect** — each by Nelder–Mead on the mean distance to the outline, both
+ways when the whole piece shows, plus the enclosed area kept equal to the edge points' (a 0.12 px outward bias cost a
+leaf 25 % more bad pixels: the 32/255 threshold flips every anti-aliased edge pixel). Not wired into `scene` yet.
+
+`node bench/shape-models.mjs`: the bakery badge as the real job analysed it (crop of the inner disc, 4 inks), each
+piece with one outline ≥ 300 px inside the crop tried. **Pick** (JPEG-only, as a real job would): the fewest anchors
+among models within 0.15 px of the best model's miss, with miss ≤ max(0.5, trace + 0.15), p95 ≤ max(1.5, trace + 0.5),
+and bad pixels in the piece's box not more than the trace's + 10 % of its points. **Evaluated** against the clean
+original: pixel match (all, and within 3 px of an edge) and the **true miss** — distance to the clean image's own
+sub-pixel edges (equal to the JPEG's to ±0.02 px here: the JPEG points are a fair guide). Node 22.23.3, macOS 27.2.
+
+| | anchors | corner anchors (> 15°) | match % | near-edge match % |
+|---|---:|---:|---:|---:|
+| old flow (trace), 64 pieces in the crop | 260 | 148 | 97.97 | 91.67 |
+| **new flow (models where picked)** | **227** (−13 %) | **137** | **98.09** | **92.16** |
+
+16 of 30 tried pieces modelled — per kind, old → new (true miss, px):
+- **capsule** — the two tie bands: 8 → 6 and 5 → 6 anchors, 0.33 → 0.10 and 0.46 → 0.08 px, bad pixels −37 % / −40 %.
+  The "lumpy bands" defect gone (close-up `tie-stems.png`).
+- **rounded rect** — the pin body: 8 → 8, 0.23 → 0.19 px.
+- **quad** — straight stems: 7 → 4, 8 → 4, 4 → 4 anchors; miss 0.30 → 0.26, 0.39 → 0.39, 0.23 → 0.26 px.
+- **stroke** — the short stems between pin and tie: 4 → 2 anchors, 0.45 → 0.28 and 0.08 → 0.08 px.
+- **leaf** — 8 of 15 kernels: 2 anchors each (from 2–7), miss within ±0.08 px of the trace except two at +0.12 / +0.14;
+  bad pixels better on 4 (−12 to −22 %), worse on 4 (+3 to +11 %).
+- **kept** — 7 kernels (no leaf within the gate: their sides are not one cubic — S-curves, a blunt base), the two pin
+  handles (a knob on a neck: no model of that kind), two lower stems (quad 0.5 vs trace 0.31–0.37 px), and the three
+  stems with their lower kernels, which are one region (11, 12, 13; 14–15 anchors). Those need a piece split into a
+  stroke and leaves before any model fits.
+
+Cost: fitting all nine models per piece is 0.25–1.3 s for a kernel-size piece and up to 15 s for the pin body (the
+12-parameter leaf polish and full-size local renders dominate; 61 s for the crop). Too slow for `scene analyze` as
+is: next, pick candidate kinds from cheap descriptors (elongation, convexity, tip count) and score on the piece's
+box only. (Done the same day — next section.)
+
+What the prototype says about the plan: models clearly win where the art is geometric (bands, handles, straight
+or constant-width stems); the gain on organic kernels is cleaner tips (no spur anchors) at about equal accuracy, not
+a better match. Before a `scene` feature: candidate preselection (speed), a leaf with one more anchor per side for
+S-shaped kernels, splitting stem + kernel pieces, then the 8-image benchmark and the suite.
+
+### 2026-11-29 · Shape models in `scene` (default on)
+
+The prototype became part of `scene analyze` / `recompute` (`analyze.ts models()`, after primitives): a piece with one
+outline, no holes, no primitive, no forced kind, ≥ 200 px, not a photo, gets the candidates its shape allows
+(`candidates`: a leaf when pointed — box fill < 0.8, convex > 0.8; quad / capsule / rounded when it fills its box —
+fill > 0.74, convex > 0.93) with fewer anchors than its trace, fitted, and the pick rule (`pickModel`, JPEG points
+only): the fewest anchors among models within 0.15 px of the best one, mean miss ≤ max(0.3, trace + 0.05) px, p95 ≤
+max(1, trace + 0.4) px, fewer anchors or 0.1 px closer. `rN free` keeps a piece traced; `models: false` (internal)
+switches it off. The region list shows the kind (`leaf`, `quad`, `capsule`, `rounded`).
+
+What made it work, measured against the clean original and a painted Bézier leaf (true outline known):
+- **The gate:** a model > 0.05 px worse than the trace on the JPEG points loses pixels on the clean image (bakery
+  kernels); 0.15 px let 4 of 8 leaves lose.
+- **Pointed tips:** pixels round a sharp tip, so tips on the edge points sit inside the true tip and bend the sides.
+  The leaf's polish lets the outline run up to 5 px past the points at a tip, without the area term (the area is
+  matched after, by scaling the handles): painted leaf vs its true outline 0.15–0.21 → 0.12–0.15 px.
+- **Speed:** a signed distance field of the edge points per piece (outline → points in O(samples), exact at the
+  zero crossing), 48 points for the way back, preselection, polish skipped when the least-squares leaf is far off;
+  a pick cached per piece across recomputes (refine and edits re-run recompute). Least squares per side: 20 Newton
+  re-parameterisations (5 left the leaf 0.24 px off on exact data).
+
+Results (macOS 27.2, Node 22.23.3, Illustrator 29.1.0):
+
+| | old flow (models off) | new flow (scene default) |
+|---|---:|---:|
+| bakery crop (wheat + pin, 4 inks; `bench/shape-models.mjs`): anchors | 260 | **219** (−16 %) |
+| — corner anchors (> 15°) | 148 | **140** |
+| — pixel match / near-edge match vs clean | 97.97 / 91.67 % | **98.11 / 92.26 %** |
+| — pieces as models | — | 13 of 15 kernels `leaf` (2 anchors), tie band `capsule`, stem `quad` |
+| 8-image benchmark (`pv-bench`, `--no-models` for old): anchors | 8 379 | **8 336** |
+| — mean match | 98.01 % | **98.03 %** |
+| — analyze time, 8 images (interleaved, best of 2) | 26.9 s | 30.2 s (+12 %) |
+| recreate suite, est_rmse (9 cases, defaults) | — | equal on 8, 01 0.076 → 0.077; anchors −0 to −7 per case |
+
+Leaf kernels with fewer bad pixels than the trace: 10 of 13 (e.g. 161 → 86, 172 → 91); more on 3, by 3–13 %. The owner
+accepted the analyze time (2026-11-29: "better we lose in timings vs more MCP tool calls to Illustrator"). Live: both
+flows built with `scene` in Illustrator (`tmp/shape-models/bakery-shape-models.ai`: reference | old flow — the same
+analysis with `rN free` on the modelled pieces | new flow; labelled), 465 → 422 anchors for the whole build, one
+build call each; `test/live-scene.mjs` passes.
+
+Left (roadmap): a stem and its lowest kernels in one region stay traced (`split` them, or an automatic split);
+the pin handles (a knob on a neck: no model); `stroke` models are fitted but not picked (a stroke builds as a stroked
+path, which the offline SVG does not write); lens never beat the leaf.
+
+### 2026-11-29 · Shape models: the follow-ups (checkpoint)
+
+What the first version left, done the same day (owner: "go with all fixes"):
+- **Strokes built and exported:** a `stroke` model sets the shape's centreline (`sh.stroke`); the build already writes
+  it as a stroked path, and the offline SVG now does too (`stroke-width`, butt caps) — anchors counted on the
+  centreline everywhere (`shapeAnchors`). Fit from a midline start (one cubic through four midpoints) with one restart,
+  outline chords every 6 px while fitting (24 chords sagged 0.2 px on a tight curve). Candidates by thinness
+  (half-perimeter over mean width > 5), so a curved band qualifies.
+- **`band`:** a filled stem — two cubic sides offset from one centreline, tapered (4 anchors); a part of a compound piece.
+- **`knob`:** a half ellipse with level S-flanks to a straight neck end (5 anchors, symmetric) — the bakery's left pin
+  handle (0.24 vs trace 0.25 px); the right one stays traced (+0.07 px).
+- **Pieces of parts:** a piece no model fits is cut at its necks (a neck = a local minimum of width: the chord widens
+  on one side; across a plain band it doesn't) and drawn as one compound shape of its parts' models — each part free
+  past its cut, scored away from it, and the combination with fewest anchors whose union fills the middle of every cut
+  (two pointed tips at a junction left a visible notch). Bakery: one stalk 15 → 8 anchors as leaf + leaf + band, bad
+  pixels 766 → 631. A stem in this crop is not thin enough for `band` since the candidate rule was narrowed for speed,
+  so at this checkpoint the stalks stay traced; the suite's round emblem got one `leaf+band+band`.
+- `pickModel` takes a model with as many anchors as the trace when it is no further off (a symmetric, clean shape).
+
+Numbers at the checkpoint (macOS 27.2, Node 22.23.3):
+
+| | models off | models on |
+|---|---:|---:|
+| bakery crop: anchors / match / near-edge match | 260 / 97.97 % / 91.67 % | **215 / 98.11 % / 92.28 %** |
+| 8-image benchmark: anchors / mean match | 8 379 / 98.01 % | **8 323 / 98.04 %** |
+| recreate suite est_rmse | 01 0.076 | **01 0.071**, others equal; anchors equal or fewer on all nine |
+| analyze, 8 images (interleaved best of 2) | 27.4 s | **50.5 s (+85 %)** |
+
+The time is the open item: stroke / band / knob fits and the neck search on every eligible piece. The unit-test limit
+went from 5 to 15 s (scene tests analyze several times). Next (roadmap): fit pieces in parallel (worker threads — every
+piece is independent), and GPU or SIMD for the distance fields and renders.
+

@@ -1,6 +1,6 @@
 # Recreate: free-form shapes (§ 5)
 
-Part of the recreate method — the core (every job) is [recreate.md](recreate.md): § 0–2 set up and read the image, § 6 colour, § 8 compare, § 9 finish. This file: § 5 (5a–5c), for waves, blobs, swooshes and organic bands drawn by hand; with the `scene` tool listed, start with [recreate-scene.md](recreate-scene.md) (§ 5.0).
+Part of the recreate method — the core (every job) is [recreate.md](recreate.md): § 0–2 set up and read the image, § 6 colour, § 8 compare, § 9 finish. This file: § 5 (5a–5c), for waves, blobs, swooshes and organic bands drawn by hand; with the `scene` tool listed, start with [recreate-scene.md](recreate-scene.md) (§ 5.0) — it already draws leaves, straight bands, capsules and rounded bands as clean fitted shapes, so hand drawing is for what it can't.
 
 ## 5. Free-form shapes — measure, decompose, fit
 
