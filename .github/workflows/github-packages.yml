@@ -1,0 +1,27 @@
+name: github-packages
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (e.g. v0.7.0)
+        required: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ github.event.release.tag_name || inputs.tag }}" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, registry-url: "https://npm.pkg.github.com", scope: "@acidka" }
+      - run: npm ci
+      - run: npm run build
+      # GitHub's npm registry takes only names scoped to the repo owner; npmjs keeps the unscoped name.
+      - run: npm pkg set name=@acidka/chandelier-mcp
+      - run: npm publish --ignore-scripts --registry https://npm.pkg.github.com
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
