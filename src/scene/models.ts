@@ -234,7 +234,7 @@ function objective(segs: Seg[], pts: P[], twoSided: boolean, tips?: P[]): number
 const TIP = 5;
 
 /** zones (centre, radius px) where the outline is free while fitting a part cut from a piece: around its cut */
-interface Zone { p: P; r: number }
+export interface Zone { p: P; r: number }
 let zones: Zone[] = [];
 
 /** the area a subsampled point list stands for (its full loop's) */
@@ -431,7 +431,7 @@ export function fitStroke(loop: P[], area: number, twoSided = true): { segs: Seg
 }
 
 /** one cubic A → B with fixed unit directions tA (leaving A) and tB (arriving at B), handle lengths by least squares */
-function cubicT(chain: P[], a: P, b: P, tA: P, tB: P): Seg {
+export function cubicT(chain: P[], a: P, b: P, tA: P, tB: P): Seg {
   const n = chain.length, chordLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
   let u = [0];
   for (let i = 1; i < n; i++) u.push(u[i - 1] + Math.hypot(chain[i][0] - chain[i - 1][0], chain[i][1] - chain[i - 1][1]));
@@ -534,9 +534,16 @@ export function fitKnob(loop: P[], twoSided = true): Seg[] {
   const ku = lo ? u0 + R : u1 - R, cxk = m.cx + ku * c, cyk = m.cy + ku * s, ang = lo ? m.ang : m.ang + Math.PI;
   const L = lo ? u1 - ku : ku - u0, w = lo ? half(u1 - 0.1 * len, u1) : half(u0, u0 + 0.1 * len);
   const f = (v: number[]) => objective(knobSegs(v), loop, twoSided), steps = [1, 1, 0.03, 1, 1, 1, 0.5, 1, 1];
-  let x = nelderMead(f, [cxk, cyk, ang, R, R, L, w, (L - R) * 0.35, (L - R) * 0.35], steps, 900);
-  x = nelderMead(f, x, steps, 900); // a restart: the simplex shrinks around a local fold
-  return knobSegs(x);
+  // flank handles from a few starts: the fit folds into local minima (the bakery's right pin handle: 0.22 or 0.28 px
+  // from the same points, as the target area moved by a pixel)
+  let best: number[] = [], bv = Infinity;
+  for (const [a, b] of [[0.35, 0.35], [0.2, 0.5], [0.5, 0.2]]) {
+    let x = nelderMead(f, [cxk, cyk, ang, R, R, L, w, (L - R) * a, (L - R) * b], steps, 900);
+    x = nelderMead(f, x, steps, 900); // a restart: the simplex shrinks around a local fold
+    const v = f(x);
+    if (v < bv) { bv = v; best = x; }
+  }
+  return knobSegs(best);
 }
 
 // ---------- pieces made of parts (a stem with leaves on it) ----------
@@ -584,59 +591,53 @@ export function splitParts(loop: P[], minArea: number, depth = 3): { parts: P[][
   return { parts: rec(loop, depth), cuts };
 }
 
-/** models for a piece cut into parts: per part the models the gate takes (free past the cuts, scored away from them),
- * then the combination with the fewest anchors whose union fills every cut across its whole width (two pointed tips
- * meeting at a cut leave a notch where the piece is solid); null when none does. Loops all wound one way (a
- * non-zero fill draws their union). */
-export function fitParts(parts: P[][], cuts: [P, P][], trace: { miss: number; p95: number }): { kinds: ModelKind[]; loops: Seg[][] } | null {
-  const options: Model[][] = [];
-  for (const part of parts) {
-    const ok = partOptions(part, cuts, trace);
-    if (!ok) return null;
-    options.push(ok);
-  }
-  return combineParts(options, cuts);
-}
-
 /** one part's models the gate takes (free past the cuts, scored away from them): at most 3, one per kind and anchor
- * count; null when the part takes none (then the piece is not drawn in parts). A pool task of its own. */
-export function partOptions(part: P[], cuts: [P, P][], trace: { miss: number; p95: number }): Model[] | null {
-  zones = cuts.map(([a, b]) => ({ p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as P, r: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 3 }));
+ * count; null when the part takes none (it keeps the trace in the joined outline). A pool task of its own. */
+export function partOptions(part: P[], cuts: [P, P][], trace: Seg[]): Model[] | null {
+  zones = partZones(part, cuts);
   try {
     if (part.length < 16) return null;
     const area = Math.abs(polyArea(part)), ks = candidates(part).filter((k) => k !== 'stroke');
     if (!ks.length) return null;
-    // scored away from the cuts: there the parts run on into each other (the union is checked against the piece)
+    // scored away from the cuts (there the piece keeps its trace, joinParts), against the trace on the same points:
+    // the whole piece's miss let a leaf with a pointed end pass for a square-ended stem
     const away = part.filter((q) => zones.every((z) => Math.hypot(q[0] - z.p[0], q[1] - z.p[1]) > z.r));
     if (away.length < 12) return null;
-    const ok = passing(fitModels(part, area, ks, true, Math.max(0.3, trace.miss + 0.05)), { anchors: Infinity, miss: trace.miss, p95: trace.p95 }, away, false);
+    const tr = missStats(trace, away);
+    const all = passing(fitModels(part, area, ks, true, Math.max(0.3, tr.mean + 0.05)), { anchors: Infinity, miss: tr.mean, p95: tr.p95 }, away, false);
+    // and near the best one at its worst stretch: a leaf's pointed tip on a square stem end is a few points only
+    const ok = all.filter((m) => m.p95 <= Math.min(...all.map((o) => o.p95)) + 0.3);
     if (!ok.length) return null;
     return ok.filter((m, i) => ok.findIndex((o) => o.kind === m.kind && o.anchors === m.anchors) === i).slice(0, 3);
   } finally { zones = []; }
 }
 
-/** the parts' options combined: the fewest anchors whose union fills every cut, or null */
-export function combineParts(options: Model[][], cuts: [P, P][]): { kinds: ModelKind[]; loops: Seg[][] } | null {
-  const parts = options;
-  const polys = options.map((o) => o.map((m) => sampleSegs(m.segs, 1)));
-  // the middle 60 % of each cut (at its ends any smooth outline rounds the concave corner a little, as the trace does)
-  const cutPts = cuts.flatMap(([a, b]) => [0.2, 0.35, 0.5, 0.65, 0.8].map((t) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] as P));
-  let best: number[] | null = null, bestA = Infinity;
-  const pick = new Array<number>(parts.length).fill(0);
-  const walk = (k: number, anchors: number) => {
-    if (anchors >= bestA) return;
-    if (k === parts.length) {
-      if (cutPts.every((q) => pick.some((o, i) => inPoly(polys[i][o], q[0], q[1])))) { best = [...pick]; bestA = anchors; }
-      return;
-    }
-    for (let o = 0; o < options[k].length; o++) { pick[k] = o; walk(k + 1, anchors + options[k][o].anchors); }
-  };
-  walk(0, 0);
-  if (!best) return null;
-  const chosen = (best as number[]).map((o, i) => options[i][o]);
-  return { kinds: chosen.map((m) => m.kind), loops: chosen.map((m) => (segsSigned(m.segs) < 0 ? m.segs.map((c) => [c[3], c[2], c[1], c[0]] as Seg).reverse() : m.segs)) };
+/** where a part's outline belongs to the junction, not to its model: around each cut, and the part's short
+ * stretches from one cut to another (the notch between two kernels on a stem's end) */
+export function partZones(part: P[], cuts: [P, P][]): Zone[] {
+  return [...cuts.map(([a, b]) => ({ p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as P, r: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 3 })), ...junctions(part, cuts)];
 }
-const segsSigned = (segs: Seg[]) => polyArea(sampleSegs(segs, 2));
+
+function junctions(part: P[], cuts: [P, P][]): Zone[] {
+  const ends: { k: number; c: number; w: number }[] = [];
+  cuts.forEach(([a, b], c) => {
+    const w = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    part.forEach((q, k) => { if ((q[0] === a[0] && q[1] === a[1]) || (q[0] === b[0] && q[1] === b[1])) ends.push({ k, c, w }); });
+  });
+  ends.sort((u, v) => u.k - v.k);
+  const out: Zone[] = [];
+  for (let e = 0; e + 1 < ends.length; e++) {
+    const u = ends[e], v = ends[e + 1];
+    if (u.c === v.c) continue;
+    const arc = part.slice(u.k, v.k + 1);
+    let len = 0;
+    for (let i = 1; i < arc.length; i++) len += Math.hypot(arc[i][0] - arc[i - 1][0], arc[i][1] - arc[i - 1][1]);
+    if (len > 3 * Math.max(u.w, v.w)) continue;
+    const p: P = [arc.reduce((s, q) => s + q[0], 0) / arc.length, arc.reduce((s, q) => s + q[1], 0) / arc.length];
+    out.push({ p, r: Math.max(...arc.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1]))) + 2 });
+  }
+  return out;
+}
 
 /** at most n points, evenly by index (the fit's cost grows with points × outline samples) */
 function subsample(loop: P[], n: number): P[] {

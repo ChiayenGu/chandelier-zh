@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { fitLeaf, fitRounded, fitModels, pickModel, candidates, missStats, knobSegs, fitKnob, bandSegs, splitParts, strokeSegs } from '../../src/scene/models.js';
+import { fitLeaf, fitRounded, fitModels, pickModel, candidates, missStats, knobSegs, fitKnob, bandSegs, splitParts, strokeSegs, partOptions } from '../../src/scene/models.js';
+import { joinParts } from '../../src/scene/piece.js';
 import { sceneSvg } from '../../src/scene/svg.js';
 import { buildSteps } from '../../src/scene/build.js';
 import { analyze } from '../../src/scene/analyze.js';
@@ -90,6 +91,14 @@ describe('shape models', () => {
     expect(parts.length).toBe(2);
     expect(cuts).toHaveLength(1);
     expect(Math.hypot(cuts[0][0][0] - cuts[0][1][0], cuts[0][0][1] - cuts[0][1][1])).toBeLessThan(12);
+    // drawn as one closed outline: the parts' models away from the neck, the trace (here a polyline) through it
+    const corners = pts.filter((_, i) => i % 3 === 0), trace: Seg[] = corners.map((a, i) => { const b = corners[(i + 1) % corners.length]; return [a, [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], [a[0] + (2 * (b[0] - a[0])) / 3, a[1] + (2 * (b[1] - a[1])) / 3], b]; });
+    const models = parts.map((part) => partOptions(part, cuts, trace)?.[0] ?? null);
+    expect(models.every(Boolean)).toBe(true);
+    const segs = joinParts(pts, trace, parts, cuts, models)!;
+    expect(segs.length).toBeLessThan(trace.length / 4);
+    expect(missStats(segs, pts).mean).toBeLessThan(0.3);
+    segs.forEach((c, i) => { const nx = segs[(i + 1) % segs.length]; expect(Math.hypot(c[3][0] - nx[0][0], c[3][1] - nx[0][1])).toBeLessThan(1e-9); });
   });
   it('a thin constant-width curve is drawn as a stroke: a stroked centreline in the SVG and the build', () => {
     const curve: Seg = [[20, 150], [70, 40], [170, 40], [220, 150]];

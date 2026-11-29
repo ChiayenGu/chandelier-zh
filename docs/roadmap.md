@@ -29,15 +29,15 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
   [benchmarks.md § 2l](research/benchmarks.md#2l-scene-analyze-time-worker-pool--2026-11-29). Left if needed: the
   serial per-image stages (bilateral, blur, mode filter, quantise, region stats) by rows on the pool or SIMD (WASM);
   GPU not needed for the target
-- [ ] 🔄 Shape models, left: the bakery stalks stay traced at this checkpoint; the right pin handle
+- [x] ✅ Shape models, left (2026-11-29, [perfectvector.md](research/perfectvector.md)): the three bakery stalks are
+  drawn — a piece cut into parts is now **one joined outline** (each part's model away from the junctions, the trace's
+  fillets and notch through them, smooth joints, one cubic per junction where it fits), not overlapping models (those
+  made steps and filled the notch between kernels); parts gated against the trace on their own points; a part with
+  no model keeps the trace. Stalks bad pixels vs clean −3 / −24 / −24 %, anchors 14 / 12 / 12 (were 14 / 15 / 15);
+  bakery crop 215 → 209 anchors, 98.11 → 98.23 %. The right pin handle stays traced by data: its 5-anchor trace beats
+  the knob (130 vs 153 bad pixels); the knob fit now tries three starts (left handle 0.24 → 0.22 px)
 
 ### Recreation quality and cost (from milestone 0.6)
-
-  Found 2026-11-29 (after the speed-up): `band` for every part is not the block (tried: no change). The three
-  stalks split into leaf + leaf + stem, every part gets a passing model, but no combination fills the cuts: the
-  leaves' pointed tips stop short of the cut, and the stem's band / quad covers at most one of its two cuts. Next:
-  let a part's model run past its cuts (fit the stem with the cut segments extended into its neighbours, or check the
-  union against the piece instead of the cut midpoints)
 - [ ] 🔄 `scene` runs use more calls than the manual method on flat art (F23): 0.6.1 took edits the runs made by hand
   (F52, F25, F39, hints under 0.05 %); measure in the next suite run, and whether the 2026-11-27 changes (grainy ramp
   hints F29, short curved edges F32, curvature-matched joints) help on real jobs

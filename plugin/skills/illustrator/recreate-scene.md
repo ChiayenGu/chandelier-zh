@@ -82,8 +82,8 @@ no scene). Layout jobs (calendars, cards, panels) don't need it.
 **Shape models — no hand drawing for simple pieces.** The scene draws a piece that is a simple shape as that shape,
 fitted offline, when it follows the edge as closely as a trace: kind `leaf` (two curves to pointed tips: kernels,
 leaves, petals), `quad` (a straight band with cut ends), `band` (a stem), `stroke` (a thin line, built as a stroked
-path), `capsule`, `rounded` (bands), `knob` (a handle), or parts joined at narrow necks (`leaf+leaf+band`: a stem with
-leaves, one compound shape), next to `circle`, `ellipse`, `rect`. Wheat, leaves, rolling-pin bands and stems come out
+path), `capsule`, `rounded` (bands), `knob` (a handle), or parts joined at narrow necks (`leaf+leaf+quad`: a stem with
+leaves as one outline; `trace` for a part kept as traced), next to `circle`, `ellipse`, `rect`. Wheat, leaves, rolling-pin bands and stems come out
 clean from analyze + build — don't redraw them by hand. A leaf that stays `flat` may be joined to something no model
 fits: `split rN in x y w h` the leaf's box into its own region and it is fitted on its own. `rN free` keeps a piece
 traced.

@@ -506,8 +506,8 @@ const modelCache = new WeakMap<Scene, Map<string, Drawn>>();
  * as the simplest model (leaf with corners only at its two tips, quad, band, capsule, rounded rect, knob, a centreline
  * stroke) that follows its sub-pixel edge within 0.05 px of the traced outline (models.ts pickModel): fewer anchors,
  * no wobble or spurs. A piece no model fits that is several shapes joined at narrow necks (a stem with leaves on it)
- * is cut there and drawn as one compound shape of its parts' models (leaf+leaf+band), when the parts' union stays as
- * close to the piece as its trace. Replaces the shape's loops in place; returns the model kind per region. The pieces
+ * is cut there and drawn as one outline joined from its parts' models and the trace at the junctions
+ * (leaf+leaf+quad, piece.ts joinParts), when it stays as close to the piece as its trace. Replaces the shape's loops in place; returns the model kind per region. The pieces
  * not fitted before are fitted together on the worker pool (piece.ts, pool.ts). */
 export function models(s: Scene, shapes: Shape[], sub: PlanarMap): (string | null)[] {
   const out: (string | null)[] = s.seg.regions.map(() => null);
@@ -555,9 +555,9 @@ export function models(s: Scene, shapes: Shape[], sub: PlanarMap): (string | nul
   // round 2: where those pieces are cut at their necks; round 3: each part's models, combined here
   const splits = runAll('split', rest.map((r) => r.x.inp), splitPiece, (x) => (x.full && x.trace.length > 8 ? x.loop.length : 1), 4000);
   const partIn: PartIn[] = [], partOf: number[] = [];
-  splits.forEach((sp, k) => { if (sp) for (const part of sp.parts) { partIn.push({ part, cuts: sp.cuts, trace: { miss: rest[k].x.tr.mean, p95: rest[k].x.tr.p95 } }); partOf.push(k); } });
+  splits.forEach((sp, k) => { if (sp) for (const part of sp.parts) { partIn.push({ part, cuts: sp.cuts, trace: rest[k].x.inp.trace }); partOf.push(k); } });
   const opts = runAll('part', partIn, partOptionsTask, (x) => 240 * x.part.length / 20, 4000);
-  rest.forEach((r, k) => { const sp = splits[k]; cache.set(fresh[r.i].key, sp ? finishParts(r.x.inp, r.x.tr, sp.cuts, opts.filter((_, t) => partOf[t] === k)) : null); });
+  rest.forEach((r, k) => { const sp = splits[k]; cache.set(fresh[r.i].key, sp ? finishParts(r.x.inp, r.x.tr, sp.parts, sp.cuts, opts.filter((_, t) => partOf[t] === k)) : null); });
   for (const { sh, key } of todo) {
     const got = cache.get(key);
     if (!got) continue;

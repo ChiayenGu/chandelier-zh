@@ -622,3 +622,40 @@ Never worse in rmse (better on 01, 02, 09), fewer anchors on 6 of 9, every build
 Per image: coffee 99.45, bakery 97.49, wordmark 99.12, weather 99.08, fox 97.96, lighthouse 99.06, still life 96.27,
 lemon 95.91 %. Analyze + build 63 s for the eight (script timing, MCP round trips included).
 
+### 2026-11-29 · Pieces of parts drawn as one joined outline (the bakery stalks)
+
+The checkpoint left the three stalks (a stem with two kernels, one region each) traced: each part had a passing model
+but no union of them filled the cuts. Making parts reach across their cuts (a coverage term) got the union through
+the check, but close-ups showed what the pixel metric hid: the stem's straight end stuck out past the kernels and
+filled the notch between them, and the fillets where a kernel flows into the stem were lost — a union of convex
+models makes a sharp crossing where the art has a smooth concave curve. So the union was replaced:
+
+- **One joined outline** (`piece.ts joinParts`): each modelled part's own curves where its edge points lie away from
+  the junctions, the piece's trace through the junctions (around each cut, and a short stretch from one cut to the
+  next — the notch). A joint moves into the model's run to the first point where model and trace pass within 0.2 px
+  and run within 8° (a stem drawn as a leaf turns to its tip near the junction: a joint there was a bump); there the
+  trace's end moves onto the model and its handle turns along the model's tangent. A junction becomes one cubic on
+  its edge points with both tangents fixed (`cubicT`) when it follows them as closely as the trace's stretch.
+- **A part with no model keeps the trace** (a blunt-tipped kernel); at least one part must have a model.
+- **Parts gated against the trace on their own points**, not the whole piece's miss (0.40 px from the wobbly kernels
+  let a pointed leaf pass for a square-ended stem), and within 0.3 px of the best model's p95.
+- A joined piece with as many anchors as the trace is taken when it is no further off (as `pickModel`).
+
+Bakery crop (`bench/shape-models.mjs`, clean original; macOS 27.2, Node 22.23.3):
+
+| stalk | trace: anchors · bad px · miss | joined: kind · anchors · bad px · miss |
+|---|---|---|
+| 11 (top) | 14 · 1 113 · 0.32 | leaf+trace+quad · 14 · 1 081 · 0.26 |
+| 12 (left) | 15 · 766 · 0.40 | leaf+leaf+quad · 12 · 583 · 0.31 |
+| 13 (right) | 15 · 758 · 0.40 | leaf+trace+leaf · 12 · 576 · 0.33 |
+
+Crop: 215 → **209** anchors, match 98.11 → **98.23 %**, near-edge 92.28 → **92.74 %**. 8-image benchmark 8 323 →
+8 324 anchors, 98.04 % (bakery 97.49 → 97.50). Recreate suite (defaults): est_rmse equal on all eight cases with a
+reference; anchors equal except 08 975 → 978 (its curved band joined is no better than its trace — the union had
+drawn it as leaf+band+band); 01 gets one trace+band. Analyze, 8 images, interleaved best of 3 (before the
+one-cubic junctions): 28.8 → 29.4 s.
+
+**The right pin handle stays traced, by the numbers:** its trace is already a clean 5-anchor outline (2 corners)
+and beats the best knob (130 vs 153 bad pixels, true miss 0.22 vs 0.24 px). The knob fit was in a local minimum
+(0.22 or 0.28 px on the same points); it now tries three flank-handle starts — the left handle 0.24 → 0.22 px, bad
+pixels 138 → 127.

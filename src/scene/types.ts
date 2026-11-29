@@ -89,7 +89,7 @@ export interface Scene {
   z: number[];
   /** primitive per region (null: drawn from its fitted outline) */
   prims: (Prim | null)[];
-  /** shape model per region (leaf, quad, band, capsule, rounded, knob, stroke, or parts "leaf+leaf+band"; null: traced
+  /** shape model per region (leaf, quad, band, capsule, rounded, knob, stroke, or parts "leaf+leaf+quad", "leaf+trace+leaf"; null: traced
    * or a primitive) */
   models?: (string | null)[];
   ramps: (Ramp | null)[];
