@@ -68,9 +68,9 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 ### Platforms and panel
 
-- [ ] ⏳ GitHub Packages (owner, 2026-11-29): publish `chandelier-mcp` to the GitHub npm registry too, so the repo's
-  "Packages" sidebar lists it (scoped name `@<owner>/chandelier-mcp` there, `publishConfig` per registry, a release
-  workflow step); add it to the release order in AGENTS.md
+- [x] ✅ GitHub Packages (owner, 2026-11-29): publishing a GitHub release runs `.github/workflows/github-packages.yml`,
+  which publishes `@acidka/chandelier-mcp` to GitHub's npm registry (the scoped name only there; npmjs keeps
+  `chandelier-mcp`); 0.7.0 published through it; in the release order in AGENTS.md
 - [ ] ⏳ Windows W1: what a modal dialog (e.g. from `menu_command`) does to the bridge — needs the owner at the VM
   ([windows-plan § 12](windows-plan.md), bug list V2)
 - [ ] ⏳ Panel: a test on x64 Windows (V3), the hidden-panel check (V4, owner), a signed ZXP (needs Adobe's
