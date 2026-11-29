@@ -18,7 +18,9 @@ import { bez, type Seg } from '../fitcurve.js';
 import { rasterize, rmse, type RShape } from './raster.js';
 import { subpixelEdges } from './subpixel.js';
 import { centreline, strokeOutline } from './stroke.js';
-import { candidates, fitModels, fitParts, missStats, pickModel, splitParts } from './models.js';
+import { drawnOf, finishParts, fitModelsTask, inKindOrder, kindGroups, partOptionsTask, pieceKinds, splitPiece, type Drawn, type ModelsIn, type PartIn, type PieceIn } from './piece.js';
+import { pickModel } from './models.js';
+import { runAll } from './pool.js';
 import { DETAIL, type Params, type Scene } from './types.js';
 
 let counter = 0;
@@ -498,37 +500,21 @@ export function primitives(s: Scene, shapes: Shape[], sub: PlanarMap = s.pm): (P
   return out;
 }
 
-/** Shape models (2026-11-29): a piece that is one clean outline — no primitive, no holes, nothing forced — is drawn
- * as the simplest model (leaf with corners only at its two tips, quad, capsule, rounded rect) that follows its
- * sub-pixel edge within 0.05 px of the traced outline (models.ts pickModel): fewer anchors, no wobble or spurs.
- * Replaces the shape's loops in place; returns the model kind per region (null: traced). */
-/** anchors a model writes (leaf+ may add one or two: it is fitted only where a leaf is) */
-const MODEL_ANCHORS: Record<string, number> = { leaf: 2, stroke: 2, quad: 4, band: 4, knob: 5, capsule: 6, rounded: 8 };
-type Drawn = { loops: Seg[][]; kind: string; stroke?: { segs: Seg[]; width: number } } | null;
 const modelCache = new WeakMap<Scene, Map<string, Drawn>>();
-
-/** mean offset (px) between two outlines' fills: their non-overlapping area over b's length (a window around box) */
-function fillOffset(a: Seg[][], b: Seg[][], box: number[]): number {
-  const [x0, y0] = [box[0] - 6, box[1] - 6], W = box[2] - box[0] + 13, H = box[3] - box[1] + 13;
-  const at = (l: Seg[][]) => rasterize([{ loops: l.map((g) => g.map((c) => c.map((p) => [p[0] - x0, p[1] - y0]) as Seg)), rgb: [255, 255, 255] }], W, H, { bg: [0, 0, 0] }).img.rgb;
-  const ra = at(a), rb = at(b);
-  let xor = 0, per = 0;
-  for (let i = 0; i < W * H; i++) xor += Math.abs(ra[i * 3] - rb[i * 3]) / 255;
-  for (const l of b) for (const c of l) for (let k = 0; k < 8; k++) { const p = bez(c, k / 8), q = bez(c, (k + 1) / 8); per += Math.hypot(q[0] - p[0], q[1] - p[1]); }
-  return xor / (per || 1);
-}
 
 /** Shape models (2026-11-29): a piece that is one clean outline — no primitive, no holes, nothing forced — is drawn
  * as the simplest model (leaf with corners only at its two tips, quad, band, capsule, rounded rect, knob, a centreline
  * stroke) that follows its sub-pixel edge within 0.05 px of the traced outline (models.ts pickModel): fewer anchors,
  * no wobble or spurs. A piece no model fits that is several shapes joined at narrow necks (a stem with leaves on it)
  * is cut there and drawn as one compound shape of its parts' models (leaf+leaf+band), when the parts' union stays as
- * close to the piece as its trace. Replaces the shape's loops in place; returns the model kind per region. */
+ * close to the piece as its trace. Replaces the shape's loops in place; returns the model kind per region. The pieces
+ * not fitted before are fitted together on the worker pool (piece.ts, pool.ts). */
 export function models(s: Scene, shapes: Shape[], sub: PlanarMap): (string | null)[] {
   const out: (string | null)[] = s.seg.regions.map(() => null);
   if (s.tile || s.photo || s.params.models === false) return out;
   let cache = modelCache.get(s);
   if (!cache) modelCache.set(s, (cache = new Map()));
+  const todo: { sh: Shape; key: string; got?: Drawn }[] = [], fresh: { key: string; inp: PieceIn }[] = [];
   for (const sh of shapes) {
     const m = s.meta[sh.region], r = s.seg.regions[sh.region];
     if (s.prims[sh.region] || sh.stroke || m.prim || m.ramp || sh.raw.length !== 1 || !sh.raw[0].outer || sh.loops.length !== 1 || r.area < 200) continue;
@@ -547,22 +533,33 @@ export function models(s: Scene, shapes: Shape[], sub: PlanarMap): (string | nul
     for (const q of all) h = (h * 31 + Math.round(q[0] * 64) * 7 + Math.round(q[1] * 64)) | 0;
     for (const c of sh.loops[0]) h = (h * 31 + Math.round(c[3][0] * 64) * 7 + Math.round(c[3][1] * 64)) | 0;
     const key = `${sh.region}:${all.length}:${own.length}:${h}`;
-    let got = cache.get(key);
-    if (got === undefined) {
-      got = null;
-      const n = sh.loops[0].length, tr = missStats(sh.loops[0], vis);
-      // models with no more anchors than the trace, or a capsule / rounded rect that may fit clearly closer (a
-      // 2-anchor trace stays a trace)
-      const kinds = candidates(loop).filter((k) => n > 2 && (MODEL_ANCHORS[k] <= n || k === "capsule" || k === "rounded"));
-      const pick = kinds.length ? pickModel(fitModels(loop, r.area, kinds, full, Math.max(0.3, tr.mean + 0.05)), { anchors: n, miss: tr.mean, p95: tr.p95 }, vis, full) : null;
-      if (pick) got = { loops: [pick.segs], kind: pick.kind, ...(pick.stroke ? { stroke: { segs: pick.stroke.segs, width: pick.stroke.width } } : {}) };
-      else if (full && n > 8) {
-        const { parts, cuts } = splitParts(loop, Math.max(120, r.area * 0.04));
-        const fp = parts.length > 1 ? fitParts(parts, cuts, { miss: tr.mean, p95: tr.p95 }) : null;
-        if (fp && fp.loops.reduce((a, l) => a + l.length, 0) < n && fillOffset(fp.loops, sh.loops, r.bbox) <= Math.max(0.35, tr.mean + 0.1)) got = { loops: fp.loops, kind: fp.kinds.join('+') };
-      }
-      cache.set(key, got);
-    }
+    if (!cache.has(key) && !fresh.some((f) => f.key === key)) fresh.push({ key, inp: { loop, vis, full, trace: sh.loops[0], area: r.area, bbox: r.bbox } });
+    todo.push({ sh, key });
+  }
+  // cost ~ points × candidate fits (the trace's segments stand in for how many models are tried)
+  // round 1: every piece's model kinds as separate tasks (a large piece's leaf, quad, band… fit side by side), picked
+  // here in the order one fitModels call would return them; round 2: the pieces no model fits, cut into parts
+  const plan = fresh.map((f) => { const k = pieceKinds(f.inp); return { ...k, groups: kindGroups(k.kinds) }; });
+  const tasks: ModelsIn[] = [], owner: number[] = [];
+  plan.forEach((p, i) => { for (const g of p.groups) { tasks.push({ loop: fresh[i].inp.loop, area: fresh[i].inp.area, kinds: g, full: fresh[i].inp.full, budget: Math.max(0.3, p.tr.mean + 0.05) }); owner.push(i); } });
+  // fits run on ≤ 240 points: cost by kind (Nelder–Mead iterations; a stroke and band restart), not by loop length
+  const weight: Record<string, number> = { stroke: 6, band: 3, knob: 4, leaf: 3, quad: 2, capsule: 1, rounded: 1.5 };
+  const fitted = runAll('models', tasks, fitModelsTask, (x) => 240 * x.kinds.reduce((a, k) => a + (weight[k] ?? 1), 0), 4000);
+  const rest: { i: number; x: { inp: PieceIn; tr: { mean: number; p95: number } } }[] = [];
+  plan.forEach((p, i) => {
+    const inp = fresh[i].inp, mine = fitted.filter((_, t) => owner[t] === i);
+    const pick = p.kinds.length ? pickModel(inKindOrder(p.kinds, p.groups, mine), { anchors: inp.trace.length, miss: p.tr.mean, p95: p.tr.p95 }, inp.vis, inp.full) : null;
+    if (pick) cache.set(fresh[i].key, drawnOf(pick));
+    else rest.push({ i, x: { inp, tr: p.tr } });
+  });
+  // round 2: where those pieces are cut at their necks; round 3: each part's models, combined here
+  const splits = runAll('split', rest.map((r) => r.x.inp), splitPiece, (x) => (x.full && x.trace.length > 8 ? x.loop.length : 1), 4000);
+  const partIn: PartIn[] = [], partOf: number[] = [];
+  splits.forEach((sp, k) => { if (sp) for (const part of sp.parts) { partIn.push({ part, cuts: sp.cuts, trace: { miss: rest[k].x.tr.mean, p95: rest[k].x.tr.p95 } }); partOf.push(k); } });
+  const opts = runAll('part', partIn, partOptionsTask, (x) => 240 * x.part.length / 20, 4000);
+  rest.forEach((r, k) => { const sp = splits[k]; cache.set(fresh[r.i].key, sp ? finishParts(r.x.inp, r.x.tr, sp.cuts, opts.filter((_, t) => partOf[t] === k)) : null); });
+  for (const { sh, key } of todo) {
+    const got = cache.get(key);
     if (!got) continue;
     sh.loops = got.loops;
     sh.holes = false;

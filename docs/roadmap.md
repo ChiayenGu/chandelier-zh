@@ -21,18 +21,23 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 - [x] ✅ Shape models follow-ups (2026-11-29, checkpoint): `stroke` models built and in the offline SVG, `band` (tapered
   filled stem), `knob` (handle), pieces cut at necks into parts drawn as one compound shape (leaf+leaf+band) — suite
   01 est_rmse 0.076 → 0.071, benchmark 98.04 %; analyze +85 % ([perfectvector.md](research/perfectvector.md))
-- [ ] ⏳ **Speed: multithreading, concurrency, parallelism, GPU** (owner, 2026-11-29). Shape models doubled `scene
-  analyze` (27 → 51 s for the 8 benchmark images); every piece is fitted on its own, so: fit pieces in parallel on
-  worker threads (Node `worker_threads`, one per core; the scene's pieces split across them), run the per-image stages
-  that don't depend on each other concurrently (sub-pixel edges, ramps, soft areas), and move the hot inner loops —
-  distance fields, rasterising candidates, quantising — to SIMD (WASM) or the GPU (WebGPU in Node / a compute shader).
-  Measure each step with `bench/scene-bench.mjs` and the interleaved off/on timing; target: analyze no slower than
-  before models
-- [ ] ⏳ Shape models, left: the bakery stalks stay traced at this checkpoint (their stem part is not thin enough for
-  `band` since candidates were narrowed for speed — widen again once fits are parallel); the right pin handle
+- [x] ✅ **Speed: multithreading, concurrency, parallelism** (owner, 2026-11-29). Shape models had doubled `scene
+  analyze`; now an exact capped-distance grid in the model objective, and a synchronous worker pool
+  (`src/scene/pool.ts`, `worker_threads`, one per core up to 8, `Atomics.wait` so `recompute` stays synchronous) runs
+  model fits (one task per kind group), the parts fallback and edge fitting; output byte-identical. 8 benchmark
+  images, interleaved best of 3: before models 29.4 s, models 56.0 s, now **30.6 s** (1 thread 51.5 s) —
+  [benchmarks.md § 2l](research/benchmarks.md#2l-scene-analyze-time-worker-pool--2026-11-29). Left if needed: the
+  serial per-image stages (bilateral, blur, mode filter, quantise, region stats) by rows on the pool or SIMD (WASM);
+  GPU not needed for the target
+- [ ] 🔄 Shape models, left: the bakery stalks stay traced at this checkpoint; the right pin handle
 
 ### Recreation quality and cost (from milestone 0.6)
 
+  Found 2026-11-29 (after the speed-up): `band` for every part is not the block (tried: no change). The three
+  stalks split into leaf + leaf + stem, every part gets a passing model, but no combination fills the cuts: the
+  leaves' pointed tips stop short of the cut, and the stem's band / quad covers at most one of its two cuts. Next:
+  let a part's model run past its cuts (fit the stem with the cut segments extended into its neighbours, or check the
+  union against the piece instead of the cut midpoints)
 - [ ] 🔄 `scene` runs use more calls than the manual method on flat art (F23): 0.6.1 took edits the runs made by hand
   (F52, F25, F39, hints under 0.05 %); measure in the next suite run, and whether the 2026-11-27 changes (grainy ramp
   hints F29, short curved edges F32, curvature-matched joints) help on real jobs

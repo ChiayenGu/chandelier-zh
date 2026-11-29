@@ -938,6 +938,27 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 
 Per image and the analysis: [perfectvector.md § 3](perfectvector.md#3-where-scene-stands-baseline-2026-11-28).
 
+## 2l. `scene analyze` time, worker pool — 2026-11-29
+
+`scene analyze` on the 8 PerfectVector images (as in § 2k, `colors 16, moreColors, minDe 6, detail normal`, full
+size), Apple M1 (4 performance + 4 efficiency cores), macOS 27.2, Node 22.23.3, no Illustrator. Three interleaved
+rounds, each arm a fresh process; all four builds give the same SVGs where they should (now = 651235d, byte for byte).
+
+| build | round 1 | round 2 | round 3 | best |
+|---|---:|---:|---:|---:|
+| before shape models (f7688e8) | 32.0 s | 31.0 s | 29.4 s | 29.4 s |
+| shape models (651235d) | 57.6 s | 56.6 s | 56.0 s | 56.0 s |
+| now, 1 thread (`--threads 1`) | 55.0 s | 51.5 s | 56.4 s | 51.5 s |
+| **now, pool (8 threads, default)** | 30.6 s | 35.2 s | 32.5 s | **30.6 s** |
+
+What changed: the model objective's distance capped at 4 px is found from a 4 px grid of outline segments (exact);
+model fits (one task per piece and kind group), the parts fallback (split, part options, finish) and edge fitting
+run on `worker_threads` through a synchronous pool (`Atomics.wait`; results in item order; inline under vitest,
+for small jobs or one thread; workers stop after 60 s idle); worker inputs and outputs are re-packed, as structured
+clones came back as generic arrays and ran 10× slower; two serial fixes (typed sort in soft spans, no per-pixel
+array in region stats). Sweep under load earlier the same day: 1 / 4 / 8 threads ≈ 60 / 37 / 34 s.
+Run: `node bench/scene-bench.mjs <image> --threads N`, `node bench/pv-bench.mjs --threads N`.
+
 ## 3. Targets
 
 | Metric | Target | Status |

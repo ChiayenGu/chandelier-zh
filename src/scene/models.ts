@@ -91,21 +91,45 @@ function sampleSegs(segs: Seg[], step = 1): P[] {
   return out;
 }
 
-/** distance from each point to the closed polyline through `q` */
-function distances(pts: P[], q: P[]): number[] {
-  const out = new Array<number>(pts.length);
-  for (let i = 0; i < pts.length; i++) {
-    const [x, y] = pts[i];
-    let best = Infinity;
-    for (let j = 0; j < q.length; j++) {
-      const a = q[j], b = q[(j + 1) % q.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
-      const t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0;
-      const ex = x - a[0] - t * dx, ey = y - a[1] - t * dy, d = ex * ex + ey * ey;
-      if (d < best) best = d;
-    }
-    out[i] = Math.sqrt(best);
+/** sum over the points of min(cap, distance to the closed polyline through `q`). Only segments within `cap` of a
+ * point can lower its distance below the cap, so each segment is listed in the grid cells (cap px wide) its box
+ * grown by cap touches, and a point looks at its own cell only: the same minimum as against every segment (speed,
+ * 2026-11-29: this was a fifth of analyze). */
+let gHead = new Int32Array(0), gNext = new Int32Array(0), gSeg = new Int32Array(0);
+function cappedSum(pts: P[], q: P[], cap: number): number {
+  const m = q.length;
+  if (!m) return cap * pts.length;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let j = 0; j < m; j++) { const p = q[j]; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+  x0 -= cap; y0 -= cap;
+  const gw = Math.floor((x1 + cap - x0) / cap) + 1, gh = Math.floor((y1 + cap - y0) / cap) + 1;
+  if (gHead.length < gw * gh) gHead = new Int32Array(gw * gh * 2);
+  gHead.fill(-1, 0, gw * gh);
+  let used = 0;
+  for (let j = 0; j < m; j++) {
+    const a = q[j], b = q[(j + 1) % m];
+    const cx0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - cap - x0) / cap)), cx1 = Math.min(gw - 1, Math.floor((Math.max(a[0], b[0]) + cap - x0) / cap));
+    const cy0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - cap - y0) / cap)), cy1 = Math.min(gh - 1, Math.floor((Math.max(a[1], b[1]) + cap - y0) / cap));
+    const need = used + (cx1 - cx0 + 1) * (cy1 - cy0 + 1);
+    if (gNext.length < need) { const n2 = Math.max(need, gNext.length * 2, 1024), nn = new Int32Array(n2), ns = new Int32Array(n2); nn.set(gNext); ns.set(gSeg); gNext = nn; gSeg = ns; }
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const k = cy * gw + cx; gSeg[used] = j; gNext[used] = gHead[k]; gHead[k] = used++; }
   }
-  return out;
+  let sum = 0;
+  const cap2 = cap * cap;
+  for (let i = 0; i < pts.length; i++) {
+    const x = pts[i][0], y = pts[i][1], cx = Math.floor((x - x0) / cap), cy = Math.floor((y - y0) / cap);
+    let best = Infinity;
+    if (cx >= 0 && cy >= 0 && cx < gw && cy < gh) {
+      for (let e = gHead[cy * gw + cx]; e >= 0; e = gNext[e]) {
+        const j = gSeg[e], a = q[j], b = q[(j + 1) % m], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+        const t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0;
+        const ex = x - a[0] - t * dx, ey = y - a[1] - t * dy, d = ex * ex + ey * ey;
+        if (d < best) best = d;
+      }
+    }
+    sum += best < cap2 ? Math.min(Math.sqrt(best), cap) : cap;
+  }
+  return sum;
 }
 
 /** mean and p95 of the points' distances to the outline */
@@ -197,9 +221,7 @@ function objective(segs: Seg[], pts: P[], twoSided: boolean, tips?: P[]): number
   // a part cut from a piece may run on past its cut (into the part it joins)
   const free = [...zones, ...(tips ?? []).map((t) => ({ p: t, r: TIP }))];
   const q = free.length ? q0.filter((p) => free.every((z) => Math.hypot(p[0] - z.p[0], p[1] - z.p[1]) > z.r)) : q0;
-  let back = 0;
-  for (const d of distances(twoSided ? c.few : subsample(pts, 96), q)) back += Math.min(d, 4);
-  back /= twoSided ? c.few.length : Math.min(pts.length, 96);
+  const back = cappedSum(twoSided ? c.few : subsample(pts, 96), q, 4) / (twoSided ? c.few.length : Math.min(pts.length, 96));
   if (!twoSided) return back;
   let fwd = 0, per = 0;
   for (let i = 0; i < q.length; i++) fwd += Math.abs(fieldAt(c, q[i][0], q[i][1]));
@@ -568,21 +590,34 @@ export function splitParts(loop: P[], minArea: number, depth = 3): { parts: P[][
  * non-zero fill draws their union). */
 export function fitParts(parts: P[][], cuts: [P, P][], trace: { miss: number; p95: number }): { kinds: ModelKind[]; loops: Seg[][] } | null {
   const options: Model[][] = [];
+  for (const part of parts) {
+    const ok = partOptions(part, cuts, trace);
+    if (!ok) return null;
+    options.push(ok);
+  }
+  return combineParts(options, cuts);
+}
+
+/** one part's models the gate takes (free past the cuts, scored away from them): at most 3, one per kind and anchor
+ * count; null when the part takes none (then the piece is not drawn in parts). A pool task of its own. */
+export function partOptions(part: P[], cuts: [P, P][], trace: { miss: number; p95: number }): Model[] | null {
   zones = cuts.map(([a, b]) => ({ p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as P, r: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 3 }));
   try {
-    for (const part of parts) {
-      if (part.length < 16) return null;
-      const area = Math.abs(polyArea(part)), ks = candidates(part).filter((k) => k !== 'stroke');
-      if (!ks.length) return null;
-      // scored away from the cuts: there the parts run on into each other (the union is checked against the piece)
-      const away = part.filter((q) => zones.every((z) => Math.hypot(q[0] - z.p[0], q[1] - z.p[1]) > z.r));
-      if (away.length < 12) return null;
-      const ok = passing(fitModels(part, area, ks, true, Math.max(0.3, trace.miss + 0.05)), { anchors: Infinity, miss: trace.miss, p95: trace.p95 }, away, false);
-      if (!ok.length) return null;
-      // one model per kind and anchor count, at most 3 per part
-      options.push(ok.filter((m, i) => ok.findIndex((o) => o.kind === m.kind && o.anchors === m.anchors) === i).slice(0, 3));
-    }
+    if (part.length < 16) return null;
+    const area = Math.abs(polyArea(part)), ks = candidates(part).filter((k) => k !== 'stroke');
+    if (!ks.length) return null;
+    // scored away from the cuts: there the parts run on into each other (the union is checked against the piece)
+    const away = part.filter((q) => zones.every((z) => Math.hypot(q[0] - z.p[0], q[1] - z.p[1]) > z.r));
+    if (away.length < 12) return null;
+    const ok = passing(fitModels(part, area, ks, true, Math.max(0.3, trace.miss + 0.05)), { anchors: Infinity, miss: trace.miss, p95: trace.p95 }, away, false);
+    if (!ok.length) return null;
+    return ok.filter((m, i) => ok.findIndex((o) => o.kind === m.kind && o.anchors === m.anchors) === i).slice(0, 3);
   } finally { zones = []; }
+}
+
+/** the parts' options combined: the fewest anchors whose union fills every cut, or null */
+export function combineParts(options: Model[][], cuts: [P, P][]): { kinds: ModelKind[]; loops: Seg[][] } | null {
+  const parts = options;
   const polys = options.map((o) => o.map((m) => sampleSegs(m.segs, 1)));
   // the middle 60 % of each cut (at its ends any smooth outline rounds the concave corner a little, as the trace does)
   const cutPts = cuts.flatMap(([a, b]) => [0.2, 0.35, 0.5, 0.65, 0.8].map((t) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] as P));

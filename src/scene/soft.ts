@@ -91,7 +91,8 @@ export function spans(map: Int32Array, lab: Lab, count: number): number[] {
   }
   return vals.map((v) => {
     if (v[0].length < 10) return 0;
-    return Math.hypot(...v.map((c) => { c.sort((p, q) => p - q); return c[Math.floor(c.length * 0.9)] - c[Math.floor(c.length * 0.1)]; }));
+    // a typed sort (numeric, no comparator calls): the same order, several times faster on a large region
+    return Math.hypot(...v.map((c) => { const t = Float64Array.from(c).sort(); return t[Math.floor(t.length * 0.9)] - t[Math.floor(t.length * 0.1)]; }));
   });
 }
 

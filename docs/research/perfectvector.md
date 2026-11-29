@@ -581,10 +581,13 @@ Numbers at the checkpoint (macOS 27.2, Node 22.23.3):
 | 8-image benchmark: anchors / mean match | 8 379 / 98.01 % | **8 323 / 98.04 %** |
 | recreate suite est_rmse | 01 0.076 | **01 0.071**, others equal; anchors equal or fewer on all nine |
 | analyze, 8 images (interleaved best of 2) | 27.4 s | **50.5 s (+85 %)** |
+| same after the speed-up (2026-11-29, interleaved best of 3, M1 8 cores) | 29.4 s | **30.6 s (+4 %)**, 51.5 s on 1 thread |
 
 The time is the open item: stroke / band / knob fits and the neck search on every eligible piece. The unit-test limit
-went from 5 to 15 s (scene tests analyze several times). Next (roadmap): fit pieces in parallel (worker threads — every
-piece is independent), and GPU or SIMD for the distance fields and renders.
+went from 5 to 15 s (scene tests analyze several times). Speed-up (2026-11-29): the model objective's capped edge
+distance looks only at outline segments within the 4 px cap (a grid; same numbers), and model fits, the parts fallback
+and edge fitting run on a worker pool (`src/scene/pool.ts`), byte-identical output — analyze back to the pre-models
+time ([benchmarks.md § 2l](benchmarks.md#2l-scene-analyze-time-worker-pool--2026-11-29)).
 
 **Live, the recreate suite in Illustrator** (2026-11-29, Illustrator 29.1.0; `tmp/shape-models/suite-shape-models.ai`,
 27 labelled artboards: per case reference | old flow — the same analysis with `rN free` on the pieces that got a model,

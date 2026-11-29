@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-// Offline scene pipeline timings (no Illustrator): node bench/scene-bench.mjs <image> [more images…] [--max 1000]
+// Offline scene pipeline timings (no Illustrator): node bench/scene-bench.mjs <image> [more images…] [--max 1000] [--threads n]
+// (--threads: scene worker pool size, 1 = one thread; default: one per core, at most 8)
 // Prints per image: working size, inks, regions, edges, segments, est. rmse, analyze ms. Writes nothing.
 import { readFileSync } from 'node:fs';
 import { decodeImage } from '../dist/image.js';
 import { analyze } from '../dist/scene/analyze.js';
+import { setThreads } from '../dist/scene/pool.js';
 
-const args = process.argv.slice(2), mi = args.indexOf('--max'), maxPx = mi >= 0 ? +args[mi + 1] : 1000;
-const files = args.filter((a, i) => mi < 0 || (i !== mi && i !== mi + 1));
+const args = process.argv.slice(2), mi = args.indexOf('--max'), maxPx = mi >= 0 ? +args[mi + 1] : 1000, ti = args.indexOf('--threads');
+if (ti >= 0) setThreads(+args[ti + 1]);
+const files = args.filter((a, i) => (mi < 0 || (i !== mi && i !== mi + 1)) && (ti < 0 || (i !== ti && i !== ti + 1)));
 if (!files.length) { console.error('usage: node bench/scene-bench.mjs <image> [...] [--max 1000]'); process.exit(1); }
 for (const f of files) {
   const t = performance.now();

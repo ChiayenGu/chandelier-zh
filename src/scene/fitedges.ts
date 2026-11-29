@@ -4,6 +4,7 @@
 // level handle (the designer's convention, no kink at the seam).
 import { fitCurve, type P, type Seg } from '../fitcurve.js';
 import type { PlanarMap, Edge } from './planar.js';
+import { runAll } from './pool.js';
 
 export interface FitEdgesOpts {
   /** tolerance per edge (px) */
@@ -115,8 +116,14 @@ export function fitEdges(pm: PlanarMap, o: FitEdgesOpts = {}): Seg[][] {
       free.splice(bj, 1); free.splice(bi, 1);
     }
   }
-  return pm.edges.map((e) => fitEdge(e, tolOf(e), minDeg, t0.get(e.id), t1.get(e.id)));
+  // each edge on its own: spread over the worker pool (pool.ts), returned in edge order
+  const items: EdgeIn[] = pm.edges.map((e) => ({ pts: e.pts, closed: e.closed, tol: tolOf(e), minDeg, t0: t0.get(e.id), t1: t1.get(e.id) }));
+  return runAll('edge', items, fitEdgeTask, (x) => x.pts.length);
 }
+
+/** one edge's fit as plain data (what a pool worker gets) */
+export interface EdgeIn { pts: number[][]; closed: boolean; tol: number; minDeg: number; t0?: number[]; t1?: number[] }
+export const fitEdgeTask = (x: EdgeIn): Seg[] => fitEdge({ pts: x.pts, closed: x.closed } as Edge, x.tol, x.minDeg, x.t0, x.t1);
 
 /** moving average over ±r points (staircases of crack midpoints → straight lines); fixed indices keep their place */
 function relax(p: number[][], r: number, closed: boolean, fixed: Set<number>): number[][] {

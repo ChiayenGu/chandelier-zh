@@ -109,7 +109,9 @@ export function regionStats(map: Int32Array, w: number, h: number, count: number
       r.touchesBorder = true;
       r.perim += (x === 0 ? 1 : 0) + (x === w - 1 ? 1 : 0) + (y === 0 ? 1 : 0) + (y === h - 1 ? 1 : 0);
     }
-    for (const j of [x < w - 1 ? i + 1 : -1, y < h - 1 ? i + w : -1]) {
+    // right, then down (no array per pixel: this loop runs over every pixel several times per analyze)
+    for (let k = 0; k < 2; k++) {
+      const j = k === 0 ? (x < w - 1 ? i + 1 : -1) : (y < h - 1 ? i + w : -1);
       if (j < 0) continue;
       const o = map[j];
       if (o === id) continue;
