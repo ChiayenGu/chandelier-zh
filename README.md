@@ -19,8 +19,9 @@
 **Chandelier** is an [MCP](https://modelcontextprotocol.io) server that lets AI agents — Claude Code, Claude Desktop,
 Cursor and other MCP clients — work in **Adobe Illustrator**: build print-ready documents, edit them, look at the
 result and export. It keeps **one persistent connection** to Illustrator, so a call costs **~5 ms instead of
-~330 ms**, and a whole page is built in **one call**. New in 0.6: `scene` turns an image into editable vector shapes
-(inks, regions, smooth shared edges) in one call, for illustrations and other free-form artwork. Also there: an
+~330 ms**, and a whole page is built in **one call**. `scene` (0.6) turns an image into editable vector shapes
+(inks, regions, smooth shared edges) in one call, for illustrations and other free-form artwork; new in 0.7: far
+cleaner output — less than half the anchors, with leaves, stems and capsules drawn as clean shapes. Also there: an
 experimental [panel inside Illustrator](#chandelier-panel-experimental) where you chat with the agent about what you
 have selected.
 
@@ -135,8 +136,11 @@ Then ask your agent for something (see [what you can ask](#what-you-can-ask)).
   colour samples), so agents don't stop to install Python imaging libraries first.
 - **Images to vectors.** `scene` reads an image (or a part of it), finds its inks and regions, fits each shared edge
   once and builds stacked, editable shapes with global swatches in one undo step; edits (merge, recolour, drop, text,
-  gradients) and a `refine` pass that compares the build with the image. Meant for organic artwork; layouts and type
-  are still built from measurements.
+  gradients) and a `refine` pass that compares the build with the image. Edges sit on sub-pixel positions, and shapes
+  that look like a leaf, stem, capsule, rounded box or handle are drawn as that shape with few anchors. On
+  [PerfectVector's public tracer benchmark](docs/research/benchmarks.md#2k-scene-on-perfectvectors-tracer-benchmark--2026-11-28)
+  (8 images, 2026-11-29): 8 324 anchors and 98.04 % pixel match, from 19 118 and 96.82 % in 0.6 (PerfectVector:
+  7 751, 99.13 %). Meant for organic artwork; layouts and type are still built from measurements.
 - **Print-ready.** CMYK documents with real bleed, global process and spot swatches, paragraph and character styles,
   PDF/X-4 export with exact trim and bleed boxes and output intents (FOGRA39, GRACoL…), spread traps, colour
   conversion. `preflight` checks what matters (RGB in CMYK, missing fonts, overset text, hairlines, low-res images,
@@ -239,10 +243,11 @@ behind them: [plan](docs/plan.md).
 
 ## Status
 
-Current release: **0.6.2** (2026-11-27) on macOS and Windows — npm, MCP Registry, Claude Code plugin and Claude Desktop bundle.
+Current release: **0.7.0** (2026-11-29) on macOS and Windows — npm, MCP Registry, Claude Code plugin and Claude Desktop bundle.
 
 | Release | Date | What it added |
 |---------|------|---------------|
+| **0.7.0** | 2026-11-29 | Cleaner `scene` vectors: edges on sub-pixel positions, one shape per ink, smoother curve joints, and shape models (leaf, quad, band, capsule, rounded box, knob, stroke; a piece cut at its necks drawn as one joined outline). On PerfectVector's 8-image benchmark: anchors 19 118 → 8 324, match 96.82 → 98.04 %. Soft-shaded artwork is cut along its creases with one gradient per piece; analysis runs on up to 8 cores (as fast as before the models); fix: `scene build` of large scenes |
 | **0.6.2** | 2026-11-27 | Documentation: a `CHANGELOG.md`, a shorter roadmap of what's open, the README and plan brought up to 0.6 (`scene`, 36 tools, the 0.6 benchmark runs); no code changes |
 | **0.6.1** | 2026-11-27 | `scene` analyze: small parts of their own colour keep it (lips, buttons), a `crop` is read with a margin so shapes crossing its edge stay whole, a size `drop` names the detail it took, ~10 % faster on flat art; calls go to the document you work in even if another window was brought to the front; large `preview` replies no longer drop the connection; bugs #28–#30 |
 | **0.6.0** | 2026-11-27 | `scene` tool: an image turned into an editable vector scene (inks, regions, smooth shared edges, one undo step); smaller replies by default; fewer turns (several zooms per `preview`, `run_script {recipe: "help"}`, units in replies, unknown arguments refused with a hint); curve fitting with matched joints, forced anchors and ends on other curves; `preflight {artboard}`; `CHANDELIER_APP` for one of several installed Illustrators; the recreate guide split per kind of job; bugs #16–#26 |

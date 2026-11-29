@@ -1,6 +1,6 @@
 # `scene`: image → editable vector scene (spec)
 
-Status: ✅ shipped in 0.6.0 (2026-11-27), improved in 0.6.1. Written as the proposal; S1–S4 built 2026-11-26, evaluated on the real-job suite (benchmarks § 2i). Purpose: [plan.md D15](../plan.md#d15--image--scene-node-side-pipeline-stacked-shapes-batch-build--decided-06-owner-2026-11-26); [implementation plan](scene-plan.md) with owner decisions; how agents use it: [recreate-scene.md](../../plugin/skills/illustrator/recreate-scene.md); open items: [roadmap](../roadmap.md#recreation-quality-and-cost-from-milestone-06).
+Status: ✅ shipped in 0.6.0 (2026-11-27), improved in 0.6.1; cleaner vectors and shape models in 0.7.0 (2026-11-29, [perfectvector.md](perfectvector.md)). Written as the proposal; S1–S4 built 2026-11-26, evaluated on the real-job suite (benchmarks § 2i). Purpose: [plan.md D15](../plan.md#d15--image--scene-node-side-pipeline-stacked-shapes-batch-build--decided-06-owner-2026-11-26); [implementation plan](scene-plan.md) with owner decisions; how agents use it: [recreate-scene.md](../../plugin/skills/illustrator/recreate-scene.md); open items: [roadmap](../roadmap.md#recreation-quality-and-cost-from-milestone-06).
 
 ## Problem
 

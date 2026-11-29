@@ -2,44 +2,13 @@
 
 Last updated: 2026-11-29 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
 
-Current release: **0.6.2** (2026-11-27). What each release added and the dated log of every change:
+Current release: **0.7.0** (2026-11-29). What each release added and the dated log of every change:
 [CHANGELOG](../CHANGELOG.md). Known bugs and unverified parts: [bugs.md](bugs.md).
 
 This page keeps what is open and what is next; finished phases and milestones are one row each below; their
 checklists are in git history (before 2026-11-27 this file held them in full) and in the changelog.
 
 ## Open
-
-### ⭐ Next session, highest priority (owner, 2026-11-29)
-
-- [x] ✅ **Shape models fitted offline, built once** (2026-11-29, [perfectvector.md](research/perfectvector.md)):
-  `scene` draws a piece as a leaf (corners only at its two tips), quad, capsule or rounded rect when it follows the
-  edge within 0.05 px of the trace — bakery wheat + pin 260 → 219 anchors, match 97.97 → 98.11 % (near edges
-  91.67 → 92.26 %), 13 of 15 kernels clean 2-anchor leaves; benchmark 8 379 → 8 336 anchors, 98.01 → 98.03 %;
-  suite equal; analyze +12 % (accepted by the owner: fewer Illustrator calls matter more). Guides: recreate-scene.md
-  ("Shape models"), recreate-freeform.md.
-- [x] ✅ Shape models follow-ups (2026-11-29, checkpoint): `stroke` models built and in the offline SVG, `band` (tapered
-  filled stem), `knob` (handle), pieces cut at necks into parts drawn as one compound shape (leaf+leaf+band) — suite
-  01 est_rmse 0.076 → 0.071, benchmark 98.04 %; analyze +85 % ([perfectvector.md](research/perfectvector.md))
-- [x] ✅ **Speed: multithreading, concurrency, parallelism** (owner, 2026-11-29). Shape models had doubled `scene
-  analyze`; now an exact capped-distance grid in the model objective, and a synchronous worker pool
-  (`src/scene/pool.ts`, `worker_threads`, one per core up to 8, `Atomics.wait` so `recompute` stays synchronous) runs
-  model fits (one task per kind group), the parts fallback and edge fitting; output byte-identical. 8 benchmark
-  images, interleaved best of 3: before models 29.4 s, models 56.0 s, now **30.6 s** (1 thread 51.5 s) —
-  [benchmarks.md § 2l](research/benchmarks.md#2l-scene-analyze-time-worker-pool--2026-11-29). Left if needed: the
-  serial per-image stages (bilateral, blur, mode filter, quantise, region stats) by rows on the pool or SIMD (WASM);
-  GPU not needed for the target
-- [x] ✅ Shape models, left (2026-11-29, [perfectvector.md](research/perfectvector.md)): the three bakery stalks are
-  drawn — a piece cut into parts is now **one joined outline** (each part's model away from the junctions, the trace's
-  fillets and notch through them, smooth joints, one cubic per junction where it fits), not overlapping models (those
-  made steps and filled the notch between kernels); parts gated against the trace on their own points; a part with
-  no model keeps the trace. Stalks bad pixels vs clean −3 / −24 / −24 %, anchors 14 / 12 / 12 (were 14 / 15 / 15);
-  bakery crop 215 → 209 anchors, 98.11 → 98.23 %. The right pin handle stays traced by data: its 5-anchor trace beats
-  the knob (130 vs 153 bad pixels); the knob fit now tries three starts (left handle 0.24 → 0.22 px)
-- [ ] ⏳ Bakery stalk 11: its middle part has no model that passes the gate, so it stays traced (`leaf+trace+quad`,
-  14 anchors, bad pixels vs clean only −3 %; stalks 12 and 13 went 15 → 12). Needs a model kind that fits it or a
-  per-part gate that allows it without the steps and filled notches seen before; gain at most 2–3 anchors on one
-  stalk ([perfectvector.md](research/perfectvector.md))
 
 ### Recreation quality and cost (from milestone 0.6)
 - [ ] 🔄 `scene` runs use more calls than the manual method on flat art (F23): 0.6.1 took edits the runs made by hand
@@ -58,7 +27,8 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 ### Vectorization parity with PerfectVector (owner, 2026-11-28)
 
 Goal: `scene` on flat art as clean as PerfectVector, no settings — on their public 8-image benchmark mean match
-≥ 99.0 % (now 96.83, theirs 99.13), total anchors ≤ 8 000 (now 19 118, theirs 7 751). Findings, baseline and the
+≥ 99.0 % (0.7.0: 98.04, baseline 96.82, theirs 99.13), total anchors ≤ 8 000 (0.7.0: 8 324, baseline 19 118,
+theirs 7 751). Findings, baseline and the
 plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, score `node bench/pv-bench.mjs`.
 
 - [x] ✅ P0 harness (2026-11-28): their scorer reproduced exactly (`pv-bench --check`), scene → SVG offline, live
@@ -77,6 +47,11 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   7 292 → 8 324; leaf veins measured at < 0.1 point (not built)
 - [x] ✅ P5 (2026-11-29): tangent tuning in `fitCurve` (same anchors, match 97.76 → 97.93 %, analyze +41 %);
   `normal` tolerance stays 1.5 (1.0 would add +0.20 for +16 % anchors); suite est_rmse better on 8 of 9
+- [x] ✅ Shape models and the worker pool (2026-11-29, 0.7.0; row in [Done](#done)) — match 98.01 → 98.04 %
+- [ ] ⏳ Bakery stalk 11: its middle part has no model that passes the gate, so it stays traced (`leaf+trace+quad`,
+  14 anchors, bad pixels vs clean only −3 %; stalks 12 and 13 went 15 → 12). Needs a model kind that fits it or a
+  per-part gate that allows it without the steps and filled notches seen before; gain at most 2–3 anchors on one
+  stalk ([perfectvector.md](research/perfectvector.md))
 - [ ] ⏳ Visual defects the pixel metric hides (owner, 2026-11-29, live P5 run): (1) kinks and steps at junctions —
   vertices on the pixel grid, pieces meeting without a smooth continuation (fox ears, scarf over the outline); (2)
   lumpy bands — a constant-width outline traced as two wobbling edges (an automatic `stroke` for such bands, F18);
@@ -89,7 +64,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 - [ ] ⏳ Text in the benchmark: real jobs box text for live text (`text x y w h`, text on a path for curved text —
   recreate-scene.md § 2–3); pv-bench runs defaults, so letters come back as traced shapes (as PerfectVector's do).
   An automatic "looks like text" hint/box would make the default closer to a real job
-- [ ] ⏳ P6 gate: recreate suite (owner verdicts), live-scene, benchmarks.md table
+- [ ] ⏳ P6 gate: recreate suite owner verdicts (live-scene and the benchmarks.md table done for 0.7.0)
 
 ### Platforms and panel
 
@@ -142,6 +117,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 | 🎯 0.5 — Chandelier panel ([plan](panel-plan.md)) | 2026-11-24 | Experimental CEP panel: chat, events, channel wake-up; live suite 23/23 through it, fresh agent 3/3. Open: x64 Windows, hidden panel, signing (above) |
 | 🎯 0.5.2 — no extra installs | 2026-11-25 | `preview {image}` (no Python/PIL), the recreate method; 0.5.3 added `profile`, `create_path {fit, shade}` |
 | 🎯 0.6 — faster free-form recreation | 2026-11-27 | `scene` tool ([D15](plan.md#d15--image--scene-node-side-pipeline-stacked-shapes-batch-build--decided-06-owner-2026-11-26), [scene-plan](research/scene-plan.md)), brief replies by default ([D16](plan.md#d16--smaller-replies-field-projection-brief-by-default--decided-2026-11-27)), fewer turns, the recreate guide split per kind of job; 0.6.1: better `analyze`, working document, reply image budget. Open items above |
+| 🎯 0.7 — cleaner `scene` vectors ([perfectvector.md](research/perfectvector.md)) | 2026-11-29 | PerfectVector benchmark (8 images): anchors 19 118 → 8 324, match 96.82 → 98.04 % (theirs 7 751, 99.13 %); sub-pixel edges, one shape per ink group, tuned joints, shape models (leaf, quad, band, capsule, rounded, knob, stroke; parts as one joined outline — bakery crop 260 → 209 anchors); analyze on a worker pool, 30.6 s for the 8 images as before the models ([benchmarks § 2l](research/benchmarks.md#2l-scene-analyze-time-worker-pool--2026-11-29)). Open: parity goal, stalk 11, visual defects (above) |
 
 ## Rejected ❌
 

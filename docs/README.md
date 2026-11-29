@@ -4,8 +4,9 @@ Chandelier is an MCP server that lets AI agents work in Adobe Illustrator **fast
 ~5 ms per call), with **few calls** (batches, one-call checks and finishes) and with **full scripting power** when the
 tools aren't enough. The [README](../README.md) is the short tour; this folder is the source of truth.
 
-> Status: **0.6.2** (2026-11-27): npm `chandelier-mcp`, MCP Registry, Claude Code plugin, Claude Desktop bundle;
-> macOS and Windows; 36 tools, among them `scene` (an image → an editable vector scene, 0.6); the experimental
+> Status: **0.7.0** (2026-11-29): npm `chandelier-mcp`, MCP Registry, Claude Code plugin, Claude Desktop bundle;
+> macOS and Windows; 36 tools, among them `scene` (an image → an editable vector scene, 0.6; shape models and
+> cleaner curves, 0.7); the experimental
 > [Chandelier panel](panel-plan.md). Releases: [CHANGELOG](../CHANGELOG.md); what's open: [roadmap](roadmap.md).
 
 ## Use it
@@ -40,6 +41,7 @@ tools aren't enough. The [README](../README.md) is the short tour; this folder i
 | [research/plan-then-run.md](research/plan-then-run.md) | Proposal, on hold: an opt-in mode where the designer approves a whole job once, then it runs at full speed |
 | [research/scene-tool.md](research/scene-tool.md) | The `scene` tool's spec (shipped in 0.6): image → editable vector scene, so free-form recreation needs fewer agent rounds |
 | [research/scene-plan.md](research/scene-plan.md) | The `scene` tool's implementation plan, owner decisions, findings (F…) and future ideas |
+| [research/perfectvector.md](research/perfectvector.md) | `scene` against PerfectVector's public tracer benchmark: harness, baseline, steps P0–P5, shape models (0.7) |
 | [../bench/README.md](../bench/README.md) | How to run the benchmarks (scripts and saved results) |
 
 ## Status legend (used in every doc)
