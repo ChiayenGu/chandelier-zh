@@ -256,7 +256,8 @@ stroke width always pt. Options are the **last** argument, an object.
 | `AIA.warn(msg)` | add a warning to the call's result |
 
 ExtendScript is ES3: `var` only; no arrow functions, `let/const`, template strings, `Array#map/forEach/indexOf`,
-`JSON`. Never read a paragraph style's character attributes (crashes Illustrator). To change a style's paragraph
+`JSON`. Never read a paragraph or character style's attributes (crashes Illustrator; `run_script` refuses such
+code): read a text range's `characterAttributes` instead, or `styles list` (a `sample` from a text using the style). To change a style's paragraph
 attributes in raw code, keep the style in a variable first: `var st = doc.paragraphStyles.getByName(n);
 st.paragraphAttributes.spaceBefore = 5` (a chained `getByName(n).paragraphAttributes.… =` fails, quirk C24), or use
 `styles update`.

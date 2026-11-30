@@ -10,7 +10,7 @@ Each row is a **design requirement**. Status: ✅ handled in code · 🔄 spike/
 
 | # | Quirk | Our rule | Status |
 |---|-------|----------|--------|
-| B1 | Reading `ParagraphStyle.characterAttributes.*` **crashes Illustrator** (SIGSEGV) | Runtime never reads style attributes. `styles` stores our own spec of each style we create (document XMP, namespace `http://ns.chandelier/1.0/`) and returns that | ✅ |
+| B1 | Reading `ParagraphStyle.characterAttributes.*` **crashes Illustrator** (SIGSEGV) | Runtime never reads style attributes. `styles` stores our own spec of each style we create (document XMP, namespace `http://ns.chandelier/1.0/`) and returns that; other paragraph styles get a `sample` read from a text using them. `run_script` refuses hand-written code that reads a paragraph or character style's `characterAttributes` / `paragraphAttributes` (bug #33: a user lost unsaved work to an `EXC_BAD_ACCESS` crash, 29.1.0, 2026-11-30) | ✅ |
 | B2 | `PDFSaveOptions.bleedOffsetRect` ignored from scripts | PDF bleed = enlarge artboards → export (`exportForScreens` + preset) → restore → normalise Trim/Bleed boxes with `pdf-lib` | ✅ |
 | B3 | Random `MRAP` (1346458189) in long sessions, esp. swatches and text styling | Retry inside the runtime (swatches, styles, text styling, read-only commands; up to 3 tries); `status.mrap {retried, failed}`; restart routine in the agent guide | ✅ |
 | B4/A6 | Document bleed write-only (via `DocumentPreset`) | `documents new` stores the bleed in document XMP; for other documents it is read from the saved .ai file's private data (`%_<v> /Real (BleedLeftValue)`…, zstd since AI24) — exact when there are no unsaved changes | ✅ |

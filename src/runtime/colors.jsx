@@ -57,7 +57,11 @@
     try { g = doc.gradients.getByName(a.name); } catch (e) {}
     // an update may change only the type or only the stops: what isn't given stays (bug #21: stops alone made it linear)
     if (a.stops ? a.stops.length < 2 : !g) throw new Error('A gradient needs stops: [{color, at}, ...] (2 or more).');
-    if (!g) { g = doc.gradients.add(); g.name = a.name; }
+    if (!g) {
+      g = doc.gradients.add(); g.name = a.name;
+      // bug #32: a name Illustrator does not keep as given could not be found again ("the name was not found")
+      if (String(g.name) !== String(a.name)) { var kept = String(g.name); g.remove(); throw new Error('Illustrator stored the gradient name "' + a.name + '" as "' + kept + '": use a shorter name.'); }
+    }
     if (a.type !== undefined) g.type = a.type === 'radial' ? GradientType.RADIAL : GradientType.LINEAR;
     if (!a.stops) return findSwatch(doc, a.name);
     while (g.gradientStops.length < a.stops.length) g.gradientStops.add();

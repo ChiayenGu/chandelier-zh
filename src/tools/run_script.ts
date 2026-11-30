@@ -68,6 +68,34 @@ export function helperReference(): string {
   return out.join('\n');
 }
 
+/** Bug #33: reading a paragraph or character style's attributes crashes Illustrator (quirk B1, EXC_BAD_ACCESS in its
+ * scripting module) and loses unsaved work. Such reads are found before the code is sent: a style is a
+ * `paragraphStyles` / `characterStyles` element (getByName, [i], add) or a variable holding one; reading is
+ * `<style>.characterAttributes.x` or `.paragraphAttributes.x` not followed by `=` (writing stays allowed, C24).
+ * Returns the offending snippets. */
+export function styleAttrReads(code: string): string[] {
+  // comments and string contents out, so text that only names the properties does not count
+  const src = code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (m) => (m[0] === '/' ? ' ' : m[0] + m[0]));
+  const id = String.raw`[A-Za-z_$][\w$]*`, esc = (v: string) => String.raw`\b${v.replace(/\$/g, '\\$')}\b`;
+  const pick = String.raw`\s*(?:\.\s*(?:getByName|add)\s*\([^)]*\)|\[[^\]]*\])`;
+  // variables holding the collection itself (var ps = doc.paragraphStyles; ps[0] …)
+  const colls = ['paragraphStyles', 'characterStyles'];
+  for (const m of src.matchAll(new RegExp(String.raw`\b(${id})\s*=(?!=)[^;\n,=]*?\b(?:paragraphStyles|characterStyles)\b(?!\s*[.[(])`, 'g'))) colls.push(m[1]);
+  const elem = String.raw`(?:${colls.map(esc).join('|')})${pick}`;
+  // variables holding one style (var st = doc.paragraphStyles.getByName(n), …, st = ps[i])
+  const vars = new Set<string>();
+  for (const m of src.matchAll(new RegExp(String.raw`\b(${id})\s*=(?!=)[^;\n,=]*?(?:${elem})(?!\s*\.\s*\w)`, 'g'))) vars.add(m[1]);
+  const recv = [elem, ...[...vars].map(esc)].join('|');
+  const out: string[] = [];
+  const re = new RegExp(String.raw`(?:${recv})\s*\.\s*(characterAttributes|paragraphAttributes)\b(\s*\.\s*[A-Za-z_$][\w$]*)?(\s*=(?!=))?`, 'g');
+  for (const m of src.matchAll(re)) {
+    if (m[3] && m[2]) continue; // style.characterAttributes.size = 12: a write
+    if (!m[2] && /^\s*[,)]/.test(src.slice(m.index! + m[0].length))) continue; // passed on whole (AIA.setCharAttrs(st.characterAttributes, …)): writes
+    out.push(m[0].replace(/\s+/g, ' ').trim());
+  }
+  return out;
+}
+
 function codeOf(a: { code?: string; file?: string; recipe?: string }): string {
   let body = a.code;
   if (a.file) body = readFileSync(resolve(a.file), 'utf8').replace(/^\ufeff/, '');
@@ -85,6 +113,7 @@ export const run_script: ToolDef = {
   description: `Run ExtendScript in Illustrator on the active document in ONE call: a whole design in one script, details in small ones.
 Give "code" (a function BODY: use \`return\` to get a value back as JSON; Illustrator objects come back as {type, uuid, name, box}) or "file" (a UTF-8 .jsx file with the same body; "args" are arguments[0..]). Non-ASCII text is safe in both.
 ExtendScript is ES3: var only, no let/const/arrow functions/template strings, no Array.indexOf/map/forEach, no JSON object (use AIA.json / AIA.parse).
+Reading a style's attributes crashes Illustrator (refused): read text ranges.
 Errors return the message and the line number in your code. retries:n re-runs on MRAP or a "RETRY" result.
 recipe: a built-in builder instead of code, options in args[0] (recipe:"list" names them; "help": every AIA helper with its options).
 ${HELPERS}`,
@@ -98,6 +127,8 @@ ${HELPERS}`,
     if (a.recipe === 'help') return text('AIA helpers (the runtime\'s own list; positions in session units, options last as an object):\n' + helperReference());
     if (a.recipe === 'list') return text(J({ recipes: recipeList(), how: 'run_script {recipe: name, args: [{...options}]} - positions and sizes in session units, type sizes in pt' }));
     const body = codeOf(a);
+    const reads = styleAttrReads(body);
+    if (reads.length) return fail(J({ error: `Refused before running: reading a style's attributes crashes Illustrator (quirk B1) and loses unsaved work: ${[...new Set(reads)].slice(0, 3).join(' · ')}`, hint: 'Read the attributes of text instead (tf.textRanges[0].characterAttributes, or get_items {fields: ["runs"]}); styles {action: "list"} gives each paragraph style\'s spec or a sample from the first text using it. Writing a style\'s attributes is fine: var st = doc.paragraphStyles.getByName(n); st.characterAttributes.size = 12.' }));
     const t = performance.now();
     // builders retry on Illustrator's transient MRAP error (B3) or when they return "RETRY" (e.g. after closing
     // an open copy of their output file) — what the owner's run.sh did around osascript

@@ -910,6 +910,7 @@ $.global.AIA = (function () {
       for (var i = 0; i < names.length; i++) { try { JUST_OUT[String(Justification[names[i]])] = names[i].toLowerCase(); } catch (e) {} } }
     return JUST_OUT[String(j)] || String(j);
   }
+  A.justName = justName;
   function pt2(p) { var q = A.fromDoc(p[0], p[1]); return q; }
   function same(a, b) { return Math.abs(a[0] - b[0]) < 0.001 && Math.abs(a[1] - b[1]) < 0.001; }
   function pathDetail(o, p, withPoints) {

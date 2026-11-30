@@ -1,6 +1,6 @@
 # Bug list
 
-Last updated: 2026-11-29 (bugs #1–#26, #28–#30 fixed or closed; #31, #32 open) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
+Last updated: 2026-11-30 (bugs #1–#26, #28–#33 fixed or closed; none open but #27 on its branch) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
 Severity: 🔴 breaks a job · 🟠 wrong result with a workaround · 🟡 annoyance / limitation
 
 Chandelier's own bugs and gaps, to fix later. **Illustrator's** quirks (crashes on certain API calls, renumbered
@@ -13,8 +13,7 @@ Illustrator-side issues seen on Windows are quirks C30, C31. #27 is on branch `f
 
 | # | Sev. | Found | Where | Bug | Workaround | Fix idea |
 |---|---|---|---|---|---|---|
-| 32 | 🟠 | 2026-11-29 (suite shape-models run) | `scene build` | With a long `layer` ("09-flat-illustration new", 24 characters) the build fails at the first gradient step: "the name was not found" (the ramp swatch `<layer> r<N> ramp` is not found by that name — likely truncated by Illustrator); 12 of 20 steps done, not rolled back (empty layer + swatches left) | a short layer name ("09 new") | measure Illustrator's swatch-name limit; shorten generated swatch names (hash the layer part) and roll back a failed build |
-| 31 | low | 2026-11-29 (PerfectVector live check) | `scene analyze` | `overlay: false` still returns the overlay image (schema: "overlay: true adds the image" is for `edit`); 8 analyses cost 8 images of tokens | none | honour `overlay: false` on analyze (summary text only) |
+_None._
 
 ## To verify
 
@@ -30,6 +29,9 @@ Recent fixes found during work (older ones are in the [changelog](../CHANGELOG.m
 
 | Fixed | Bug | Where it is recorded |
 |-------|-----|----------------------|
+| 2026-11-30 | #33 🔴 (user report, Illustrator 29.1.0, macOS) Illustrator closed while an agent's script read text attributes; two macOS reports showed `EXC_BAD_ACCESS` in Illustrator's scripting module, the unsaved edits were lost (the autosave would not open). The crash report of the last close was not available, so the property is not confirmed; the one known crashing read is a style's attributes (quirk B1), which nothing stopped in hand-written code. `run_script` now refuses code that reads a paragraph or character style's `characterAttributes` / `paragraphAttributes` (writes still allowed) before it reaches Illustrator, with a hint; `styles list` gives a paragraph style without a stored spec a `sample` (font, size, leading, tracking, fill, align) read from the first text using it — a text-range read, which is safe — so an agent no longer needs the crashing read | unit `bugs-1130.test.ts`; not checked live (Illustrator not running) |
+| 2026-11-30 | #32 🟠 `scene build` with a long `layer` (24 characters) failed at the first gradient: generated swatch and gradient names now use a short tag (layers over 16 characters: first 10 + a hash; item names keep the full layer); the runtime says so if Illustrator stores a gradient under another name; a failed build removes its new layer (else the items of its earlier calls) and the swatches it added (`cleaned_up` in the error) | unit `bugs-1130.test.ts`; Illustrator's exact name limit not measured (Illustrator not running) |
+| 2026-11-30 | #31 `scene analyze {overlay: false}` still sent the overlay image: it now replies with the summary text only | unit `bugs-1130.test.ts` |
 | 2026-11-28 | `scene build` on a large scene (≥ ~260 regions) failed with invalid JSON after making its items: the inner `batch` reply was clipped at 20 000 characters | CHANGELOG 2026-11-28 (P0), [perfectvector.md § 6](research/perfectvector.md) |
 | 2026-11-27 | #28 🔴 one `preview` reply (5 regions at 1400 px + a reference) passed 16 MB and Claude Code dropped the server (suite 08 v4): every reply's PNGs now fit 6 M base64 chars in total and 3.7 M each — shrunk by one factor, with a note (`fitImages` in `src/server.ts`, any tool) | changelog; `test/unit/reply-images.test.ts` |
 | 2026-11-27 | #29 🟠 `scene analyze {colors: 2}` came back with 11 inks (suite 06 v4): own-colour inks (F52) are added only while the scene has fewer than `colors` | changelog; scene-analyze test |

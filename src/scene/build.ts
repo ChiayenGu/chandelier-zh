@@ -30,7 +30,16 @@ export interface BatchStep { tool: string; args: Record<string, unknown>; artboa
 // must know every uuid to replace exactly its own items on a rebuild
 const MAX_ITEMS = 100, MAX_BYTES = 1_500_000;
 
-export const swatchName = (s: Scene, ci: number, layer: string) => s.colours[ci].swatch ?? s.colours[ci].name ?? `${layer} c${ci}`;
+/** the layer part of generated swatch and gradient names (bug #32): a long layer name ("09-flat-illustration new")
+ * made gradient names Illustrator would not find again; names longer than 16 characters become their first 10 + a hash */
+export function nameTag(layer: string): string {
+  if (layer.length <= 16) return layer;
+  let h = 0;
+  for (const ch of layer) h = (Math.imul(h, 31) + ch.codePointAt(0)!) >>> 0;
+  return layer.slice(0, 10).trimEnd() + '~' + h.toString(36).slice(-4);
+}
+export const swatchName = (s: Scene, ci: number, layer: string) => s.colours[ci].swatch ?? s.colours[ci].name ?? `${nameTag(layer)} c${ci}`;
+export const rampName = (region: number, layer: string) => `${nameTag(layer)} r${region} ramp`;
 
 /** steps in one or more batches (more only when a batch would be too large for one call) */
 export interface TextBox { rect: number[]; colour: string; cap: number; regions: string }
@@ -55,7 +64,7 @@ export function buildSteps(s: Scene, o: BuildOpts): { batches: BatchStep[][]; it
     ...ramps.map((sh) => {
       const rp = s.ramps[sh.region]!, g = rampGeom(s, sh, sx, sy, bx, by), qc = rp.ux * rp.cx + rp.uy * rp.cy;
       const at = (t: number) => Math.max(0, Math.min(100, Math.round(((100 * (qc + t - g.q0)) / (g.q1 - g.q0)) * 10) / 10));
-      return { tool: 'swatches', args: { action: 'add', kind: 'gradient', name: `${layer} r${sh.region} ramp`, type: 'linear', stops: [{ color: labHex(rp.c0[0], rp.c0[1], rp.c0[2]), at: at(rp.t0) }, { color: labHex(rp.c1[0], rp.c1[1], rp.c1[2]), at: at(rp.t1) }] } };
+      return { tool: 'swatches', args: { action: 'add', kind: 'gradient', name: rampName(sh.region, layer), type: 'linear', stops: [{ color: labHex(rp.c0[0], rp.c0[1], rp.c0[2]), at: at(rp.t0) }, { color: labHex(rp.c1[0], rp.c1[1], rp.c1[2]), at: at(rp.t1) }] } };
     }),
   ];
   // points on the image border run out into the bleed
@@ -64,7 +73,7 @@ export function buildSteps(s: Scene, o: BuildOpts): { batches: BatchStep[][]; it
   const r2 = (v: number) => Math.round(v * 1000) / 1000;
   const items = shapes.map((sh) => {
     const rp = s.ramps[sh.region], angle = rp ? rampGeom(s, sh, sx, sy, bx, by).angle : 0;
-    const common = { fill: rp ? `gradient:${layer} r${sh.region} ramp@${angle}` : `swatch:${swatchName(s, s.meta[sh.region].colour, layer)}`, name: s.meta[sh.region].name ?? `${layer} r${sh.region}`, note: `scene ${s.id} r${sh.region}` };
+    const common = { fill: rp ? `gradient:${rampName(sh.region, layer)}@${angle}` : `swatch:${swatchName(s, s.meta[sh.region].colour, layer)}`, name: s.meta[sh.region].name ?? `${layer} r${sh.region}`, note: `scene ${s.id} r${sh.region}` };
     const pr = s.prims[sh.region];
     if (sh.stroke) {
       // a centreline stroke (F18): no fill, the measured width; open bands butt-capped, corners mitred

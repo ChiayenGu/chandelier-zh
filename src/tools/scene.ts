@@ -22,7 +22,7 @@ let tmpN = 0;
 export const scene: ToolDef = {
   name: 'scene',
   description: `Image → editable vector scene (pixel work here; image px until build).
-"analyze": image (PNG/JPEG); crop [x,y,w,h] px (+margin: shapes ending in it kept) or map: 4 corners px (TL,TR,BR,BL) of a photographed face (bilinear: tapered); size [w,h] target aspect; colors (max inks; default 16, 32 if needed); min_de (6: closer inks merge); detail low|normal|high; max_px (1000; upscales a smaller crop); photo (auto; false: shading → ramp hints) → id, summary (15 largest regions, where = box px; hints) + overlay (ids on image | flat render).
+"analyze": image (PNG/JPEG); crop [x,y,w,h] px (+margin: shapes ending in it kept) or map: 4 corners px (TL,TR,BR,BL) of a photographed face (bilinear: tapered); size [w,h] target aspect; colors (max inks; default 16, 32 if needed); min_de (6: closer inks merge); detail low|normal|high; max_px (1000; upscales a smaller crop); photo (auto; false: shading → ramp hints) → id, summary (15 largest regions, where = box px; hints) + overlay (ids on image | flat render; overlay:false none).
 "edit": id, edits ["merge r3 r4" (r3 keeps its ink), "drop r12 r20-r40" (what it sits on fills it; "… fill r0" | "… fill none"), "drop < 0.05" (all under 0.05 %), "drop in x y w h" (all inside the box), "split r5 in x y w h" (part in box → new region), "keep r12", "undo [n]", "reset", "r2 = swatch:Brand", "c1 = #d9822b", "r3 = c1", "r3 over r5", "r3 top", "name r3|c0 Wave", "tolerance r3 0.5", "r9 ellipse|circle|rect|rounded|polygon|free|auto", "ramp r3 r4 r5" (one region, linear gradient), "r3 flat", "layers r3 r5" (translucent, multiply over their overlap), "r8 stroke" (band → centreline stroke), "r10 logo" (grouped, finer), "r4 placeholder", "text x y w h" (left for live text → build text_boxes), "r7 text", "stack off", "show r40-r80"] → summary (overlay: true adds the image).
 "build": id; rect (default the artboard), artboard, bleed, layer ("Scene"), position (new layer: "top" default; "bottom", "below:Name"; an existing layer stays put unless given) → one undo step: global swatches + one path or live shape per region; a re-build replaces only its own items (deleted regions stay dropped).
 "refine": id; threshold (ΔE, 6) → measures the build per region and edge against the image, corrects shifted inks, re-fits missing edges, rebuilds once → report + heat map.
@@ -83,7 +83,8 @@ async function doAnalyze(a: any, ctx: Ctx): Promise<CallToolResult> {
     ...(a.max_px !== undefined ? { upscale: true } : {}), ...(a.photo !== undefined ? { photo: a.photo } : {}) };
   const s = analyze(src, p, { dir: a.dir ? resolve(a.dir) : join(ctx.tmp, 'scenes'), path, bytes: readFileSync(path) });
   put(s); save(s);
-  return page(s, ctx);
+  // bug #31: overlay: false gives the summary text only (8 analyses were 8 images of tokens)
+  return page(s, ctx, {}, a.overlay !== false);
 }
 
 function doEdit(s: Scene, a: any, ctx: Ctx): CallToolResult {
@@ -132,10 +133,13 @@ async function doBuild(s: Scene, a: any, ctx: Ctx): Promise<CallToolResult> {
   // and unclipped: a large scene's reply passes the 20 000-character budget, and clipped text is no longer JSON
   const inner: Ctx = { ...ctx, settings: { ...ctx.settings, reply: 'full' }, unclipped: true };
   const items: Record<string, string> = {}, warnings: string[] = [];
+  // bug #32: a failed build left an empty new layer, its swatches and the items of earlier calls; the swatches that
+  // were there before are kept, the rest of the build is undone
+  const before = await swatchNames(ctx);
   for (const steps of plan.batches) {
     const res = await batch.run!({ steps, rollback: true, stop_on_error: true }, inner);
     const body = (res.content[0] as { text: string }).text;
-    if (res.isError) return fail('build failed: ' + body);
+    if (res.isError) return fail('build failed: ' + body + '\n' + J({ cleaned_up: await undoBuild(ctx, layer, !present, Object.values(items), before) }));
     for (const c of res.content.slice(1)) warnings.push((c as { text: string }).text);
     const d = JSON.parse(body) as { results: { ok: boolean; data?: { items?: { uuid: string }[] } }[] };
     let k = Object.keys(items).length;
@@ -158,6 +162,31 @@ async function doBuild(s: Scene, a: any, ctx: Ctx): Promise<CallToolResult> {
     ...(brief(ctx) ? {} : { calls: plan.batches.length, ms: Math.round(performance.now() - t0) }),
   };
   return { content: [{ type: 'text', text: J(out) }, ...warnings.map((t) => ({ type: 'text' as const, text: t }))] };
+}
+
+async function swatchNames(ctx: Ctx): Promise<Set<string> | null> {
+  const env = await ctx.rt.cmd<{ swatches: { name: string }[] }>('swatches', { action: 'list', limit: 100000 });
+  return env.ok ? new Set(env.data!.swatches.map((x) => x.name)) : null;
+}
+
+/** what a failed build leaves is removed: its layer when the build made it (else the items of its earlier calls) and
+ * the swatches it added */
+async function undoBuild(ctx: Ctx, layer: string, newLayer: boolean, made: string[], before: Set<string> | null): Promise<Record<string, unknown>> {
+  const out: Record<string, unknown> = {};
+  if (newLayer) {
+    const r = await ctx.rt.cmd('layers', { action: 'remove', name: layer, force: true });
+    out.layer = r.ok ? 'removed' : 'left: ' + J(r.error);
+  } else if (made.length) {
+    const r = await ctx.rt.cmd('delete_items', { refs: made });
+    out.items = r.ok ? made.length + ' removed' : 'left: ' + J(r.error);
+  }
+  const now = before ? await swatchNames(ctx) : null;
+  const added = now ? [...now].filter((n) => !before!.has(n)) : [];
+  if (added.length) {
+    const r = await ctx.rt.cmd('swatches', { action: 'remove', names: added });
+    out.swatches = r.ok ? added.length + ' removed' : 'left: ' + J(r.error);
+  }
+  return out;
 }
 
 /** uuid → name of the top-level items on a layer, or null when the layer doesn't exist */

@@ -39,6 +39,33 @@
     return out;
   }
 
+  // bug #33: an agent that needed a foreign style's font read the style's attributes in run_script and crashed
+  // Illustrator (B1). A paragraph style without a stored spec is sampled instead from the first character of the first
+  // text whose first paragraph uses it: a TextRange read, which is safe (overrides on that text show up too).
+  function samples(doc, specs) {
+    var out = {}, seen = 0;
+    A.walk(function (tf) {
+      if (tf.typename !== 'TextFrame') return;
+      if (++seen > 2000) return false;
+      try {
+        if (!tf.contents.length || !tf.paragraphs.length) return;
+        var pst = tf.paragraphs[0].paragraphStyles;
+        if (!pst.length) return;
+        var nm = pst[0].name;
+        if (out[nm] || specs[nm]) return;
+        var ca = tf.textRanges[0].characterAttributes, o = { from: tf.uuid };
+        try { o.font = ca.textFont.name; } catch (e) {}
+        try { o.size = ca.size; } catch (e) {}
+        try { if (!ca.autoLeading) o.leading = ca.leading; } catch (e) {}
+        try { if (ca.tracking) o.tracking = ca.tracking; } catch (e) {}
+        try { o.fill = A.colorStr(ca.fillColor); } catch (e) {}
+        try { o.align = A.justName(tf.paragraphs[0].paragraphAttributes.justification); } catch (e) {}
+        out[nm] = o;
+      } catch (e) {}
+    }, doc);
+    return out;
+  }
+
   A.cmd.styles = function (a) {
     var doc = A.doc(), act = a.action || 'list', kind = a.kind || 'paragraph', specs = A.metaGet('styles', doc) || {}, i, st;
     var key = kind.charAt(0);
@@ -47,7 +74,8 @@
       var out = {}, kinds = a.kind ? [kind] : ['paragraph', 'character', 'graphic'];
       for (var k = 0; k < kinds.length; k++) {
         var c = coll(doc, kinds[k]), list = [], sp = specs[kinds[k].charAt(0)] || {};
-        for (i = 0; i < c.length; i++) { var o = { name: c[i].name }; if (sp[c[i].name]) o.spec = sp[c[i].name]; list.push(o); }
+        var smp = kinds[k] === 'paragraph' ? samples(doc, sp) : {};
+        for (i = 0; i < c.length; i++) { var o = { name: c[i].name }; if (sp[c[i].name]) o.spec = sp[c[i].name]; else if (smp[c[i].name]) o.sample = smp[c[i].name]; list.push(o); }
         out[kinds[k]] = list;
       }
       return out;
