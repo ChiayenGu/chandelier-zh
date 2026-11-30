@@ -111,7 +111,10 @@ default analyze + build reaches § 4 without edits, which also cuts agent calls 
 benchmarks.md).
 
 **Not adopted:** a learned model (no training data or GPU on users' machines; would not ship in the npm package);
-rounding every corner with tiny arcs; text as paths only (we keep live text through `text` edits).
+rounding every corner with tiny arcs; text as paths only (we keep live text through `text` edits). What the
+open-source tracers still do that this plan does not is in [vectorizers.md](vectorizers.md) (2026-11-30): junctions
+off the pixel grid, line reversion, inflection cuts, ambiguous diagonals, rejoined thin strokes, merging cubics.
+Arc pieces stay closed here; that note says when they would be reopened.
 
 ## 6. Journal — what was changed, why, and what it did
 

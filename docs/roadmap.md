@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-29 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
+Last updated: 2026-11-30 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
 
 Current release: **0.7.1** (2026-11-30). What each release added and the dated log of every change:
 [CHANGELOG](../CHANGELOG.md). Known bugs and unverified parts: [bugs.md](bugs.md).
@@ -57,7 +57,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   lumpy bands — a constant-width outline traced as two wobbling edges (an automatic `stroke` for such bands, F18);
   (3) spurs and slivers at three-way junctions (fox head, orange under an eye); (4) thin lines broken into dashes and
   specks (still-life veins). Needs a defect count next to pixel match (kinks, spurs, specks, width wobble) so a fix
-  is measured, not only seen
+  is measured, not only seen. Fixes from open-source tracers, next section
 - [ ] ⏳ Scene edit gaps found on the bakery real job (2026-11-29): `drop < %` takes no `fill none` (thin dark lines
   between shapes got the colour they sit on); a "drop everything outside this circle / box" edit (letters straddle
   any box that spares the artwork); smoother outlines on JPEG artwork (the wheat's kernel edges follow its wobble)
@@ -65,6 +65,29 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   recreate-scene.md § 2–3); pv-bench runs defaults, so letters come back as traced shapes (as PerfectVector's do).
   An automatic "looks like text" hint/box would make the default closer to a real job
 - [ ] ⏳ P6 gate: recreate suite owner verdicts (live-scene and the benchmarks.md table done for 0.7.0)
+
+### From open-source tracers (2026-11-30)
+
+Potrace, VTracer, Vecto 0.4.2 and AutoTrace, read against the current fitter. `scene` already shares each boundary,
+places sub-pixel points along an edge, and sharpens a corner that sits in the middle of one edge. The six items are
+what they still do and we skip; each is scored on `pv-bench` and on the defect count above. Sources, what is already
+in the pipeline, and what was not taken (vendoring, arcs, speckle deletion, a learned model):
+[vectorizers.md](research/vectorizers.md).
+
+- [ ] ⏳ Junctions off the pixel grid (defect 1). A vertex moves to the crossing of least-squares lines through its
+  flanks, and every edge into a 3-way junction agrees on that point (`subpixel.ts` and `sharpen` leave the junction
+  on the lattice). Corners re-detected on the sub-pixel points, so a chamfered right angle is not rounded off
+- [ ] ⏳ A near-straight cubic becomes a line (JPEG wheat wobble; the edit gap below). After `fitCurve`, a segment
+  within ~0.5 px of its chord is one line. The ≤ 5-point case already does this
+- [ ] ⏳ Cut a chain where its turn changes sign, and price a wobble by length as well as height, so one cubic cannot
+  S-bend and a long 1 px JPEG wave loses to a straight line (lumpy bands, defect 2). Tolerance today is a flat 1.5 px
+- [ ] ⏳ Resolve a 2×2 checker before the boundary walk (spurs and slivers, defect 3): connect the locally rarer colour,
+  instead of letting the pixels form a one-pixel spur that `mergeRegions` then judges by size and ΔE
+- [ ] ⏳ Rejoin a broken thin line, then the existing `stroke` model with no hand edit (dashes and specks, defect 4;
+  the automatic stroke for a constant-width band, F18). A weak pixel stays when it bridges two strong ones. Speckle
+  deletion is the opposite and stays out
+- [ ] ⏳ Join two neighbouring cubics when one stays inside tolerance (Potrace's last pass). Tangent tuning does not
+  change the segment count; the anchor gap left is 8 324 vs 7 751
 
 ### Platforms and panel
 

@@ -672,7 +672,9 @@ v3 and v4 worse than v2).
 - **Fitting:** the floor is well below today's fit (09 face 0.075 unsmoothed vs 0.091), but lighter smoothing brings
   lumps back. Fit to sub-pixel edge positions (from the image gradient across each boundary) instead of pixel cracks,
   so less smoothing is needed; fit a small feature's outline (lips) as one loop when junctions cut it into ≤ 5-point
-  edges (F32).
+  edges (F32). Sub-pixel points shipped in P2 (2026-11-29) and stop at the junction, which stays on the pixel grid.
+  That case, and the rest of the comparison with Potrace, VTracer, Vecto and AutoTrace:
+  [vectorizers.md](vectorizers.md) (2026-11-30).
 - **Soft shading:** suggest `ramp` for a run of bands whose tones change steadily (v2's manual `ramp` on the hat brim
   was what made 09 work, F29); radial ramps for round shading (petals, pearls); a switch for photo mode on a crop that
   is artwork (F28).
