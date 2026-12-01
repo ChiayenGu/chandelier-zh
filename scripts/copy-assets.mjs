@@ -1,6 +1,6 @@
-// Copy non-TypeScript assets (the JXA and PowerShell bridges, the ExtendScript runtime, the recipes, the CEP panel) into dist/.
+// Copy non-TypeScript assets (the JXA and PowerShell bridges, the ExtendScript runtime, the recipes, the CEP panel, the skill) into dist/.
 import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,3 +15,6 @@ for (const f of ['bridge/bridge-mac.js', 'bridge/bridge-win.ps1', 'runtime', 're
 // the panel shows which server version it belongs to
 writeFileSync(join(ROOT, 'dist/cep/version.json'), JSON.stringify({ version: JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version }) + '\n');
 if (debug) writeFileSync(DEBUG, debug);
+// the Illustrator skill, for clients without the Claude Code plugin (status {guide}, resources chandelier://skill/…)
+rmSync(join(ROOT, 'dist/skill'), { recursive: true, force: true });
+cpSync(join(ROOT, 'plugin/skills/illustrator'), join(ROOT, 'dist/skill'), { recursive: true, filter: (f) => !basename(f).startsWith('.') }); // the .md files only

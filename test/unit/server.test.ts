@@ -60,6 +60,22 @@ describe('server', () => {
     }
   });
 
+  it('serves the Illustrator skill to clients without the plugin: status {guide} and resources', async () => {
+    expect(client.getInstructions()).toMatch(/status \{guide: "main"\}/);
+    const main = await call('status', { guide: 'main' });
+    expect(main.isError).toBe(false);
+    expect(main.texts[0]).toMatch(/^# Working in Adobe Illustrator with Chandelier/); // front matter stripped
+    expect(main.texts[0]).toMatch(/status \{guide: "recreate-scene"\}/); // how to follow its links
+    expect((await call('status', { guide: 'recreate-scene' })).texts[0]).toMatch(/scene/);
+    const bad = await call('status', { guide: 'nope' });
+    expect(bad.isError).toBe(true);
+    expect(bad.texts[0]).toMatch(/main, recreate/);
+    const res = (await client.listResources()).resources;
+    expect(res.map((r) => r.uri)).toEqual(expect.arrayContaining(['chandelier://skill/main', 'chandelier://skill/recreate']));
+    const r = await client.readResource({ uri: 'chandelier://skill/recreate' });
+    expect((r.contents[0] as any).text).toBe((await call('status', { guide: 'recreate' })).texts[0]);
+  });
+
   it('offers the two task prompts', async () => {
     const names = (await client.listPrompts()).prompts.map((p) => p.name);
     expect(names).toEqual(['recreate_design', 'print_export']);

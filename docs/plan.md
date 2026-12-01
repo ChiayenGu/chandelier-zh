@@ -273,7 +273,7 @@ MVP-0's `inspect` became `document_info`. Create tools also take `items:[…]` f
 
 | # | Tool | Actions / what it does | Phase |
 |---|------|------------------------|-------|
-| 1 | `status` | Bridge + Illustrator state, version, open docs, settings, latency; `launch: true`; `restart: true` (quit + relaunch + reopen, refused while any document is unsaved) | 1 |
+| 1 | `status` | Bridge + Illustrator state, version, open docs, settings, latency; `launch: true`; `restart: true` (quit + relaunch + reopen, refused while any document is unsaved); `guide: "main"|"recreate"|…` returns the Illustrator skill (no Illustrator needed; also resources `chandelier://skill/<name>`) for clients without the plugin | 1 |
 | 2 | `configure` | Session: `units`, `origin`, default `artboard`, timeouts, auto-activate; one server is shared by every agent in a session, so positional results say a pinned frame (`frame: artboard 2, mm …`, 0.5.2); `reply: "brief"` (default) `\| "full"` (D16) | 1 |
 | 3 | `run_script` | Run ExtendScript `code` or a `.jsx` `file` with `args`; helpers available as `AIA.*` (`recipe: "help"` lists them with their options, 2026-11-27) (`AIA.at(k, fn)` = coordinates from artboard k); returns JSON; `recipe`: ready builders shipped in `src/recipes/` (calendar-month, labels-sheet, business-card, style-guide, color-chips; `recipe: "list"`; 0.2.1) | 1 |
 | 4 | `batch` | Many tool steps in one call; `@n` refs; per-step `artboard` (coordinates from that artboard); `stop_on_error`; `rollback` of created items; `files` (0.3): the steps over many files — open → steps → save a copy into `out_dir` (or `in_place` / `none`) → `export` (`{name}` = file stem) → close; files already open are skipped; `dry_run` | 1 |

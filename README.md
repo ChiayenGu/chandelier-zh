@@ -81,6 +81,12 @@ claude mcp add chandelier -- cmd /c npx -y chandelier-mcp     # Claude Code, Win
 On Windows use `"command": "cmd", "args": ["/c", "npx", "-y", "chandelier-mcp"]`: Windows has only `npx.cmd`, no `npx`
 executable. The plugin and the Claude Desktop bundle handle this themselves.
 
+**Codex, Cursor and other agents:** the server alone brings the Illustrator skill too — the agent reads it with
+`status {guide: "main"}` (the server instructions say so) or as the resources `chandelier://skill/<name>`. Codex
+example: `codex mcp add chandelier -- npx -y chandelier-mcp`. For an agent to pick the skill up by itself, copy it into
+its skills folder with `npx chandelier-mcp install-skill` (Codex found automatically; `--dir <skills folder>` for
+others; run it again after an upgrade — the server says when a copy is out of date).
+
 Chandelier is also listed in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.acidka/chandelier)
 as `io.github.acidka/chandelier`, for clients that install servers from it.
 

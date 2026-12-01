@@ -16,6 +16,8 @@ import { VERSION } from './version.js';
 import { decodePng, encodePng, resize } from './image.js';
 import { defaultSettings } from './settings.js';
 import { profile, toolsTool } from './tools/tools_meta.js';
+import { guideNames, guideText, guideSummary } from './skill.js';
+import { staleSkills } from './install-skill.js';
 
 export const INSTRUCTIONS = `chandelier drives Adobe Illustrator on this Mac (~5 ms per call).
 Conventions: coordinates [x, y, w, h] from the top-left of the active artboard, y down, in points (configure: units mm/in/px, origin, artboard). Colours "cmyk(100,85,30,25)", "gray(60)", "#1e2a44", "swatch:Name", "swatch:Name@50", "gradient:Name@45", "none". Refs (one or a list): uuid, "selection", "name:Glob*", "layer:Name", "artboard:N", "@n" (an earlier batch step). Uuids change when a document is reopened.
@@ -27,7 +29,8 @@ Build a document (aim for ~8 Illustrator calls; no status call first):
 3. One batch of create_text / create_shape / create_path with items[] or grid (many objects per step; step artboard for other pages), duplicate_items to_artboards for repeated parts — or one run_script builder (.jsx file + args) when logic is easier in code; start it with AIA.fresh(layer) so a re-run replaces instead of adding.
 4. One check call: preview {reference (when rebuilding from an image), more: [other artboards], preflight: true}; fix what content_box, differences and preflight show (one batch), check once more.
 5. One finish call: documents save {path, export: [{format, path, …}]}.
-Only touch documents you created or were asked to change. Leave a finished document open for the user to look at; close it only when asked or when a job opens many files (batch files closes each itself).`;
+Only touch documents you created or were asked to change. Leave a finished document open for the user to look at; close it only when asked or when a job opens many files (batch files closes each itself).
+No Illustrator skill loaded? Read status {guide: "main"} once before a job (recreating from an image: also guide "recreate").`;
 
 /** Run one tool: custom run(), or its runtime step. Never throws. */
 export async function callTool(tool: ToolDef, args: any, ctx: Ctx): Promise<CallToolResult> {
@@ -174,6 +177,26 @@ function slimToolList(server: McpServer): void {
   });
 }
 
+/** The Illustrator skill as resources (chandelier://skill/<name>), for clients whose agents read resources; the same
+ * text as status {guide}. */
+function registerSkill(server: McpServer): void {
+  for (const name of guideNames()) {
+    const uri = `chandelier://skill/${name}`;
+    server.registerResource(`skill-${name}`, uri, {
+      title: name === 'main' ? 'Illustrator skill' : `Illustrator skill: ${name}`,
+      description: name === 'main' ? guideSummary() : `Part of the Illustrator skill (linked from main or recreate as ${name}.md)`,
+      mimeType: 'text/markdown',
+    }, () => ({ contents: [{ uri, mimeType: 'text/markdown', text: guideText(name) ?? '' }] }));
+  }
+}
+
+/** A copy of the skill installed by install-skill for another server version: say so (its advice may not fit the
+ * tools), and where the current text is. */
+export function staleNote(stale: { path: string; version: string }[]): string {
+  if (!stale.length) return '';
+  return `\nThe Illustrator skill at ${stale.map((s) => `${s.path} (${s.version})`).join(', ')} is from another Chandelier version than this server (${VERSION}): where it differs, status {guide} is current. Tell the user once: npx chandelier-mcp install-skill updates it.`;
+}
+
 /** Ready-made task prompts (MCP prompts) for the two most common jobs. */
 function registerPrompts(server: McpServer): void {
   server.registerPrompt('recreate_design', {
@@ -240,7 +263,7 @@ export function createServer(opts: { transport?: Transport; tmp?: string; tools?
   if (T instanceof PanelTransport) { ctx.tools.set(events.name, events); exposed = [...exposed, events]; }
   // channel mode (Claude Code channels, research preview): panel messages are pushed into the session, waking it
   const channel = T instanceof PanelTransport && (opts.channel ?? process.env.CHANDELIER_CHANNEL === '1');
-  const instructions = (shown ? INSTRUCTIONS + LEAN_NOTE : INSTRUCTIONS) + (channel ? CHANNEL_NOTE : '');
+  const instructions = (shown ? INSTRUCTIONS + LEAN_NOTE : INSTRUCTIONS) + (channel ? CHANNEL_NOTE : '') + staleNote(staleSkills());
   const server = new McpServer({ name: 'chandelier', version: VERSION },
     { instructions, ...(channel ? { capabilities: { experimental: { 'claude/channel': {} } } } : {}) });
   if (channel) {
@@ -259,6 +282,7 @@ export function createServer(opts: { transport?: Transport; tmp?: string; tools?
     });
   }
   registerPrompts(server);
+  registerSkill(server);
   slimToolList(server);
   return { server, ctx };
 }

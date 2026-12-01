@@ -5,15 +5,20 @@ import type { Ctx } from './types.js';
 import { scriptPath } from '../platform.js';
 import { RUNTIME_VERSION } from '../runtime.js';
 import { VERSION } from '../version.js';
+import { guideNames, guideText } from '../skill.js';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const status: ToolDef = {
   name: 'status',
-  description: 'Illustrator and server state: running, version, open documents (created_here), session settings, MRAP retries, last_call (finished? created uuids: check it after a timeout), latency. launch:true starts Illustrator if needed (waits up to 2 min). restart:true quits and relaunches it, reopening the open documents (refused while any is unsaved: save or close it first) — for repeated MRAP errors in long sessions. Not needed before other tools (they say if Illustrator is off).',
-  shape: { launch: z.boolean().optional(), restart: z.boolean().optional() },
+  description: 'Illustrator and server state: running, version, documents (created_here), settings, last_call (finished? created uuids: check after a timeout), latency. launch:true starts Illustrator (waits ≤2 min). restart:true quits, relaunches and reopens the documents (refused while any is unsaved) — for repeated MRAP errors. guide:"main"|"recreate"|… returns the Illustrator skill (no Illustrator needed). Not needed before other tools.',
+  shape: { launch: z.boolean().optional(), restart: z.boolean().optional(), guide: z.string().optional() },
   async run(a, ctx) {
     const { T, rt, settings, created } = ctx;
+    if (a.guide !== undefined) {
+      const g = guideText(a.guide);
+      return g ? text(g) : fail(`unknown guide "${a.guide}": ${guideNames().join(', ') || 'none (skill files missing from this install)'}`);
+    }
     if (a.restart) return restart(ctx);
     let run = await T.call('running');
     if (!run.ok) return fail(run.error ?? 'bridge error');

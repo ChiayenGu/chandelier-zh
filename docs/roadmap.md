@@ -89,6 +89,26 @@ in the pipeline, and what was not taken (vendoring, arcs, speckle deletion, a le
 - [ ] ⏳ Join two neighbouring cubics when one stays inside tolerance (Potrace's last pass). Tangent tuning does not
   change the segment count; the anchor gap left is 8 324 vs 7 751
 
+### The skill for other agents (owner, 2026-12-01)
+
+Plain MCP carries no skills: Codex, Cursor and other clients get the tools, the server instructions (~1 KB) and two
+prompts, but not `plugin/skills/illustrator/` (`SKILL.md` + `recreate-*.md`, ~55 KB), which only the Claude Code
+plugin brings. Found when the owner installed Chandelier on Codex and found no skill.
+
+- [x] ✅ **Skill through a tool** (2026-12-01): `status {guide: "main" | "recreate" | "recreate-scene" | …}` returns
+  one file of the skill (front matter stripped, a note on fetching linked files); the skill ships in the npm package
+  (`dist/skill/`); one line in the server instructions says to read it when no skill is loaded. Paid for by a shorter
+  `status` description: tool list 59 961 → 59 943 chars
+- [x] ✅ The same files as MCP resources `chandelier://skill/<name>` (Claude Code, Codex and other clients whose agents
+  read resources)
+- [x] ✅ Opt-in installer (2026-12-01): `npx chandelier-mcp install-skill [--codex] [--claude] [--dir <p>]
+  [--uninstall] [--force]` copies the skill's `.md` files into `<CODEX_HOME or ~/.codex>/skills/illustrator`,
+  `~/.claude/skills/illustrator` (only with `--claude`: the plugin already has it) or any `<p>/illustrator`; with no
+  target, every agent found (Codex). A `.chandelier` marker holds the version: a folder without it is left alone
+  (`--force` replaces it), and the server's instructions name a copy from another version. Cursor rules and Copilot
+  instructions are not SKILL.md folders: `--dir` covers agents that read them, the rest use `status {guide}`
+- [x] ✅ README Quick start: a "Codex, Cursor and other agents" paragraph
+
 ### Platforms and panel
 
 - [x] ✅ GitHub Packages (owner, 2026-11-29): publishing a GitHub release runs `.github/workflows/github-packages.yml`,
