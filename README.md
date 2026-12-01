@@ -249,10 +249,11 @@ behind them: [plan](docs/plan.md).
 
 ## Status
 
-Current release: **0.7.2** (2026-12-01) on macOS and Windows — npm, MCP Registry, Claude Code plugin and Claude Desktop bundle.
+Current release: **0.7.3** (2026-12-01) on macOS and Windows — npm, MCP Registry, Claude Code plugin and Claude Desktop bundle.
 
 | Release | Date | What it added |
 |---------|------|---------------|
+| **0.7.3** | 2026-12-01 | Protects unsaved work from Illustrator crashes (bug #33): `run_script` refuses a document with unsaved changes it did not make (`unsaved_ok: true` overrides); `status` shows how long Illustrator has been taking scripts, and after 4 h or 1 000 calls replies suggest saving and `status {restart}` |
 | **0.7.2** | 2026-12-01 | The Illustrator skill for Codex, Cursor and other MCP clients: `status {guide}` and the resources `chandelier://skill/…` serve it with no plugin, `npx chandelier-mcp install-skill` copies it into an agent's skills folder (Codex found automatically), and the server says when an installed copy is out of date |
 | **0.7.1** | 2026-11-30 | Fixes: `run_script` refuses code that reads a style's attributes (crashes Illustrator, bug #33) and `styles list` samples a paragraph style from a text using it instead; `scene build` works with long layer names and cleans up after a failed build (#32); `scene analyze {overlay: false}` sends no image (#31) |
 | **0.7.0** | 2026-11-29 | Cleaner `scene` vectors: edges on sub-pixel positions, one shape per ink, smoother curve joints, and shape models (leaf, quad, band, capsule, rounded box, knob, stroke; a piece cut at its necks drawn as one joined outline). On PerfectVector's 8-image benchmark: anchors 19 118 → 8 324, match 96.82 → 98.04 %. Soft-shaded artwork is cut along its creases with one gradient per piece; analysis runs on up to 8 cores (as fast as before the models); fix: `scene build` of large scenes |
