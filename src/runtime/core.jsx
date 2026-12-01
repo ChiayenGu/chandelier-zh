@@ -13,6 +13,11 @@
 
 $.global.AIA = (function () {
   var A = { v: '__AIA_VERSION__' };
+  // How long this Illustrator has been taking scripts: kept across runtime reloads (a new server, a new version), reset
+  // only when Illustrator restarts. Long sessions crash more often (quirks C30, C35); the server suggests a restart.
+  var prev = $.global.AIA;
+  A.since = (prev && prev.since) || new Date().getTime();
+  A.count = (prev && prev.count) || 0;
   var DEFAULTS = { units: 'pt', origin: 'artboard', artboard: null };
   var UNIT = { pt: 1, px: 1, mm: 72 / 25.4, 'in': 72 };
   A.S = DEFAULTS;
@@ -663,7 +668,19 @@ $.global.AIA = (function () {
   // The agent's script: a function body, compiled here so syntax errors are caught with a line number too.
   // Line 1 of the body is line 2 of the compiled source (errorInfo subtracts 1).
   A.compile = function (code) { return eval('(function(){\n' + code + '\n})'); };
-  A.cmd.script = function (a) { return A.compile(a.code).apply(null, a.args || []); };
+  A.cmd.script = function (a) {
+    if (a.guard) unsavedGuard(a.own || []);
+    return A.compile(a.code).apply(null, a.args || []);
+  };
+  // run_script on a document with unsaved changes that this server did not create: refused, since a crash inside
+  // the script loses them (bug #33: the user's edits were gone). Thrown as a plain object: no line number to report.
+  function unsavedGuard(own) {
+    if (!app.documents.length) return;
+    var d = app.activeDocument, i;
+    if (d.saved !== false) return; // a boolean in Illustrator
+    for (i = 0; i < own.length; i++) if (own[i] === d.name) return;
+    throw { message: '"' + d.name + '" has unsaved changes and was not made in this session: a script that crashes Illustrator would lose them (bug #33). Ask the user to save it (or documents save, if they agree), then run again; or pass unsaved_ok: true once the user accepts the risk.' };
+  }
 
   // A failed call leaves no empty new document behind (M2 run A3 left an empty "Untitled"): documents the call
   // created that have no items and no file are closed without saving, with a warning. In a batch only with
@@ -687,6 +704,7 @@ $.global.AIA = (function () {
   A.dispatch = function (req) {
     var env, lvl = null;
     A.warnings = []; A.created = []; A.steps = null;
+    A.count++;
     try { A.docsBefore = A.docNames(); } catch (e) { A.docsBefore = []; }
     // the last call that may have changed something: after a timeout, status shows whether it finished and what it made
     var rec = !READ_ONLY[req.cmd];
@@ -718,6 +736,7 @@ $.global.AIA = (function () {
     env.doc = docName();
     try { env.docKey = app.documents.length ? docKey(app.activeDocument) : null; } catch (e) { env.docKey = null; }
     if (A.warnings.length) env.warnings = A.warnings;
+    env.session = { min: Math.round((new Date().getTime() - A.since) / 60000), calls: A.count };
     var out;
     try { out = A.json(env); } catch (e) { out = A.json({ ok: false, error: 'Could not serialise the result: ' + e.message, doc: env.doc }); }
     return '\u0001' + out;

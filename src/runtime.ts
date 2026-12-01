@@ -33,6 +33,8 @@ export interface Envelope<T = any> {
   /** its identity (file path once saved, else "name:…"): the server remembers it as the working document */
   docKey?: string | null;
   warnings?: string[];
+  /** this Illustrator's scripting session: minutes since the runtime first loaded into it, calls since */
+  session?: { min: number; calls: number };
   /** true when the failure happened before reaching the runtime (bridge / Apple event level) */
   bridge?: boolean;
 }
@@ -57,6 +59,8 @@ export class Runtime {
   /** the document this session works in (key of the active document after the last call); sent with every call so
    * the runtime brings it back to the front if the user switched windows in between */
   doc: string | null = null;
+  /** the latest session numbers from Illustrator (env.session), kept here, not passed on in replies */
+  session: { min: number; calls: number } | null = null;
 
   /** After a timeout: is Illustrator answering again? Tells the agent what to check before repeating. */
   private async afterTimeout(call: number, cmd: string): Promise<string> {
@@ -101,6 +105,8 @@ export class Runtime {
         const env = JSON.parse(r.slice(1)) as Envelope<T>;
         if (env.docKey !== undefined && cmd !== 'ping') this.doc = env.docKey;
         delete env.docKey;
+        if (env.session) this.session = env.session;
+        delete env.session;
         return env;
       }
       return { ok: false, error: 'Unexpected reply from Illustrator: ' + r.slice(0, 200) };

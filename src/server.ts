@@ -40,6 +40,8 @@ export async function callTool(tool: ToolDef, args: any, ctx: Ctx): Promise<Call
   // when it isn't the default one
   const note = !r.isError && POSITIONAL.has(tool.name) && !(tool.name === 'preview' && args?.image) ? frameNote(ctx.settings, callFrames(tool.name, args)) ?? `units: ${ctx.settings.units}` : null;
   if (note) r.content.push({ type: 'text', text: note });
+  const hint = longSessionHint(ctx);
+  if (hint) r.content.push({ type: 'text', text: hint });
   fitImages(r);
   if (LOG) {
     // reply size: what the agent re-reads on every later request (text chars; images counted, not sized)
@@ -47,6 +49,19 @@ export async function callTool(tool: ToolDef, args: any, ctx: Ctx): Promise<Call
     log({ tool: tool.name, ...(typeof args?.action === 'string' ? { action: args.action } : {}), ms: Math.round((performance.now() - t) * 10) / 10, ok: !r.isError, chars, ...(images ? { images } : {}), reply: ctx.settings.reply, error: r.isError ? firstText(r).slice(0, 300) : undefined });
   }
   return r;
+}
+
+/** Long Illustrator sessions crash more often (quirks C30 on Windows, C35 on macOS; bug #33 lost a user's work after
+ * 5 and 15 hours): past LONG_SESSION, suggest saving and status {restart} — at most every 30 minutes. */
+export const LONG_SESSION = { min: 240, calls: 1000, every: 30 };
+
+export function longSessionHint(ctx: Pick<Ctx, 'rt'>, now = Date.now()): string | null {
+  const s = ctx.rt.session;
+  if (!s || (s.min < LONG_SESSION.min && s.calls < LONG_SESSION.calls)) return null;
+  const rt = ctx.rt as typeof ctx.rt & { hintAt?: number };
+  if (rt.hintAt && now - rt.hintAt < LONG_SESSION.every * 60_000) return null;
+  rt.hintAt = now;
+  return `Illustrator has taken scripts for ${(s.min / 60).toFixed(1)} h (${s.calls} calls) since it started: long sessions crash more often, and a crash loses unsaved work. At the next pause: save the documents, then status {restart} (it reopens them).`;
 }
 
 /** Image budget of one reply (base64 characters). Claude Code drops a server that writes 16 MB without a message

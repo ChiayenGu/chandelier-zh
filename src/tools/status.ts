@@ -34,7 +34,8 @@ export const status: ToolDef = {
     const latency = Math.round((performance.now() - t) * 10) / 10;
     for (const d of v.documents as any[]) if (created.has(d.name)) d.created_here = true;
     const { timeout, ...rest } = settings;
-    return text({ running: true, ...v, settings: { ...rest, timeout }, latency_ms: latency, runtime: RUNTIME_VERSION, runtime_loads: rt.loads, bridge_spawns: T.spawns, server: VERSION });
+    const session = rt.session ? { hours: Math.round(rt.session.min / 6) / 10, calls: rt.session.calls } : undefined;
+    return text({ running: true, ...v, settings: { ...rest, timeout }, latency_ms: latency, runtime: RUNTIME_VERSION, runtime_loads: rt.loads, bridge_spawns: T.spawns, server: VERSION, session });
   },
 };
 

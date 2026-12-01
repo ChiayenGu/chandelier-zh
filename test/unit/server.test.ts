@@ -51,7 +51,7 @@ describe('server', () => {
   it('keeps the tool list small (every agent request re-reads it)', async () => {
     const tools = (await client.listTools()).tools;
     const json = JSON.stringify(tools);
-    expect(json.length).toBeLessThan(60_000); // bugs #16-#26 (2026-11-27): 59.8 KB; 0.6 merge: scene (3.2 KB) + brief replies (D16) = 59.5 KB; 2026-11-22: 48.9 KB after slimming from 61.6 KB; 0.3: 53.6 KB; 0.4: 55.0 KB; 0.5.2: 54.1 KB after trimming 5 descriptions (lean profile: 15.4 KB, its own test); reply brief + fields: 55.8 → 56.1 KB; brief by default: 56.3 KB
+    expect(json.length).toBeLessThan(61_000); // 2026-12-01: limit 60 → 61 KB (owner) for run_script unsaved_ok + status guide; bugs #16-#26 (2026-11-27): 59.8 KB; 0.6 merge: scene (3.2 KB) + brief replies (D16) = 59.5 KB; 2026-11-22: 48.9 KB after slimming from 61.6 KB; 0.3: 53.6 KB; 0.4: 55.0 KB; 0.5.2: 54.1 KB after trimming 5 descriptions (lean profile: 15.4 KB, its own test); reply brief + fields: 55.8 → 56.1 KB; brief by default: 56.3 KB
     expect(json).not.toContain('"$schema"');
     expect(json).not.toContain('9007199254740991');
     for (const name of ['create_text', 'create_shape', 'create_path', 'modify_items']) {
@@ -176,6 +176,22 @@ describe('server', () => {
     const bad = await call('run_script', { recipe: '../etc' });
     expect(bad.isError).toBe(true);
     expect(bad.texts[0]).toMatch(/No recipe.*calendar-month/);
+  });
+
+  it('run_script sends the unsaved guard with the documents this session made; unsaved_ok leaves it off; status has the session', async () => {
+    const sent: any[] = [];
+    const js = T.js.bind(T);
+    (T as any).js = (code: string, t?: number) => { const m = /AIA\.dispatch\((\{.*\})\);\}\)\(\)$/.exec(code); if (m) sent.push(JSON.parse(m[1])); return js(code, t); };
+    try {
+      await call('run_script', { code: 'return 1' });
+      await call('run_script', { code: 'return 2', unsaved_ok: true });
+    } finally { (T as any).js = js; }
+    const scripts = sent.filter((r) => r.cmd === 'script');
+    expect(scripts[0].args).toMatchObject({ guard: true, own: expect.any(Array) });
+    expect(scripts[1].args.guard).toBeUndefined();
+    const s = await call('status');
+    expect(s.json.session).toMatchObject({ hours: expect.any(Number), calls: expect.any(Number) });
+    expect(JSON.stringify(s.json)).not.toMatch(/"min":/); // the raw envelope field stays inside the server
   });
 
   it('status restart refuses while a document is unsaved and names it (never loses work)', async () => {

@@ -125,8 +125,9 @@ plugin brings. Found when the owner installed Chandelier on Codex and found no s
 
 ### Constraints
 
-- ❓ **Tool-list budget:** 59.96 of 60 KB (unit test, 2026-11-27). A new tool option needs a trimmed description
-  elsewhere or an owner decision on the budget; `CHANDELIER_TOOLS=lean` stays the answer for clients that load every
+- ❓ **Tool-list budget:** 60.1 of 61 KB (unit test; raised from 60 KB by the owner on 2026-12-01 for `run_script
+  {unsaved_ok}` and `status {guide}`). A new tool option needs a trimmed description elsewhere or an owner decision on
+  the budget; `CHANDELIER_TOOLS=lean` stays the answer for clients that load every
   schema.
 
 ## Future 🧊

@@ -109,6 +109,8 @@ constructed), [recreate-freeform.md](recreate-freeform.md) (free-form shapes by 
 | "Illustrator is not running" | Ask the user to start it (or `status {launch: true}` if they agree) |
 | "quit or crashed" | Ask the user to restart Illustrator; the runtime reloads itself |
 | MRAP | Transient; tools already retry. If it repeats, save, then `status {restart: true}` (reopens the documents) |
+| `run_script`: "… has unsaved changes and was not made in this session" | A crash would lose the user's edits: ask them to save (or save it if they agree), or `unsaved_ok: true` once they accept the risk |
+| "Illustrator has taken scripts for N h …" | Long sessions crash more often: at the next pause save, then `status {restart: true}` |
 | A batch step failed | Earlier steps stayed (unless `rollback: true`); resend from `failed_step` |
 | `preview {region}` blank | Give `artboard` with `region` |
 | Tempted to `pip install` or write a Swift/Python script to look at an image or PDF | `preview {image}`: size, crop/zoom, grid, colours, PDF pages |

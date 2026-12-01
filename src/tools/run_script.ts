@@ -113,17 +113,17 @@ export const run_script: ToolDef = {
   description: `Run ExtendScript in Illustrator on the active document in ONE call: a whole design in one script, details in small ones.
 Give "code" (a function BODY: use \`return\` to get a value back as JSON; Illustrator objects come back as {type, uuid, name, box}) or "file" (a UTF-8 .jsx file with the same body; "args" are arguments[0..]). Non-ASCII text is safe in both.
 ExtendScript is ES3: var only, no let/const/arrow functions/template strings, no Array.indexOf/map/forEach, no JSON object (use AIA.json / AIA.parse).
-Reading a style's attributes crashes Illustrator (refused): read text ranges.
+Reading a style's attributes crashes Illustrator (refused): read text ranges. Refused on a document with unsaved changes not made in this session (a crash would lose them): the user saves first, or unsaved_ok:true once they accept the risk.
 Errors return the message and the line number in your code. retries:n re-runs on MRAP or a "RETRY" result.
 recipe: a built-in builder instead of code, options in args[0] (recipe:"list" names them; "help": every AIA helper with its options).
 ${HELPERS}`,
   shape: {
     code: z.string().optional(), file: z.string().optional(), recipe: z.string().optional(),
     args: z.array(z.any()).optional(), timeout: z.number().optional().describe('seconds, default from configure (300)'),
-    retries: z.number().min(0).max(5).optional(),
+    retries: z.number().min(0).max(5).optional(), unsaved_ok: z.boolean().optional(),
   },
   step: (a) => ({ cmd: 'script', args: { code: codeOf(a), args: a.args ?? [] } }),
-  async run(a, { rt }) {
+  async run(a, { rt, created }) {
     if (a.recipe === 'help') return text('AIA helpers (the runtime\'s own list; positions in session units, options last as an object):\n' + helperReference());
     if (a.recipe === 'list') return text(J({ recipes: recipeList(), how: 'run_script {recipe: name, args: [{...options}]} - positions and sizes in session units, type sizes in pt' }));
     const body = codeOf(a);
@@ -132,10 +132,11 @@ ${HELPERS}`,
     const t = performance.now();
     // builders retry on Illustrator's transient MRAP error (B3) or when they return "RETRY" (e.g. after closing
     // an open copy of their output file) — what the owner's run.sh did around osascript
-    let r = await rt.script(body, a.args ?? [], a.timeout), attempts = 1;
+    const go = () => rt.cmd('script', { code: body, args: a.args ?? [], ...(a.unsaved_ok ? {} : { guard: true, own: [...created] }) }, { timeout: a.timeout });
+    let r = await go(), attempts = 1;
     while (attempts <= (a.retries ?? 0) && (r.ok ? r.data === 'RETRY' : /MRAP|1346458189/.test(r.error ?? ''))) {
       await new Promise((res) => setTimeout(res, 500 * attempts));
-      r = await rt.script(body, a.args ?? [], a.timeout);
+      r = await go();
       attempts++;
     }
     const ms = Math.round(performance.now() - t);
