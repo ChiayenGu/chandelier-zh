@@ -860,3 +860,38 @@ Per image: still life 3 935 → 3 606 anchors (96.92 → 96.98 %), lighthouse 47
 Recreate suite est_rmse equal on all nine. A cut stays 1 px inside regions drawn above the shape as themselves (not
 dropped, not translucent), cuts off nothing else, and leaves a loop wholly hidden as it is. `cutHidden` (stack.ts)
 runs on each recompute, after primitives and models.
+
+### 2026-12-02 · 0.8 step 7 (kinks): hidden joints, a visible-only count, and a lost outline — taken
+
+Kinks by where they sit (path joints turning 12–60°, `shown` as pv-defects counts them): still life 382, of them 284
+at junctions between edges, 86 inside an edge's fit, 12 on models; fox 90 (62 junction), bakery 92 (58). The still
+life's 382 sit at only 168 points: a junction drawn by several stacked shapes counts once per shape. 210 of the 382 lie
+where the shape itself does not show within 1.5 px (covered by shapes above); `shown` only sees that *some* edge is
+near.
+
+Taken, in `cutHidden`: a cut leaves and meets the visible outline along that outline's own direction where it fits
+(−8 kinks), and joints inside a hidden run that keep their segments are made smooth where every point moving over
+0.25 px stays on covered pixels (−45 kinks, match +0.01). The rest of the covered kinks are notches round a lower
+region: smoothing them would paint over it.
+
+New count (`pv-defects.mjs` `topIds`): the SVG drawn by resvg with every element one flat colour of its own, so each
+pixel knows which element is on top; a joint, speck or sliver counts only where its own path is on top within the
+same window. pv-bench prints it as "own path on top" next to the old count, for both. PerfectVector's barely moves
+(kinks 316 → 308, total 652 → 641): its shapes hardly stack. Ours: kinks 598 → 376.
+
+Looking at visible junction kinks found two large holes: the fox's outline at 712–730, 231–257 and the bakery's "1"
+drawn as background. JPEG noise cut the dark outline into thin pieces of several dark inks (2–3 px wide, 27–477 px);
+`dissolveThin` dissolves a thin piece into a neighbour of near colour, so the pieces dissolved into each other until
+none was kept, and the fill round them took every pixel. A piece now dissolves only into a larger one (ties: the
+lower id), so one piece of each chain stays and takes the rest.
+
+| | anchors | match | defects | own path on top |
+|---|---:|---:|---:|---:|
+| step 6 | 7 971 | 98.62 % | 2 228 | |
+| + smooth cut joins and hidden joints | 7 925 | 98.63 % | 2 172 | 1 938 |
+| + a thin piece dissolves only into a larger one | **8 034** | **98.67 %** | **2 101** | **1 874** |
+| same, low-contrast tolerance ×3 (not taken: suite mixed, match −0.01) | 7 974 | 98.66 % | 2 106 | 1 893 |
+
+Per image: fox 98.77 → 98.97 % and 1 015 → 798 anchors, bakery 98.45 → 98.53, still life 96.98 → 97.08 (3 606 → 3 932
+anchors: the pieces kept are drawn). Recreate suite est_rmse better on five (08 0.064 → 0.053, 06 0.053 → 0.047, 01,
+03, 07 −0.001), equal on four. Anchors are 34 over the 0.8 target again.

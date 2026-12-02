@@ -152,12 +152,16 @@ function near(pl: P[], x: number, y: number, d: number): boolean {
 
 /** a run of hidden segments → as few as cut across what covers it: from its start, the longest stretch one shortcut
  * replaces (binary search over the joints), then on from there; a stretch no shortcut replaces keeps its first segment */
-export function cutRun(run: Seg[], ok: (x: number, y: number) => boolean, margin = 1): Seg[] {
+export function cutRun(run: Seg[], ok: (x: number, y: number) => boolean, margin = 1, tIn?: number[], tOut?: number[]): Seg[] {
   const one = (i: number, j: number): Seg | null => { // run[i..j] (inclusive) as one segment
-    if (j <= i) return null;
+    if (j < i || (j === i && !((i === 0 && tIn) || (j === run.length - 1 && tOut)))) return null;
     const a = run[i], b = run[j], along: P[] = [];
     for (let k = i; k <= j; k++) for (let t = along.length ? 1 : 0; t <= 8; t++) along.push(bez(run[k], t / 8));
-    return shortcut(a[0], b[3], [a[1][0] - a[0][0], a[1][1] - a[0][1]], [b[3][0] - b[2][0], b[3][1] - b[2][1]], ok, margin, 1.5, along);
+    const t0 = [a[1][0] - a[0][0], a[1][1] - a[0][1]], t1 = [b[3][0] - b[2][0], b[3][1] - b[2][1]];
+    // where the run meets the visible outline, leaving along that outline's own direction keeps the joint smooth
+    const s0 = i === 0 && tIn ? tIn : t0, s1 = j === run.length - 1 && tOut ? tOut : t1;
+    if (s0 !== t0 || s1 !== t1) { const c = shortcut(a[0], b[3], s0, s1, ok, margin, 1.5, along); if (c) return c; }
+    return j > i ? shortcut(a[0], b[3], t0, t1, ok, margin, 1.5, along) : null;
   };
   const out: Seg[] = [];
   for (let i = 0; i < run.length; ) {
@@ -169,7 +173,29 @@ export function cutRun(run: Seg[], ok: (x: number, y: number) => boolean, margin
     }
     if (best) { out.push(best); i = bj + 1; } else { out.push(run[i]); i++; }
   }
+  smoothJoints(out, ok);
   return out;
+}
+
+/** joints inside a hidden run made smooth (handles turned to their mean direction, up to 90°): under what covers it
+ * a corner is no shape, only a kink in the path. Kept where every point that moves over 0.25 px stays on covered
+ * pixels */
+export function smoothJoints(segs: Seg[], ok: (x: number, y: number) => boolean): void {
+  const unit = (x: number, y: number) => { const l = Math.hypot(x, y); return l > 1e-9 ? [x / l, y / l] : null; };
+  for (let j = 0; j + 1 < segs.length; j++) {
+    const a = segs[j], b = segs[j + 1], u = unit(a[3][0] - a[2][0], a[3][1] - a[2][1]), v = unit(b[1][0] - b[0][0], b[1][1] - b[0][1]);
+    if (!u || !v || u[0] * v[0] + u[1] * v[1] > 0.999 || u[0] * v[0] + u[1] * v[1] < 0) continue;
+    const d = unit(u[0] + v[0], u[1] + v[1]);
+    if (!d) continue;
+    const la = Math.hypot(a[3][0] - a[2][0], a[3][1] - a[2][1]), lb = Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]);
+    const na: Seg = [a[0], a[1], [a[3][0] - d[0] * la, a[3][1] - d[1] * la], a[3]], nb: Seg = [b[0], [b[0][0] + d[0] * lb, b[0][1] + d[1] * lb], b[2], b[3]];
+    let fine = true;
+    for (const [o, nw] of [[a, na], [b, nb]] as [Seg, Seg][]) for (let t = 0.05; t < 1 && fine; t += 0.05) {
+      const p = bez(nw, t), q = bez(o, t);
+      if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.25 && !ok(Math.floor(p[0]), Math.floor(p[1]))) fine = false;
+    }
+    if (fine) { segs[j] = na; segs[j + 1] = nb; }
+  }
 }
 
 
@@ -224,7 +250,9 @@ export function loopSegs(pm: PlanarMap, fits: Seg[][], l: Loop, hidden?: (p: Loo
     if (!hid[i]) { out.push(...segsOf(parts[i])); k++; continue; }
     const run: Seg[] = [];
     while (k < n && hid[(k0 + k) % n]) { run.push(...segsOf(parts[(k0 + k) % n])); k++; }
-    out.push(...cutRun(run, ok!, margin));
+    const prev = out[out.length - 1], next = segsOf(parts[(k0 + k) % n])[0];
+    const tIn = prev ? [prev[3][0] - prev[2][0], prev[3][1] - prev[2][1]] : undefined, tOut = next ? [next[1][0] - next[0][0], next[1][1] - next[0][1]] : undefined;
+    out.push(...cutRun(run, ok!, margin, tIn, tOut));
   }
   return out;
 }

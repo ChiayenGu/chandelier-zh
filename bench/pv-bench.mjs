@@ -53,6 +53,7 @@ if (check) {
 if (!svgDir) mkdirSync(outDir, { recursive: true });
 const tot = { a: 0, pa: 0, c: 0, pc: 0, e: 0, pe: 0, m: 0, pm: 0 }, kinds = ['kinks', 'spurs', 'specks', 'slivers', 'blobs'], dt = {}, dp = {};
 for (const x of [...kinds, 'total']) { dt[x] = 0; dp[x] = 0; }
+const ot = { kinks: 0, spurs: 0, specks: 0, slivers: 0, total: 0 }, op = { ...ot };
 console.log(`${'image'.padEnd(17)} ${'anchors'.padStart(7)} ${'PV'.padStart(5)}  ${'elems'.padStart(5)} ${'PV'.padStart(4)}  ${'fills'.padStart(5)} ${'PV'.padStart(3)}  ${'match%'.padStart(6)} ${'PV'.padStart(6)}${svgDir ? '' : '     ms'}`);
 for (const id of ids) {
   const ref = clean(id), pv = fig.samples.find((x) => x.id === id).results.perfectvector;
@@ -72,12 +73,14 @@ for (const id of ids) {
     causeRows.push(`${id.padEnd(17)} ${causeKinds.map((k) => `${k} ${r.causes.causes[k].n}/${r.causes.causes[k].area}`).join(' · ')}\n${' '.repeat(18)}largest: ${r.causes.largest.slice(0, 6).map((b) => `${b.kind} ${b.area}@${b.box.join(',')}`).join('  ')}`);
   }
   for (const x of [...kinds, 'total']) { dt[x] += r.def[x]; dp[x] += pd[x]; }
+  for (const x of ['kinks', 'spurs', 'specks', 'slivers', 'total']) { ot[x] += r.def.own[x]; op[x] += pd.own[x]; }
   tot.a += r.anchors; tot.pa += pv.anchors; tot.e += r.elements; tot.pe += pv.elements; tot.c += r.fillColors; tot.pc += pv.fillColors; tot.m += r.match; tot.pm += pv.matchPercent;
   console.log(`${id.padEnd(17)} ${String(r.anchors).padStart(7)} ${String(pv.anchors).padStart(5)}  ${String(r.elements).padStart(5)} ${String(pv.elements).padStart(4)}  ${String(r.fillColors).padStart(5)} ${String(pv.fillColors).padStart(3)}  ${f2(r.match).padStart(6)} ${f2(pv.matchPercent).padStart(6)}  ${String(r.def.total).padStart(7)} ${String(pd.total).padStart(4)}${ms}`);
 }
 const k = ids.length;
 console.log(`${'total / mean'.padEnd(17)} ${String(tot.a).padStart(7)} ${String(tot.pa).padStart(5)}  ${String(tot.e).padStart(5)} ${String(tot.pe).padStart(4)}  ${String(tot.c).padStart(5)} ${String(tot.pc).padStart(3)}  ${f2(tot.m / k).padStart(6)} ${f2(tot.pm / k).padStart(6)}  ${String(dt.total).padStart(7)} ${String(dp.total).padStart(4)}`);
 console.log(`defects ${kinds.map((x) => `${x} ${dt[x]}/${dp[x]}`).join(' · ')} (ours/PV; bench/pv-defects.mjs)`);
+console.log(`own path on top: total ${ot.total}/${op.total} · ${['kinks', 'spurs', 'specks', 'slivers'].map((x) => `${x} ${ot[x]}/${op[x]}`).join(' · ')}`);
 if (causesOn) {
   console.log('\nerror patches by cause (count/pixels; bench/pv-defects.mjs blobCauses):');
   for (const row of causeRows) console.log(row);

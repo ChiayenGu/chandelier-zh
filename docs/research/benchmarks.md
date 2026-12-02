@@ -939,6 +939,7 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 | + two dark inks fold up to ΔE 8 — 2026-12-02 | 7 600 | 67 | 98.39 % |
 | + fit tolerance by edge contrast (×0.5 at ≥ 128, else ×2) — 2026-12-02 | 8 413 | 67 | 98.60 % |
 | + hidden copies cut across what covers them — 2026-12-02 | 7 971 | 67 | 98.62 % |
+| + hidden joints smoothed, thin dark pieces kept (fox outline, bakery "1") — 2026-12-02 | 8 034 | 67 | 98.67 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 

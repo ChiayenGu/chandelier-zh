@@ -12,12 +12,16 @@
 //   blobs    places where the render misses the clean original (32/255 in a channel) by a patch 2 × 2 px or thicker and
 //            6 px² or larger, after a 2 × 2 opening that drops the one-pixel halo along every edge: steps, wobbles and
 //            gaps the eye sees, counted once each
+//   own path on top (2026-12-02): the same counts with joints, specks and slivers only where their own path is on top
+//            nearby (topIds: every element drawn one flat colour); `shown` alone counts a joint of a lower stacked path
+//            that lies on the edge of the shape covering it
 //
 // A joint or a small subpath counts only where the render shows an edge within 2 px (one hidden under shapes stacked
 // above it is no defect). Geometry works on the paths' own coordinates (both ours and PerfectVector's are in image pixels; arcs are converted
 // to cubics). Elements inside <clipPath>, <defs>, <mask>, <symbol>, <pattern> are skipped; rect, circle and ellipse
 // count as clean shapes.
 import { readFileSync } from 'node:fs';
+import { Resvg } from '@resvg/resvg-js';
 
 const ARGS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
 
@@ -113,7 +117,28 @@ function areaPerim(segs) {
 }
 
 /** geometric counts of one SVG source */
-export function geometryDefects(src, render) {
+/** Which element is on top at each pixel (2026-12-02): the SVG drawn by resvg with every element one flat colour of its
+ * own (gradients, opacity and blending off, no anti-aliasing) → Int32Array of element indices in document order (the
+ * order ELEMENT matches them), −1 for none. `shown` sees that some edge is near a joint, not whose: in a stacked SVG a
+ * lower path's joint under the shapes above it sits on their edges */
+const ELEMENT = /<(path|rect|circle|ellipse|polygon|polyline|line)\b([^>]*?)(\/?)>/g;
+export function topIds(src, w) {
+  let k = 0;
+  const flat = src
+    .replace(/<svg\b/, '<svg shape-rendering="crispEdges"')
+    .replace(ELEMENT, (m, tag, attrs, sl) => {
+      const id = ++k, col = `#${(id & 255).toString(16).padStart(2, '0')}${((id >> 8) & 255).toString(16).padStart(2, '0')}01`;
+      const stroked = /\sstroke="(?!none)[^"]+"/.test(attrs), filled = !/\sfill="none"/.test(attrs);
+      const rest = attrs.replace(/\s(fill|stroke|style|opacity|fill-opacity|stroke-opacity|mix-blend-mode)="[^"]*"/g, '');
+      return `<${tag}${rest} fill="${filled ? col : 'none'}"${stroked ? ` stroke="${col}"` : ''}${sl}>`;
+    });
+  const r = new Resvg(flat, { fitTo: { mode: 'width', value: w }, background: 'white', shapeRendering: 0 }).render();
+  const n = r.width * r.height, px = r.pixels, ids = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i++) if (px[i * 4 + 3] === 255 && px[i * 4 + 2] === 1) ids[i] = px[i * 4] + (px[i * 4 + 1] << 8) - 1;
+  return { w: r.width, h: r.height, ids };
+}
+
+export function geometryDefects(src, render, top) {
   // a joint hidden under shapes stacked above it is no defect: it counts only where the render shows an edge near it
   const shown = (q) => {
     if (!render) return true;
@@ -125,10 +150,19 @@ export function geometryDefects(src, render) {
     }
     return Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) >= 24;
   };
+  // with `top`: the joint's own path is on top within that window too
+  const own = (q, id) => {
+    if (!top) return true;
+    const x0 = Math.round(q[0]), y0 = Math.round(q[1]);
+    for (let y = y0 - 2; y <= y0 + 1; y++) for (let x = x0 - 2; x <= x0 + 1; x++) if (x >= 0 && y >= 0 && x < top.w && y < top.h && top.ids[y * top.w + x] === id) return true;
+    return false;
+  };
+  const elIndex = new Map();
+  { let k = 0; for (const m of src.matchAll(ELEMENT)) elIndex.set(m.index, k++); }
   const out = { kinks: 0, spurs: 0, specks: 0, slivers: 0 };
   let hidden = 0;
   for (const m of src.matchAll(/<(\/?)(path|clipPath|defs|mask|symbol|pattern)\b[^>]*>/g)) {
-    const tag = m[0], kind = m[2];
+    const tag = m[0], kind = m[2], el = elIndex.get(m.index);
     if (kind !== 'path') { if (!tag.endsWith('/>')) hidden += m[1] ? -1 : 1; continue; }
     if (hidden > 0 || m[1]) continue;
     const d = tag.match(/\sd="([^"]*)"/)?.[1] ?? '';
@@ -141,13 +175,13 @@ export function geometryDefects(src, render) {
         if (!u || !v) continue;
         const cos = (u[0] * v[0] + u[1] * v[1]) / (hyp(u) * hyp(v)), deg = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
         const la = L[j], lb = L[(j + 1) % n];
-        if (deg < 12 || !shown(a[3])) continue;
+        if (deg < 12 || !shown(a[3]) || !own(a[3], el)) continue;
         if (deg >= 150 && Math.min(la, lb) < 4) out.spurs++;
         else if (deg >= 12 && deg <= 60 && la > 1.5 && lb > 1.5) out.kinks++;
       }
       if (!filled || !s.closed) continue;
       const { area, perim } = areaPerim(segs);
-      if (!segs.some((c) => shown(c[0]))) continue;
+      if (!segs.some((c) => shown(c[0]) && own(c[0], el))) continue;
       if (area < 9) out.specks++;
       else if (perim > 0 && (2 * area) / perim < 1.5) out.slivers++;
     }
@@ -187,9 +221,9 @@ export function blobDefects(a, b) {
 
 /** every count for one SVG file; render = its raster, ref = the clean original */
 export function defects(file, render, ref) {
-  const g = geometryDefects(readFileSync(file, 'utf8'), render);
+  const src = readFileSync(file, 'utf8'), g = geometryDefects(src, render), v = geometryDefects(src, render, topIds(src, render.w));
   const r = blobDefects(render, ref);
-  return { ...g, ...r, total: g.kinks + g.spurs + g.specks + g.slivers + r.blobs };
+  return { ...g, ...r, total: g.kinks + g.spurs + g.specks + g.slivers + r.blobs, own: { ...v, total: v.kinks + v.spurs + v.specks + v.slivers + r.blobs } };
 }
 
 /** Error patches by cause (2026-12-02, roadmap 0.8 step 1). Each blob (as blobDefects finds them) gets one cause, tried

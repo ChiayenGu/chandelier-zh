@@ -178,3 +178,24 @@ describe('hidden copies cut across what covers them (0.8 step 6)', () => {
     expect(s.estRmse).toBeLessThan(0.03);
   });
 });
+
+describe('dissolveThin: a thin outline in pieces of several dark inks (0.8 step 7)', () => {
+  it('stays dark: its pieces do not dissolve into each other and then into the fill round it', async () => {
+    const { dissolveThin } = await import('../../src/scene/regions.js');
+    const { regionStats } = await import('../../src/scene/regions.js');
+    const { rgbToLab } = await import('../../src/scene/color.js');
+    // a 3 px stroke on orange: alternating 12 px pieces of two dark inks (mean width 2.4: thin, yet solid enough to
+    // absorb), each its own component
+    const w = 120, h = 40, map = new Int32Array(w * h), rgb = new Uint8Array(w * h * 3), labels = new Uint8Array(w * h);
+    const paintPx = (i: number, c: number[]) => { rgb[i * 3] = c[0]; rgb[i * 3 + 1] = c[1]; rgb[i * 3 + 2] = c[2]; };
+    let next = 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; map[i] = 0; paintPx(i, [240, 110, 20]); }
+    for (let x0 = 4; x0 < 112; x0 += 12) { const id = next++, c = id % 2 ? [40, 22, 12] : [55, 30, 18]; for (let y = 19; y < 22; y++) for (let x = x0; x < x0 + 12; x++) { const i = y * w + x; map[i] = id; paintPx(i, c); labels[i] = id % 2 ? 1 : 2; } }
+    const lab = rgbToLab({ w, h, rgb });
+    const seg = { w, h, map, regions: regionStats(map, w, h, next, lab, labels, true) };
+    dissolveThin(seg, lab, 12, undefined, 6);
+    let dark = 0;
+    for (let x = 4; x < 112; x++) for (let y = 19; y < 22; y++) if (seg.map[y * w + x] !== 0) dark++;
+    expect(dark).toBeGreaterThan(0.9 * 108 * 3);
+  });
+});
