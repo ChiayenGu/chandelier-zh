@@ -16,14 +16,22 @@
   <a href="https://ko-fi.com/acidka"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white"></a>
 </p>
 
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#features"><b>Features</b></a> ·
+  <a href="#what-you-can-ask"><b>What you can ask</b></a> ·
+  <a href="#tools"><b>Tools</b></a> ·
+  <a href="#how-it-works"><b>How it works</b></a> ·
+  <a href="#status"><b>Status</b></a>
+</p>
+
 **Chandelier** is an [MCP](https://modelcontextprotocol.io) server that lets AI agents — Claude Code, Claude Desktop,
 Cursor and other MCP clients — work in **Adobe Illustrator**: build print-ready documents, edit them, look at the
 result and export. It keeps **one persistent connection** to Illustrator, so a call costs **~5 ms instead of
-~330 ms**, and a whole page is built in **one call**. `scene` (0.6) turns an image into editable vector shapes
-(inks, regions, smooth shared edges) in one call, for illustrations and other free-form artwork; new in 0.7: far
-cleaner output — less than half the anchors, with leaves, stems and capsules drawn as clean shapes. Also there: an
-experimental [panel inside Illustrator](#chandelier-panel-experimental) where you chat with the agent about what you
-have selected.
+~330 ms**, and a whole page is built in **one call**. `scene` turns an image into editable vector shapes (inks,
+regions, smooth shared edges, leaves and stems drawn as clean shapes) in one call; new in 0.8: cleaner tracing of JPEG
+artwork, close to PerfectVector on its own benchmark (98.81 % vs 99.13 % pixel match, with fewer anchors). Also there: an experimental [panel inside Illustrator](#chandelier-panel-experimental) where you chat with
+the agent about what you have selected.
 
 > *Chandelier* is *люстра* in Ukrainian, and «люстра» is what Ukrainian designers call Illustrator. A project that
 > hangs over Illustrator and lights it up for AI agents.
@@ -33,6 +41,11 @@ have selected.
 Driving Illustrator from an agent used to mean a choice: write ExtendScript files (fast, but blind and fiddly) or
 call an MCP server tool by tool (convenient, but hundreds of slow calls). Chandelier is both: typed tools, batches and
 a full scripting escape hatch over one fast connection, plus the print features real jobs need.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/speed-dark.svg">
+  <img alt="Bar charts: overhead per call 150 ms (ExtendScript files), 330 ms (ie3 MCP), 5 ms (Chandelier); design from an image 2.5, 5.0 and 1.2 min; 12-page calendar 2.7, 21.4 and 2.0 min" src="docs/assets/readme/speed-light.svg" width="100%">
+</picture>
 
 Measured with fresh Claude agents on the same jobs (2026-11-22, Illustrator 29.1, Apple M1):
 
@@ -232,14 +245,10 @@ changes. How it was tested and its limits: [panel plan](docs/panel-plan.md).
 
 ## How it works
 
-```
-AI agent ──MCP (stdio)──▶ Chandelier server (Node.js)
-                              │  one persistent bridge process:
-                              │  macOS: osascript / JXA (Apple events) · Windows: PowerShell + COM (DoJavaScript)
-                              │  or, in panel mode, the Chandelier panel (local socket ⇄ chat, selection events)
-                              ▼
-                          Adobe Illustrator ── AIA runtime (ExtendScript, loaded once per Illustrator session)
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/how-it-works-dark.svg">
+  <img alt="How a call travels: AI agent ⇄ MCP ⇄ Chandelier server (Node.js) ⇄ bridge (macOS JXA, Windows COM or the panel's socket) ⇄ Adobe Illustrator with the AIA runtime; previews, differences and preflight results go back to the agent" src="docs/assets/readme/how-it-works-light.svg" width="100%">
+</picture>
 
 Each tool call becomes one Apple event (macOS) or COM call (Windows) that runs one runtime command; the runtime
 reloads itself after Illustrator restarts. In panel mode the same commands go through the panel (~1.6 ms per call,
@@ -258,9 +267,17 @@ Current release: **0.8.0** (2026-12-03) on macOS and Windows — npm, MCP Regist
 | **0.7.2** | 2026-12-01 | The Illustrator skill for Codex, Cursor and other MCP clients: `status {guide}` and the resources `chandelier://skill/…` serve it with no plugin, `npx chandelier-mcp install-skill` copies it into an agent's skills folder (Codex found automatically), and the server says when an installed copy is out of date |
 | **0.7.1** | 2026-11-30 | Fixes: `run_script` refuses code that reads a style's attributes (crashes Illustrator, bug #33) and `styles list` samples a paragraph style from a text using it instead; `scene build` works with long layer names and cleans up after a failed build (#32); `scene analyze {overlay: false}` sends no image (#31) |
 | **0.7.0** | 2026-11-29 | Cleaner `scene` vectors: edges on sub-pixel positions, one shape per ink, smoother curve joints, and shape models (leaf, quad, band, capsule, rounded box, knob, stroke; a piece cut at its necks drawn as one joined outline). On PerfectVector's 8-image benchmark: anchors 19 118 → 8 324, match 96.82 → 98.04 %. Soft-shaded artwork is cut along its creases with one gradient per piece; analysis runs on up to 8 cores (as fast as before the models); fix: `scene build` of large scenes |
+
+<details>
+<summary>Earlier releases (0.6.2 and before)</summary>
+
+| Release | Date | What it added |
+|---------|------|---------------|
 | **0.6.2** | 2026-11-27 | Documentation: a `CHANGELOG.md`, a shorter roadmap of what's open, the README and plan brought up to 0.6 (`scene`, 36 tools, the 0.6 benchmark runs); no code changes |
 | **0.6.1** | 2026-11-27 | `scene` analyze: small parts of their own colour keep it (lips, buttons), a `crop` is read with a margin so shapes crossing its edge stay whole, a size `drop` names the detail it took, ~10 % faster on flat art; calls go to the document you work in even if another window was brought to the front; large `preview` replies no longer drop the connection; bugs #28–#30 |
 | **0.6.0** | 2026-11-27 | `scene` tool: an image turned into an editable vector scene (inks, regions, smooth shared edges, one undo step); smaller replies by default; fewer turns (several zooms per `preview`, `run_script {recipe: "help"}`, units in replies, unknown arguments refused with a hint); curve fitting with matched joints, forced anchors and ends on other curves; `preflight {artboard}`; `CHANDELIER_APP` for one of several installed Illustrators; the recreate guide split per kind of job; bugs #16–#26 |
+
+</details>
 
 Every release and the dated log of changes: [CHANGELOG](CHANGELOG.md). What's open and next: [roadmap](docs/roadmap.md).
 

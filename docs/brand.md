@@ -24,6 +24,7 @@ same amber anchor.
 | `social-preview.png` | GitHub social preview (dark hero, 1280 × 640) |
 | `chandelier-logo.ai` | Master: exploration (A1–D3), mark, wordmark tests, lockups, heroes |
 | `source/*.jsx` | The builders that drew everything (`mark.jsx` first, then `lockups.jsx`), run with `run_script {file}` |
+| `../readme/*.svg` · `readme-art.ai` | README art (2026-12-03): "How it works" diagram and the speed chart, light + dark, text outlined; built by `readme/source/readme-art.jsx` (numbers: README "Why" table) |
 
 ## Colours
 
