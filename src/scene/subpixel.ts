@@ -2,8 +2,10 @@
 // anti-aliased pixel went wholly to one side; the artwork's edge lies inside that pixel, where its colour is the
 // coverage-weighted mix of the two inks. Across each crack point we sample the unsmoothed image (bilinear, ±1.5 px
 // along the normal), project the colours onto the line between the two regions' inks, and move the point to where the
-// mix crosses one half. Offsets are smoothed along the edge (JPEG noise) and capped at 1 px; junction vertices stay,
-// so the edges still meet. Measured against the clean originals of PerfectVector's benchmark (perfectvector.md § 6).
+// mix crosses one half. Offsets are smoothed along the edge (JPEG noise) and capped (3 px); junction vertices stay,
+// so the edges still meet. 0.8 step 3 (2026-12-02): the search ±1.5 px with a 1 px cap left 5 % of points over 1 px
+// off on bakery and fox against the clean original (the crack itself 14–17 %); ±4.5 / 3 px: 1 %, match 98.23 → 98.37 %.
+// Measured against the clean originals of PerfectVector's benchmark (perfectvector.md § 6).
 import type { Img } from '../image.js';
 import type { Edge, PlanarMap } from './planar.js';
 
@@ -31,7 +33,7 @@ function sample(img: Img, x: number, y: number, out: number[]): number[] {
 
 /** signed offsets (px, along the left normal) of one edge's points; NaN where the profile gives no answer */
 export function edgeOffsets(e: Edge, img: Img, cl: number[], cr: number[], o: SubpixelOpts = {}): number[] {
-  const p = e.pts, n = p.length, reach = o.reach ?? 1.5, step = 0.25;
+  const p = e.pts, n = p.length, reach = o.reach ?? 4.5, step = 0.25;
   const v = [cl[0] - cr[0], cl[1] - cr[1], cl[2] - cr[2]], vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
   const out = new Array<number>(n).fill(NaN), c = [0, 0, 0];
   if (vv < (o.minContrast ?? 40) ** 2) return out;
@@ -78,7 +80,7 @@ function smoothOffsets(off: number[], closed: boolean, cap: number): number[] {
 /** the planar map's edges with their points moved to the sub-pixel edge; colourOf(region) = its ink as RGB, or null
  * when it has no single colour (a gradient, the image outside) — such edges keep their crack points */
 export function subpixelEdges(pm: PlanarMap, img: Img, colourOf: (region: number) => number[] | null, o: SubpixelOpts = {}): Edge[] {
-  const cap = o.cap ?? 1;
+  const cap = o.cap ?? 3;
   const moved = pm.edges.map((e) => {
     if (e.left < 0 || e.right < 0 || e.pts.length < 5) return e;
     const cl = colourOf(e.left), cr = colourOf(e.right);

@@ -935,6 +935,7 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 | same, built live in Illustrator 29.1.0 → SVG export — 2026-11-29 | 8 261 | 71 | 98.04 % |
 | + pieces of parts as one joined outline (0.7.0) — 2026-11-29 | 8 324 | 70 | 98.04 % |
 | + defect count; junctions off the grid, run rule, joined cubics, double-line gaps — 2026-12-02 | 8 214 | 69 | 98.23 % |
+| + wider sub-pixel search (±4.5 px, cap 3) — 2026-12-02 | 8 074 | 69 | 98.37 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 

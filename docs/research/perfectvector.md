@@ -737,3 +737,37 @@ lemon: darkness 0.976 of the clean original; the raw label map already 0.981, wi
 So "missing" is mostly not segmentation: of the lemon's 3.7 % missed pixels, lost dashes are ~0.2 %; the rest is
 line edges (both sides of every stroke) and lines the input blurred. The bakery's response to sharpening says its
 two navies / yellow edge are where labelling loses most; that is a lead for step 3 (edges), not a default change.
+
+### 2026-12-02 · 0.8 step 3 (edges): a wider sub-pixel search — taken
+
+Edge error by stage against the clean original's own sub-pixel edge (`edgeOffsets` on `clean.png` along each crack
+point's normal, ±2.5 px: ground truth), every second point of every edge between two flat inks, mean distance and
+share over 0.5 / 1 px:
+
+| image | crack | sub-pixel (±1.5, cap 1) | fitted curve |
+|---|---|---|---|
+| bakery | 0.53 · 38 % · 17 % | 0.29 · 15 % · 5 % | 0.31 · 15 % · 5 % |
+| fox | 0.50 · 37 % · 14 % | 0.29 · 14 % · 4 % | 0.31 · 16 % · 5 % |
+| lemon | 0.24 · 9 % · 1 % | 0.18 · 3 % · 0 % | 0.26 · 12 % · 2 % |
+| coffee | 0.45 · 33 % · 12 % | 0.21 · 8 % · 1 % | 0.18 · 2 % · 0 % |
+
+The fit follows the sub-pixel points; what is left is the sub-pixel estimate, where the crack is over 1 px off (14–17 %
+of points on bakery and fox) and a 1 px cap and ±1.5 px search cannot reach the true edge. Search ±2.5 / cap 2: over
+1 px 5 % → 1 % on both. Benchmark (8 images):
+
+| reach / cap | match | anchors | defects |
+|---|---:|---:|---:|
+| 1.5 / 1 (before) | 98.23 % | 8 214 | 2 918 |
+| 2.5 / 2 | 98.32 % | 8 053 | |
+| 3 / 2.5 | 98.34 % | 8 040 | 2 710 |
+| 3.5 / 3 | 98.35 % | | |
+| **4.5 / 3 (kept)** | **98.37 %** | **8 074** | **2 666** |
+| 6 / 4 | 98.38 % | 8 119 | 2 656 |
+
+Per image: bakery 97.70 → 98.10, fox 98.21 → 98.45, still life 96.55 → 96.81, weather 99.09 → 99.29, the rest within
+±0.04. Error patches: edge 16 704 → 13 707 px, missing 18 442 → 16 496, junction 2 512 → 1 727. The search still takes
+the crossing nearest the crack, so a thin stroke's far edge is not taken for its own. Recreate suite est_rmse: equal
+on four, better on four (08 0.071 → 0.066), 09 0.042 → 0.043. Analyze time unchanged within noise.
+
+Lemon: its "edge" patches (591) did not move — its sub-pixel points were already within 0.18 px. They are hairlines
+1–2 px beside a thicker line whose white gap is absorbed: the thin-line problem of step 2, not edge placement.
