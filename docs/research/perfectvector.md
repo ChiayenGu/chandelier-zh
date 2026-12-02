@@ -681,3 +681,8 @@ fix in `dissolveThin` (the gap of a double line). macOS 27.2, Node 22.23.3, no I
 
 Per image now: coffee 99.58 %, bakery 97.70, wordmark 99.23, weather 99.09, fox 98.21, lighthouse 99.15, still
 life 96.55, lemon 96.34. Still life has 140 elements (222 before, theirs 222): fewer rims kept apart, same match.
+
+Live check (2026-12-02, Illustrator 29.1.0, macOS 27.2, Node 22.23.3; MCP server reconnected on this build):
+`node test/live-scene.mjs` passes; fox built with `scene analyze` + `scene build` (defaults, 2 calls), SVG export,
+`pv-bench --svg`: 1 113 anchors, 98.21 %, 390 defects — offline 1 119, 98.21 %, 395
+(`tmp/perfectvector/out/pv-bench-live-1202.ai`, artboard labelled).
