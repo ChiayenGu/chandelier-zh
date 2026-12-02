@@ -130,7 +130,9 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
 - [x] ✅ Step 15, the bakery's last black wedges (2026-12-02): a fringe ink is one with no region 3 px wide *and*
   200 px; its strips up to 5 px join a dark neighbour at any contact — bakery 4 inks (= PerfectVector), 98.96 %;
   benchmark 98.81 %, 7 399 anchors, own-path defects 1 583
-- [ ] ⏳ The owner's look at the live build of the step 15 code (artboards 24–31 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline: 98.81 %, 7 395 anchors)
+- [x] ✅ The owner's look at the live build of the step 15 code (artboards 24–31 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline: 98.81 %, 7 395 anchors): "perfect — only a few artifacts on the fox's eyes" (2026-12-03)
+- [ ] 🧊 Fox eyes (owner: "not critical"): a brownish JPEG fringe sliver in an ink of its own (`#d5783b`) under each eye,
+  and the dark lower eyelid line drawn thinner than the original; already so at step 9
 - [x] ✅ Owner (2026-12-02): "lemon missed part of branch" — the step 10 line rule kept a light speck inside the black; fixed (the kept line must be darker than its ground), lemon 97.16 %
 - [ ] 🧊 The lemon's lines are drawn thinner than the original (too light 16 699 px vs PerfectVector's 9 931) and lose
   their faint tapered tails (its "missing" patches: 1 692 px). Measured 2026-12-02: an edge at half the profile's own

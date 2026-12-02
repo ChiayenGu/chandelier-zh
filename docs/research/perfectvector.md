@@ -1186,3 +1186,6 @@ Live build of the step 15 code (2026-12-02, after `/mcp`): artboards 24–31 ("<
 `tmp/perfectvector/out/pv-bench-live-step9.ai`, to the right of the step 10 ones, labelled; SVG export scored with
 `pv-bench --svg tmp/perfectvector/out/live-step15`: match 98.81 %, 7 395 anchors, 1 819 defects (1 584 own path on
 top) — offline 98.81 %, 7 399, 1 820 (1 583). Illustrator 29.1.0, macOS 27.2.
+Owner on the step 15 artboards (2026-12-03): "perfect — I can see only a few artifacts on the fox's eyes; not critical"
+(on the labels). Looked at: a brownish fringe sliver in an ink of its own (`#d5783b`) under each eye and a thinner
+lower eyelid line, both already in the step 9 build; left as a later item.
