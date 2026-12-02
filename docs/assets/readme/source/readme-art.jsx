@@ -97,7 +97,7 @@ function howItWorks(name, ox, oy, theme) {
     link(g, 250, 300, 300, T); link(g, 620, 670, 300, T); link(g, 880, 930, 300, T);
     txt(g, 'MCP', 275, 288, SEMI, 13, T.soft, 'center');
     // what comes back to the agent: a drawn path with anchors
-    var back = [[1085, 460], [615, 540], [145, 460]], bh = [[0, 0, 0, 52], [260, 0, -260, 0], [0, 52, 0, 0]];
+    var back = [[1085, 460], [615, 540], [145, 474]], bh = [[0, 0, 0, 52], [260, 0, -260, 0], [0, 40, 0, 0]]; // ends at the arrowhead's base
     curve(g, back, bh, T.amber, 3, 'Back to the agent');
     head(g, 145, 462, -90, T.amber);
     sq(g, 615, 540, 12, T.amber); sq(g, 1085, 462, 9, T.amber);
