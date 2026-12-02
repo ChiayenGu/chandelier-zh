@@ -714,3 +714,26 @@ others within 0.1 %.
 Order for 0.8 (by pixels, then by how many images): **missing** (thin lines kept and rejoined, light bands inside
 soft shading), **edge** (stretches 1–3 px off; thin strokes, where both edges are inside the sub-pixel search), then
 **extra / bulge / junction** (shape fits: the pin, the fox wedge).
+
+### 2026-12-02 · 0.8 step 2 (missing detail): measured, nothing taken
+
+Where the lemon's thin dark pixels (dark in the clean original, light within 2 px on both sides: 10 260) are lost:
+quantized dark 99.0 %, after the mode filter 98.0 %, after the region merges 86.5 %, drawn 76.3 %. The merge loss is
+145 hatch dashes (1 775 px, 102 of them under 13 px) alone on the paper: `mergeRegions` keeps a far-coloured small
+patch only when a large region is near its *mean*, and a dash's mean is lightened by its anti-aliased rim (L 32 vs its
+ink's 8). The labelling threshold itself is balanced (clean luma 101–128 → 60 % dark, 128–155 → 31 %); the dark
+pixels lost are ones the JPEG blurred to mid-grey. The inks are right (black 8 vs clean 4, paper 253 vs 254). Whole
+lemon: darkness 0.976 of the clean original; the raw label map already 0.981, without sub-pixel edges 0.973.
+
+| try | mean match | anchors | defects | verdict |
+|---|---:|---:|---:|---|
+| now | 98.23 % | 8 214 | 2 918 | |
+| keep small pieces of a large region's ink (≥ 12 px) | 98.22 % | 8 554 | 2 987 | worse (still life −0.13) |
+| same, ≥ 6 px | 98.22 % | 9 084 | 3 235 | worse |
+| only line-shaped dashes (≤ 3 px wide, ≥ 8 px long, ≥ 12 px) | 98.24 % | 8 418 | lemon 867 → 948 | lemon +0.09, rest equal: not worth +204 anchors |
+| unsharp mask (3 × 3) before labelling, amount 0.25 / 0.35 / 0.5 / 1 | 98.20 / 98.14 / 98.25 / 98.13 % | | | erratic: bakery 97.70 → 98.19 and −384 anchors at 0.5, but lighthouse, wordmark, fox, coffee −0.05…0.2; it changes which inks the quantizer finds |
+| more inks on the still life (colors 24 / 32) | 96.40 / 96.53 % (now 96.55) | | | no gain |
+
+So "missing" is mostly not segmentation: of the lemon's 3.7 % missed pixels, lost dashes are ~0.2 %; the rest is
+line edges (both sides of every stroke) and lines the input blurred. The bakery's response to sharpening says its
+two navies / yellow edge are where labelling loses most; that is a lead for step 3 (edges), not a default change.

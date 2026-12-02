@@ -81,8 +81,10 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
 - [x] ✅ Step 1: error patches sorted by cause (`pv-bench --causes`): edge 1 183 patches / 16 704 px (PerfectVector
   108 / 1 114), missing 422 / 18 442 (63 / 2 139), extra 67 / 3 118, bulge 51 / 3 042, junction 49 / 2 512, input
   133 / 2 069, ink 43 / 1 832 ([perfectvector.md](research/perfectvector.md))
-- [ ] ⏳ Missing: thin lines kept and rejoined (lemon: 21 906 px too light vs PerfectVector's 10 058), light bands
-  inside soft shading (the still-life pot rim)
+- [ ] 🔄 Missing: thin lines kept and rejoined (lemon: 21 906 px too light vs PerfectVector's 10 058), light bands
+  inside soft shading (the still-life pot rim). 2026-12-02: measured, nothing taken — lost dashes are ~0.2 % of the
+  lemon's 3.7 % miss; keeping them, sharpening before labelling and more inks did not pay
+  ([perfectvector.md](research/perfectvector.md)). The rest of the lemon's miss is line edges → step 3
 - [ ] ⏳ Edge: stretches 1–3 px off; thin strokes, where both edges fall inside the sub-pixel search
 - [ ] ⏳ Extra, bulge, junction: shape fits (the bakery pin's top edge, the fox wedge at the cream fur)
 - [ ] ⏳ Anchors back under 8 000 where these add them
