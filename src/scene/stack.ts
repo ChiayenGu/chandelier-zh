@@ -4,6 +4,7 @@
 // text region stays in the stack and is filled by the shape below. Tiling: one shape per region, edges abutting.
 import { loopsOf, partPts, OUT, type PlanarMap, type Loop } from './planar.js';
 import { reverseSegs, type Seg } from './fitedges.js';
+import { bez, type P } from '../fitcurve.js';
 import type { Region } from './regions.js';
 
 /** z per region id (0 = bottom): the ink that covers most of the image border is the background (a design touching
@@ -95,6 +96,83 @@ export interface StackOpts {
   groups?: Int32Array;
 }
 
+/** P→Q as one segment that stays inside what `ok(pixel)` covers (`margin` px clear of anything else), past `free` px
+ * from either end, and cuts off only what it covers (pixels within 1.5 px of the run `along` excepted: its sub-pixel
+ * edge may sit that far off the pixel labels). It leaves P and meets Q along the run's own directions (a straight cut
+ * made a corner there: +65 kinks): a curve with handles of a third of the chord, else one with 2 px handles, nearly
+ * straight. Null when neither fits */
+export function shortcut(P: P, Q: P, t0: number[], t1: number[], ok: (x: number, y: number) => boolean, margin = 1, free = 1.5, along: P[] = []): Seg | null {
+  const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+  if (L < 1e-6) return null;
+  const n0 = Math.hypot(t0[0], t0[1]) || 1, n1 = Math.hypot(t1[0], t1[1]) || 1;
+  const cands: Seg[] = [
+    [P, [P[0] + (t0[0] / n0) * (L / 3), P[1] + (t0[1] / n0) * (L / 3)] as P, [Q[0] - (t1[0] / n1) * (L / 3), Q[1] - (t1[1] / n1) * (L / 3)] as P, Q],
+    // nearly straight, but leaving and meeting the run along its own directions: no corner where it joins the outline
+    [P, [P[0] + (t0[0] / n0) * Math.min(L / 3, 2), P[1] + (t0[1] / n0) * Math.min(L / 3, 2)] as P, [Q[0] - (t1[0] / n1) * Math.min(L / 3, 2), Q[1] - (t1[1] / n1) * Math.min(L / 3, 2)] as P, Q],
+  ];
+  const r = Math.ceil(margin);
+  const k = Math.max(4, Math.ceil(L / 0.5) * 2);
+  next: for (const c of cands) {
+    for (let j = 0; j <= k; j++) {
+      const p = bez(c, j / k);
+      if (Math.hypot(p[0] - P[0], p[1] - P[1]) < free || Math.hypot(p[0] - Q[0], p[1] - Q[1]) < free) continue;
+      const x = Math.floor(p[0]), y = Math.floor(p[1]);
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!ok(x + dx, y + dy)) continue next;
+    }
+    // and everything it cuts off (between it and the run it replaces) is covered too: no pocket of another ink
+    if (along.length) {
+      const poly: P[] = [...along];
+      for (let j = k; j >= 0; j--) poly.push(bez(c, j / k));
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const q of poly) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }
+      for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) {
+        const cy = y + 0.5, xs: number[] = [];
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const a = poly[j], b = poly[i];
+          if ((a[1] > cy) !== (b[1] > cy)) xs.push(a[0] + ((cy - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
+        }
+        xs.sort((u, v) => u - v);
+        for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.ceil(xs[i] - 0.5); x + 0.5 < xs[i + 1]; x++) if (!ok(x, y) && !near(along, x + 0.5, y + 0.5, 1.5)) continue next;
+      }
+    }
+    return c;
+  }
+  return null;
+}
+
+/** within d of the polyline (its sub-pixel edge may sit off the pixel labels by that much) */
+function near(pl: P[], x: number, y: number, d: number): boolean {
+  for (let i = 1; i < pl.length; i++) {
+    const a = pl[i - 1], b = pl[i], ux = b[0] - a[0], uy = b[1] - a[1], uu = ux * ux + uy * uy || 1;
+    const s = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / uu));
+    if (Math.hypot(x - a[0] - s * ux, y - a[1] - s * uy) < d) return true;
+  }
+  return false;
+}
+
+/** a run of hidden segments → as few as cut across what covers it: from its start, the longest stretch one shortcut
+ * replaces (binary search over the joints), then on from there; a stretch no shortcut replaces keeps its first segment */
+export function cutRun(run: Seg[], ok: (x: number, y: number) => boolean, margin = 1): Seg[] {
+  const one = (i: number, j: number): Seg | null => { // run[i..j] (inclusive) as one segment
+    if (j <= i) return null;
+    const a = run[i], b = run[j], along: P[] = [];
+    for (let k = i; k <= j; k++) for (let t = along.length ? 1 : 0; t <= 8; t++) along.push(bez(run[k], t / 8));
+    return shortcut(a[0], b[3], [a[1][0] - a[0][0], a[1][1] - a[0][1]], [b[3][0] - b[2][0], b[3][1] - b[2][1]], ok, margin, 1.5, along);
+  };
+  const out: Seg[] = [];
+  for (let i = 0; i < run.length; ) {
+    let best: Seg | null = null, bj = i, lo = i + 1, hi = run.length - 1;
+    const all = one(i, hi);
+    if (all) { best = all; bj = hi; } else {
+      hi--;
+      while (lo <= hi) { const m = (lo + hi) >> 1, c = one(i, m); if (c) { best = c; bj = m; lo = m + 1; } else hi = m - 1; }
+    }
+    if (best) { out.push(best); i = bj + 1; } else { out.push(run[i]); i++; }
+  }
+  return out;
+}
+
+
 /** the region that fills each skipped region: given, else the lower drawn neighbour with the longest shared edge */
 export function fillers(regions: Region[], z: number[], skip: Set<number>, given: Map<number, number> = new Map()): Map<number, number> {
   const out = new Map<number, number>();
@@ -131,10 +209,23 @@ export function fillers(regions: Region[], z: number[], skip: Set<number>, given
   return out;
 }
 
-/** loop → its segments (shared edges reversed where the loop runs against them) */
-export function loopSegs(pm: PlanarMap, fits: Seg[][], l: Loop): Seg[] {
+/** loop → its segments (shared edges reversed where the loop runs against them). With `hidden(part)` and `ok`:
+ * runs of hidden copies are cut across what covers them (cutRun) */
+export function loopSegs(pm: PlanarMap, fits: Seg[][], l: Loop, hidden?: (p: Loop['parts'][number]) => boolean, ok?: (x: number, y: number) => boolean, margin = 1): Seg[] {
+  const segsOf = (p: Loop['parts'][number]) => (p.reversed ? reverseSegs(fits[p.edge]) : fits[p.edge]);
+  const parts = l.parts, n = parts.length, hid = hidden && ok ? parts.map(hidden) : [];
   const out: Seg[] = [];
-  for (const p of l.parts) out.push(...(p.reversed ? reverseSegs(fits[p.edge]) : fits[p.edge]));
+  if (!hid.some(Boolean)) { for (const p of parts) out.push(...segsOf(p)); return out; }
+  // start after a visible part, so no run wraps (a loop wholly hidden stays as it is: nothing to anchor a cut to)
+  if (hid.every(Boolean)) { for (const p of parts) out.push(...segsOf(p)); return out; }
+  const k0 = (hid.findIndex((x) => !x) + 1) % n;
+  for (let k = 0; k < n; ) {
+    const i = (k0 + k) % n;
+    if (!hid[i]) { out.push(...segsOf(parts[i])); k++; continue; }
+    const run: Seg[] = [];
+    while (k < n && hid[(k0 + k) % n]) { run.push(...segsOf(parts[(k0 + k) % n])); k++; }
+    out.push(...cutRun(run, ok!, margin));
+  }
   return out;
 }
 
@@ -210,3 +301,28 @@ export function splitPieces(pm: PlanarMap, loops: Loop[], members: number[], reg
 }
 
 export { partPts };
+
+/** 0.8 step 6 (2026-12-02): a stacked shape runs on under the shapes above it and so traces their outer edges again,
+ * exactly, where they hide it (a band of shading under the bands above traces their whole silhouette: still-life
+ * edges were drawn up to 13 times). Under them the outline may run anywhere they cover: runs of such hidden copies
+ * are cut across them (cutRun), at least `margin` px inside what is drawn above. Run after primitives and models
+ * (they judge a shape by its full trace) on the shapes they left as traced (`keep(shape)` false for the others). */
+export function cutHidden(shapes: Shape[], pm: PlanarMap, regions: Region[], z: number[], fits: Seg[][], o: StackOpts, cover: { map: Int32Array; w: number; h: number; margin?: number }, keep: (sh: Shape) => boolean): void {
+  if (o.tile) return;
+  const ids = regions.map((r) => r.id).sort((a, b) => z[a] - z[b]), rep = new Map<number, number>();
+  if (o.groups) for (const id of ids) {
+    if (o.skip?.has(id) || !regions[id].area || o.own?.has(id) || o.exact?.has(id)) continue;
+    if (!rep.has(o.groups[id])) rep.set(o.groups[id], id);
+  }
+  // the z a region is drawn at (a group's: its lowest member's); what covers a shape is drawn above it as itself
+  const drawZ = (r: number) => { const rp = o.groups ? rep.get(o.groups[r]) : undefined; return rp !== undefined ? z[rp] : z[r]; };
+  const covers = (r: number, at: number) => r >= 0 && !o.skip?.has(r) && !o.exact?.has(r) && drawZ(r) > at;
+  const { map, w, h } = cover, margin = cover.margin ?? 1;
+  for (const sh of shapes) {
+    if (keep(sh) || sh.blend || sh.stroke || !sh.raw.length || sh.raw.length !== sh.loops.length) continue;
+    const at = drawZ(sh.region);
+    const hidden = (p: Loop['parts'][number]) => { const e = pm.edges[p.edge]; return covers(p.reversed ? e.right : e.left, at); };
+    const ok = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && covers(map[y * w + x], at);
+    sh.loops = sh.raw.map((l) => loopSegs(pm, fits, l, hidden, ok, margin));
+  }
+}

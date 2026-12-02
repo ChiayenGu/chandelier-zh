@@ -11,7 +11,7 @@ import { segment, regionStats, compact } from './regions.js';
 import { blur, borderSoftness, softAreas, creasePieces, spans as spansOf } from './soft.js';
 import { planarMap, type PlanarMap } from './planar.js';
 import { fitEdges } from './fitedges.js';
-import { zOrder, stacked, fillers, inkGroups, type Shape } from './stack.js';
+import { zOrder, stacked, fillers, inkGroups, cutHidden, type Shape } from './stack.js';
 import { partPts } from './planar.js';
 import { detectPrimitive, primSegs, fitCircleRobust, type Prim } from './primitives.js';
 import { bez, type Seg } from '../fitcurve.js';
@@ -472,6 +472,8 @@ export function recompute(s: Scene): void {
   s.prims = primitives(s, shapes, sub);
   for (const sh of shapes) { const p = s.prims[sh.region]; if (p) { sh.loops = [primSegs(p)]; sh.holes = false; } }
   s.models = models(s, shapes, sub);
+  // under the shapes above it, a shape's outline cuts across them instead of tracing their edges again (0.8 step 6)
+  cutHidden(shapes, s.pm, s.seg.regions, s.z, s.fits, { tile: s.tile, skip, exact, filler: s.fillers, groups }, { map: s.seg.map, w, h, margin: 1 }, (sh: Shape) => !!(s.prims[sh.region] || s.models?.[sh.region]));
   s.shapes = shapes;
   s.ramps = s.seg.regions.map((r, id) => (r.area && s.meta[id].ramp ? rampOf(s.seg.map, w, h, s.lab, id) : null));
   const out = rasterize(renderShapes(s), w, h, { ids: true, bg: [255, 255, 255] });

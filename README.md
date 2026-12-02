@@ -145,7 +145,7 @@ Then ask your agent for something (see [what you can ask](#what-you-can-ask)).
   gradients) and a `refine` pass that compares the build with the image. Edges sit on sub-pixel positions, and shapes
   that look like a leaf, stem, capsule, rounded box or handle are drawn as that shape with few anchors. On
   [PerfectVector's public tracer benchmark](docs/research/benchmarks.md#2k-scene-on-perfectvectors-tracer-benchmark--2026-11-28)
-  (8 images, 2026-12-02, development branch): 8 413 anchors and 98.60 % pixel match, from 19 118 and 96.82 % in 0.6
+  (8 images, 2026-12-02, development branch): 7 971 anchors and 98.62 % pixel match, from 19 118 and 96.82 % in 0.6
   (PerfectVector: 7 751, 99.13 %). Meant for organic artwork; layouts and type are still built from measurements.
 - **Print-ready.** CMYK documents with real bleed, global process and spot swatches, paragraph and character styles,
   PDF/X-4 export with exact trim and bleed boxes and output intents (FOGRA39, GRACoL…), spread traps, colour

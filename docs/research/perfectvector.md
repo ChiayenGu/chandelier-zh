@@ -834,3 +834,29 @@ Only the default tolerance follows contrast (`fitTol`): one set by a `tolerance`
 in the store), per region, or per edge by refine is used as given, and refine halves the tolerance the edge was
 actually fitted at. Anchors are now over the 0.8 target (8 413 > 8 000): the trade is match + 0.21 and defects −279
 for +813 anchors.
+
+### 2026-12-02 · 0.8 step 6 (anchors): hidden copies cut across what covers them — taken
+
+Where the anchors go after step 5: the still life has 1 334 fitted edge segments but 4 485 in its shapes. A stacked
+shape is its region plus every higher region it touches, so its outline traces their outer edges again, exactly,
+underneath them; a band of shading under the bands above traces their whole silhouette (still-life edges drawn up to
+13 times, fox up to 5). Under the shapes above it, the outline may run anywhere they cover.
+
+| try | anchors | match | defects |
+|---|---:|---:|---:|
+| before (step 5) | 8 413 | 98.60 % | 2 256 |
+| hidden runs inset into the cover and refitted looser | ~8 400 | 98.60 % | | runs short, fits no shorter |
+| shortcut (one segment per run, halves where it fails), checked along the cut only | 8 014 | 98.56 % | 2 286 | cut off pockets of other inks |
+| + every pixel cut off must be covered | 8 404 | 98.60 % | | sub-pixel edges sit off the labels: almost nothing passes |
+| + pixels within 1.5 px of the run excepted (3 px: still life −0.14) | 8 194 | 98.61 % | 2 285 | kinks +33 |
+| + greedy longest stretch per cut | 7 765 | 98.57 % | 2 308 | shape models judged the cut trace: the wordmark's apex rounded (−0.29) |
+| cut after primitives and models, on the shapes they left | 7 828 | 98.64 % | 2 319 | kinks +65: straight cuts meet the outline at an angle |
+| only curves along the run's end directions | 8 349 | 98.60 % | 2 254 | few fit |
+| **+ a nearly straight curve, 2 px handles along those directions (kept)** | **7 971** | **98.62 %** | **2 228** | |
+| same + straight lines | 7 796 | 98.64 % | 2 292 | kinks +66 |
+
+Per image: still life 3 935 → 3 606 anchors (96.92 → 96.98 %), lighthouse 470 → 401 (99.16 → 99.26), fox 1 055 →
+1 016 (98.74 → 98.77), bakery 931 → 926; lemon, wordmark, coffee, weather unchanged (two inks, or nothing stacked).
+Recreate suite est_rmse equal on all nine. A cut stays 1 px inside regions drawn above the shape as themselves (not
+dropped, not translucent), cuts off nothing else, and leaves a loop wholly hidden as it is. `cutHidden` (stack.ts)
+runs on each recompute, after primitives and models.

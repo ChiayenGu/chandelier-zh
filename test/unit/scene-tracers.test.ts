@@ -153,3 +153,28 @@ describe('fit tolerance by edge contrast (0.8 step 5)', () => {
     expect(fitTol(s, { left: near, right: bg })).toBeCloseTo(1.5);
   });
 });
+
+describe('hidden copies cut across what covers them (0.8 step 6)', () => {
+  // a U-shaped run from (10,10) down round (10,30)–(30,30) up to (30,10), under a covered square 8–32
+  const seg = (a: P, b: P): Seg => [a, [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], [a[0] + (2 * (b[0] - a[0])) / 3, a[1] + (2 * (b[1] - a[1])) / 3], b];
+  const run: Seg[] = [seg([10, 10], [10, 30]), seg([10, 30], [30, 30]), seg([30, 30], [30, 10])];
+  it('a run under a covered square becomes one segment; one round an uncovered pocket is not cut off', async () => {
+    const { cutRun } = await import('../../src/scene/stack.js');
+    const square = (x: number, y: number) => x >= 8 && x < 32 && y >= 8 && y < 32;
+    expect(cutRun(run, square)).toHaveLength(1);
+    const pocket = (x: number, y: number) => square(x, y) && !(x >= 19 && x <= 21 && y >= 19 && y <= 21);
+    const cut = cutRun(run, pocket);
+    expect(cut.length).toBeGreaterThan(1);
+    expect(cut[0][0]).toEqual([10, 10]);
+    expect(cut[cut.length - 1][3]).toEqual([30, 10]);
+  });
+  it('a disc under a smaller one on its rim: the lower outline has fewer segments, the picture keeps its estimate', async () => {
+    const { loopSegs } = await import('../../src/scene/stack.js');
+    const s = analyze(paint(300, 300, [ellipse(140, 150, 90, 90, ORANGE), ellipse(215, 150, 45, 45, BLUE)], { bg: BG, ss: 2 }), P0, { dir: '/dev/null', path: 'x' });
+    const orange = s.seg.map[150 * s.work.w + 100], sh = s.shapes.find((q) => q.region === orange)!;
+    if (s.prims[orange] || s.models?.[orange]) return; // drawn as a primitive or model: nothing to cut
+    const traced = sh.raw.reduce((n, l) => n + loopSegs(s.pm, s.fits, l).length, 0), now = sh.loops.reduce((n, l) => n + l.length, 0);
+    expect(now).toBeLessThan(traced);
+    expect(s.estRmse).toBeLessThan(0.03);
+  });
+});

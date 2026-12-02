@@ -27,8 +27,8 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 ### Vectorization parity with PerfectVector (owner, 2026-11-28)
 
 Goal: `scene` on flat art as clean as PerfectVector, no settings — on their public 8-image benchmark mean match
-≥ 99.0 % (2026-12-02: 98.60, 0.7.0: 98.04, baseline 96.82, theirs 99.13), total anchors ≤ 8 000 (2026-12-02:
-8 413, 0.7.0: 8 324, baseline 19 118, theirs 7 751); defects 2 256 vs theirs 652 (`pv-bench` prints both). Findings, baseline and the
+≥ 99.0 % (2026-12-02: 98.62, 0.7.0: 98.04, baseline 96.82, theirs 99.13), total anchors ≤ 8 000 (2026-12-02:
+7 971, 0.7.0: 8 324, baseline 19 118, theirs 7 751); defects 2 228 vs theirs 652 (`pv-bench` prints both). Findings, baseline and the
 plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, score `node bench/pv-bench.mjs`.
 
 - [x] ✅ P0 harness (2026-11-28): their scorer reproduced exactly (`pv-bench --check`), scene → SVG offline, live
@@ -74,7 +74,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
 
-Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.60 ✅), anchors ≤ 8 000 (8 413), defects ≤ 1 800 (2 256);
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.62 ✅), anchors ≤ 8 000 (7 971 ✅), defects ≤ 1 800 (2 228);
 recreate suite est_rmse equal or better; the owner's look at a live build.
 
 - [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
@@ -96,7 +96,9 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
   thin strokes and gap keeping measured, not taken); the loss was fit precision. The default fit tolerance follows
   the edge's contrast: half on edges whose inks differ by ≥ 128 in a channel, twice on the rest — match 98.39 →
   98.60 %, defects 2 535 → 2 256, anchors 7 600 → 8 413 (lemon 96.33 → 96.96)
-- [ ] ⏳ Anchors under 8 000 again without losing match: fewer anchors on low-contrast and long smooth edges
+- [x] ✅ Step 6, anchors under 8 000 again (2026-12-02): a stacked shape traced the edges of the shapes above it
+  again, underneath them (still-life edges drawn up to 13 times); those hidden runs now cut across what covers them
+  (`cutHidden`) — anchors 8 413 → 7 971, match 98.60 → 98.62 %, defects 2 256 → 2 228
 
 ### From open-source tracers (2026-11-30)
 
