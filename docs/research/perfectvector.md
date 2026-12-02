@@ -972,3 +972,21 @@ edge 857 → 828 (lemon 436 → 404). Recreate suite est_rmse better on three (0
 All four 0.8 targets on the benchmark are met: match 98.70 % (≥ 98.6), anchors 7 946 (≤ 8 000), defects own path on top
 1 782 (≤ 1 800), suite est_rmse equal or better than at step 7. The margins are small (54 anchors, 18 defects). What
 is left against PerfectVector is the error patches (1 402 vs 231): edges and missing thin detail.
+
+### 2026-12-02 · Live build of the step 9 code (for the owner's look)
+
+MCP server reconnected after the step 9 build (`/mcp`). New document `tmp/perfectvector/out/pv-bench-live-step9.ai`:
+16 artboards, per image the input on the left (embedded, layer "Reference") and the `scene` build on the right
+(`scene analyze` + `scene build` with defaults, one layer per image; the wordmark analysed at `max_px 1200`, its own
+size, as the offline bench does), each labelled on the locked, non-printing layer "Version labels". SVG export of the
+eight builds, `node bench/pv-bench.mjs --svg tmp/perfectvector/out/live-step9`. Illustrator 29.1.0, macOS 27.2, Node 22.23.3.
+
+| | anchors | paths | fills | match | defects | own path on top |
+|---|---:|---:|---:|---:|---:|---:|
+| **live, step 9** | **7 940** | **374** | **66** | **98.70 %** | **2 013** | **1 784** |
+| offline, same code | 7 946 | 375 | 66 | 98.70 % | 2 014 | 1 782 |
+| PerfectVector | 7 751 | 748 | 65 | 99.13 % | 652 | 641 |
+
+Per image live = offline on match; anchors differ on the fox (768 vs 773) and the still life (3 897 vs 3 898, one
+one-segment speck the build leaves out). Analyze 1.2–8.5 s per image, 2 calls each (the wordmark 3: re-analysed at
+its size).

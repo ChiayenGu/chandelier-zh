@@ -111,8 +111,10 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
   tolerance, other strong edges at 0.55 × (was 0.5 for both) — match 98.68 → 98.70 %, anchors 7 946, defects
   2 058 → 2 014 (own path on top 1 827 → 1 782: under the target); lemon 96.96 → 97.10 %. Hairlines under 1 px and
   the still life's pale veins measured, not the lever
-- [ ] ⏳ The owner's look at a live build (benchmark targets all met 2026-12-02); the gap to PerfectVector is error
-  patches (1 402 vs 231: edges, missing thin detail)
+- [x] ✅ Live build of the step 9 code (2026-12-02, `tmp/perfectvector/out/pv-bench-live-step9.ai`): live = offline
+  (98.70 %, 7 940 anchors, 1 784 defects own path on top)
+- [ ] ⏳ The owner's look at that live build; the gap to PerfectVector is error patches (1 402 vs 231: edges,
+  missing thin detail)
 
 ### From open-source tracers (2026-11-30)
 
