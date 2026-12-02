@@ -940,6 +940,8 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 | + fit tolerance by edge contrast (×0.5 at ≥ 128, else ×2) — 2026-12-02 | 8 413 | 67 | 98.60 % |
 | + hidden copies cut across what covers them — 2026-12-02 | 7 971 | 67 | 98.62 % |
 | + hidden joints smoothed, thin dark pieces kept (fox outline, bakery "1") — 2026-12-02 | 8 034 | 67 | 98.67 % |
+| + 0.8 steps 8–15: fringe and strip inks dissolve, dark clusters fold, stems whole, small dots kept (0.8.0) — 2026-12-02 | 7 399 | 60 | 98.81 % |
+| same, built live in Illustrator 29.1.0 → SVG export — 2026-12-02 | 7 395 | 60 | 98.81 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 
@@ -947,7 +949,9 @@ Per image and the analysis: [perfectvector.md § 3](perfectvector.md#3-where-sce
 
 Defect count (`bench/pv-defects.mjs`, 2026-12-02, same environment; kinks · spurs · specks · slivers · error blobs,
 [vectorizers.md § Results](vectorizers.md#results-2026-12-02)): 0.7.3 3 505 (965 · 59 · 94 · 65 · 2 322), now
-2 918 (826 · 47 · 34 · 63 · 1 948), PerfectVector's SVGs 652 (316 · 10 · 31 · 64 · 231).
+2 918 (826 · 47 · 34 · 63 · 1 948), 0.8.0 1 819 (534 · 14 · 36 · 76 · 1 159; live build), PerfectVector's SVGs 652
+(316 · 10 · 31 · 64 · 231). Counting only joints where a shape's own path is on top (0.8 step 7): 0.8.0 1 583 (kinks
+302), PerfectVector 641 (kinks 308).
 
 ## 2l. `scene analyze` time, worker pool — 2026-11-29
 

@@ -145,7 +145,7 @@ Then ask your agent for something (see [what you can ask](#what-you-can-ask)).
   gradients) and a `refine` pass that compares the build with the image. Edges sit on sub-pixel positions, and shapes
   that look like a leaf, stem, capsule, rounded box or handle are drawn as that shape with few anchors. On
   [PerfectVector's public tracer benchmark](docs/research/benchmarks.md#2k-scene-on-perfectvectors-tracer-benchmark--2026-11-28)
-  (8 images, 2026-12-02, development branch): 8 034 anchors and 98.67 % pixel match, from 19 118 and 96.82 % in 0.6
+  (8 images, 2026-12-02): 7 399 anchors and 98.81 % pixel match in 0.8, from 19 118 and 96.82 % in 0.6
   (PerfectVector: 7 751, 99.13 %). Meant for organic artwork; layouts and type are still built from measurements.
 - **Print-ready.** CMYK documents with real bleed, global process and spot swatches, paragraph and character styles,
   PDF/X-4 export with exact trim and bleed boxes and output intents (FOGRA39, GRACoL…), spread traps, colour
@@ -249,10 +249,11 @@ behind them: [plan](docs/plan.md).
 
 ## Status
 
-Current release: **0.7.3** (2026-12-01) on macOS and Windows — npm, MCP Registry, Claude Code plugin and Claude Desktop bundle.
+Current release: **0.8.0** (2026-12-03) on macOS and Windows — npm, MCP Registry, Claude Code plugin and Claude Desktop bundle.
 
 | Release | Date | What it added |
 |---------|------|---------------|
+| **0.8.0** | 2026-12-03 | Cleaner `scene` tracing: JPEG fringe strips and stray dark inks dissolve into their neighbours, thin lines and stems stay whole, small dots (holes, highlights) are kept at their size, edges fit by contrast with a wider sub-pixel search, hidden joints are smoothed and covered copies cut. PerfectVector's 8-image benchmark: anchors 8 324 → 7 399, match 98.04 → 98.81 %, visible defects 3 505 → 1 819 (theirs: 7 751, 99.13 %, 652). New edits `drop in\|out circle cx cy r`, `drop out x y w h`, `drop < % fill none`; the summary hints at text boxes; fix: an out-of-memory crash fitting some shapes |
 | **0.7.3** | 2026-12-01 | Protects unsaved work from Illustrator crashes (bug #33): `run_script` refuses a document with unsaved changes it did not make (`unsaved_ok: true` overrides); `status` shows how long Illustrator has been taking scripts, and after 4 h or 1 000 calls replies suggest saving and `status {restart}` |
 | **0.7.2** | 2026-12-01 | The Illustrator skill for Codex, Cursor and other MCP clients: `status {guide}` and the resources `chandelier://skill/…` serve it with no plugin, `npx chandelier-mcp install-skill` copies it into an agent's skills folder (Codex found automatically), and the server says when an installed copy is out of date |
 | **0.7.1** | 2026-11-30 | Fixes: `run_script` refuses code that reads a style's attributes (crashes Illustrator, bug #33) and `styles list` samples a paragraph style from a text using it instead; `scene build` works with long layer names and cleans up after a failed build (#32); `scene analyze {overlay: false}` sends no image (#31) |

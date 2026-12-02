@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-02 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
 
-Current release: **0.7.3** (2026-12-01). What each release added and the dated log of every change:
+Current release: **0.8.0** (2026-12-03). What each release added and the dated log of every change:
 [CHANGELOG](../CHANGELOG.md). Known bugs and unverified parts: [bugs.md](bugs.md).
 
 This page keeps what is open and what is next; finished phases and milestones are one row each below; their
@@ -69,7 +69,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   on a title and a contact line — real text lines
 - [ ] ⏳ P6 gate: recreate suite owner verdicts (live-scene and the benchmarks.md table done for 0.7.0)
 
-### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
+### 0.8 — fewer visible defects (proposed 2026-12-02; released as 0.8.0, 2026-12-03)
 
 Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.81 ✅), anchors ≤ 8 000 (7 399 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 583 ✅; 1 820 all);
 recreate suite est_rmse equal or better; the owner's look at a live build.
