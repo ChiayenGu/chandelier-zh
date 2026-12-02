@@ -1035,3 +1035,8 @@ Recreate suite est_rmse: 06 0.047 → 0.040, 07 0.093 → 0.084 (it ran out of m
 0.082 → 0.081, six equal. Unit tests: the P2 disc test no longer requires the crack edge to be biased (with the navy's
 noise clusters folded it sits on the radius already); new tests for `foldDark`, the `cubicT` guard and a thin line
 kept by `mergeRegions` (fails without the rule).
+
+Live build of the step 10 code (2026-12-02, after `/mcp`): 8 more artboards (16–23, "<image> step 10") in the same
+document `tmp/perfectvector/out/pv-bench-live-step9.ai`, to the right of each row, labelled; SVG export scored with
+`pv-bench --svg tmp/perfectvector/out/live-step10`: match 98.73 %, 7 660 anchors, 1 953 defects (1 728 own path on
+top) — offline 98.73 %, 7 661, 1 954 (1 726). Illustrator 29.1.0, macOS 27.2.
