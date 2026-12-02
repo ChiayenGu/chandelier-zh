@@ -261,7 +261,9 @@ export function mergeRegions(regions: Region[], minArea: number, lim: number, ke
       // a thin line alone on its ground (a lemon's hatch line, a leaf vein: 2 px wide, 30–45 px long, under the minimum
       // area) in the ink of a large region: its mean is lightened by its anti-aliased rim (L 32 vs its ink's 8), so it
       // is compared by its quantized ink instead (0.8 step 10, owner: "lemon loses some elements")
-      if (keepContrast > 0 && bd > keepContrast && R[i].nbrs.size === 1 && lineLike(regions[i]) && R[i].area === regions[i].area && large.some((j) => regions[j].group === regions[i].group)) continue;
+      // (darker than that ground: a light speck inside the black — the paper's ink — kept, the lemon's branch outline
+      // round it was lost, owner 2026-12-02)
+      if (keepContrast > 0 && bd > keepContrast && R[i].nbrs.size === 1 && lineLike(regions[i]) && R[i].area === regions[i].area && regions[i].L < regions[[...R[i].nbrs.keys()][0]].L && large.some((j) => regions[j].group === regions[i].group)) continue;
       join(i, best); changed = true;
     }
     if (!changed) break;

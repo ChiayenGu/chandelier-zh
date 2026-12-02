@@ -122,6 +122,7 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
   (9 inks vs PerfectVector's 4); two tries measured, not taken ([perfectvector.md](research/perfectvector.md)); lead (2026-12-02, not measured): most dark strips have the navy's lightness
   (ΔL 0–10, ΔE 18–38: JPEG chroma blur), some lie wholly inside it — dissolve a thin dark strip into a larger dark
   shape of its lightness, then the light strips between yellow and navy become plain mixes
+- [x] ✅ Owner (2026-12-02): "lemon missed part of branch" — the step 10 line rule kept a light speck inside the black; fixed (the kept line must be darker than its ground), lemon 97.16 %
 - [ ] ⏳ The lemon's kept lines lose their faint tapered tails (grey, quantized to paper): a stroke-width model
 - [x] ✅ The owner's look at the live build of the step 10 code (artboards 16–23 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline): "better but not ideal" (2026-12-02)
 

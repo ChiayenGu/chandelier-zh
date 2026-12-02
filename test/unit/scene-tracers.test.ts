@@ -237,10 +237,14 @@ describe('owner verdicts on the step 9 live build (0.8 step 10)', () => {
       reg(2, 40, 44, 32, 1, [400, 499, 419, 500], [[0, 44]]),
       // a speck of the same ink, not line-shaped: joins the paper as before
       reg(3, 30, 22, 32, 1, [600, 600, 605, 605], [[0, 22]]),
+      // a light line-shaped speck of the paper's ink inside the black (the lemon's branch): joins the black
+      reg(4, 22, 26, 60, 0, [799, 128, 807, 140], [[1, 26]]),
     ];
     regions[0].nbrs.set(3, 22);
+    regions[1].nbrs.set(4, 26);
     const root = mergeRegions(regions as never, 50, 3);
     expect(root[2]).toBe(2);
     expect(root[3]).toBe(0);
+    expect(root[4]).toBe(1);
   });
 });

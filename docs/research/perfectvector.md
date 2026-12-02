@@ -1046,3 +1046,11 @@ bakery strips, not yet measured: of its 22 thin regions, the dark ones (teal `#0
 navy's lightness (L 12–23 vs 13, ΔE 18–38 all in hue: JPEG chroma blur), three lie wholly inside the navy; a rule
 "a strip < 3 px, L < 30, ≥ 35 % of its outline on a larger dark shape within ΔL 10 joins it" would remove them, after
 which the light strips (L 47–65) run between yellow and navy and pass the mix test.
+
+### 2026-12-02 · 0.8 step 10 fix: the lemon's branch (owner: "lemon missed some part — part of branch")
+
+The step 10 thin-line rule also kept a light line-shaped speck (L 60, the paper's ink) inside the black branch where
+it meets the fruit; with it kept, the branch outline round it (≈ 440 px) went missing behind straight white cuts. The
+rule is for a dark line on a lighter ground, so the kept line must now be darker than its one neighbour. Lemon
+97.11 → 97.16 %, 68 → 63 paths, 1 729 → 1 717 anchors; benchmark match 98.73 %, anchors 7 649, defects 1 950 (own
+path on top 1 722); recreate suite equal (02 0.081 → 0.082). Unit test: such a speck joins the black. Not rebuilt live.
