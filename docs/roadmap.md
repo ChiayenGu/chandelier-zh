@@ -121,7 +121,7 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
 - [ ] ⏳ Bakery fringe artifacts: strips 1–2 px wide in fringe colours along yellow / navy edges, two layers deep
   (9 inks vs PerfectVector's 4); two tries measured, not taken ([perfectvector.md](research/perfectvector.md))
 - [ ] ⏳ The lemon's kept lines lose their faint tapered tails (grey, quantized to paper): a stroke-width model
-- [ ] ⏳ The owner's look at the live build of the step 10 code (artboards 16–23 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline)
+- [x] ✅ The owner's look at the live build of the step 10 code (artboards 16–23 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline): "better but not ideal" (2026-12-02)
 
 ### From open-source tracers (2026-11-30)
 

@@ -1040,3 +1040,4 @@ Live build of the step 10 code (2026-12-02, after `/mcp`): 8 more artboards (16â
 document `tmp/perfectvector/out/pv-bench-live-step9.ai`, to the right of each row, labelled; SVG export scored with
 `pv-bench --svg tmp/perfectvector/out/live-step10`: match 98.73 %, 7 660 anchors, 1 953 defects (1 728 own path on
 top) â€” offline 98.73 %, 7 661, 1 954 (1 726). Illustrator 29.1.0, macOS 27.2.
+Owner on the step 10 artboards (2026-12-02): "better but not ideal" (on the fox, bakery and lemon labels).
