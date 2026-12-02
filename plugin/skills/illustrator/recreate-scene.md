@@ -41,7 +41,7 @@ no scene). Layout jobs (calendars, cards, panels) don't need it.
    (folds, shadows, side faces; the region a dropped one sits on fills its place — `drop r12 fill r0` to choose;
    `drop < 0.05` drops every tiny region at once, e.g. small text and texture — and with it eyelashes, eyes,
    earrings and finger detail: the reply's `dropped:` line names each cluster it took with its box — `keep in x y w h`
-   the detail, `text x y w h` the text — or drop by `drop in x y w h` boxes instead), `text x y w h` over each text block (in the analyzed crop's pixels),
+   the detail, `text x y w h` the text — or drop by `drop in x y w h` boxes instead; `… fill none` leaves the gaps empty), `text x y w h` over each text block (in the analyzed crop's pixels; the hint `text? "text x y w h"` boxes straight lines of letters it found),
    `r8 stroke` on a thin band of one width (a frame, a ring, a line: drawn as a stroke, not a lumpy filled band),
    `split r5 in x y w h` to cut a part off a region, `r10 logo` on marks, `rN circle` / `rect` to force a primitive — only when the **whole** outline is that primitive
    (a disc with a lobe is not a circle: keep it free and fix the round stretch afterwards) —, `c0 = swatch:…` for
@@ -57,7 +57,8 @@ no scene). Layout jobs (calendars, cards, panels) don't need it.
    where it is, replaces only its own items (items you added stay) and keeps regions you deleted dropped; then
    `create_text` into the returned `text_boxes`: `colour` is the letters' ink and `cap` their cap height (from the
    letters' heights — a first guess: confirm in a close-up and pick fonts as § 3). Text on a circle can't be boxed: drop its
-   letters (`drop < …` or ranges) — the ring under them fills the gap — and set it on a path (§ 3).
+   letters (`drop out circle cx cy r` takes everything wholly outside the artwork's circle, `drop < …` or ranges) — the
+   ring under them fills the gap — and set it on a path (§ 3).
 4. **Refine.** `preview {reference}` once; `scene {action: "refine", id}` corrects inks shifted by colour conversion,
    re-fits edges that miss and rebuilds; it undoes the kind of fix that makes the scene worse (`reverted: "inks"` or `"edges"`, or `true` for all), reports an ink
    that misses by far on its only region instead of moving it, and names inks whose regions disagree (shading: give
@@ -103,7 +104,8 @@ it with what lies under it (often the dark sleeve): `fill` the right region, or 
 
 **Keeping only part of a scene** (the substrate, the primitives): drop the rest in the scene — `drop in x y w h`
 (every region inside a box, image px; when nothing lies wholly inside — a patch that is part of a large region — add
-`fill rF` to repaint the box's part of it with rF), ranges, `drop < %` — or delete built items by name (`name:<layer> r12`; a
+`fill rF` to repaint the box's part of it with rF), `drop out x y w h` / `drop in|out circle cx cy r` (every region
+wholly outside / inside), ranges, `drop < %` — or delete built items by name (`name:<layer> r12`; a
 region you named is drawn under that name alone: `name:<Name>`); a later rebuild keeps deleted regions dropped.
 **Small specks around a mark** (splashes, teardrops, dots under ~1 %, low conf): the scene draws them lopsided — drop
 them and construct each: a circle plus two tangent lines to the tip, at the measured size and angle (uneven if the

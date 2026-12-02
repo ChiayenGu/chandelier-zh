@@ -133,11 +133,23 @@ export function applyEdits(s: Scene, edits: string[]): EditResult {
     } else if (reg.test(t[0]) && t[1] === 'flat') {
       s.meta[region(t[0])].ramp = false; res.changed = true;
     } else if (head === 'drop' || head === 'keep') {
-      // drop rA rB-rC [fill rF | fill none] · drop < 0.05 (every region under that % of the image, but the bottom one) ·
-      // drop in x y w h [fill …] (every region inside the box)
+      // drop rA rB-rC [fill rF | fill none] · drop < 0.05 [fill …] (every region under that % of the image, but the
+      // bottom one) · drop in x y w h [fill …] (every region inside the box) · drop in|out circle cx cy r, drop out x y w h
+      // [fill …] (every region wholly inside / outside the circle or box: lettering round a badge, 2026-12-02)
       if (t.length < 2) fail('needs regions (r3, r10-r40) or "< area%"');
       let ids: number[], fillId: number | undefined;
-      if (t[1] === 'in') {
+      const fillOf = (f: number) => { if (f >= 0) { if (f !== t.length - 2) fail('… fill rF | fill none (last)'); fillId = t[f + 1].toLowerCase() === 'none' ? -1 : region(t[f + 1]); } };
+      if ((t[1] === 'in' && t[2] === 'circle') || t[1] === 'out') {
+        const f = t.indexOf('fill'), circle = t[2] === 'circle', v = t.slice(circle ? 3 : 2, f >= 0 ? f : undefined).map(Number);
+        if (v.length !== (circle ? 3 : 4) || v.some((x) => !isFinite(x)) || v[2] <= 0 || (!circle && v[3] <= 0)) fail(`drop ${t[1]} ${circle ? 'circle cx cy r' : 'x y w h'} (image px of the analyzed image)`);
+        fillOf(f);
+        const inside = circle ? (x: number, y: number) => (x - v[0]) ** 2 + (y - v[1]) ** 2 <= v[2] * v[2] : (x: number, y: number) => x >= v[0] && y >= v[1] && x < v[0] + v[2] && y < v[1] + v[3];
+        const { w, h } = s.work, inN = new Float64Array(R.length);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const id = s.seg.map[y * w + x]; if (id >= 0 && inside(x + 0.5, y + 0.5)) inN[id]++; }
+        const want = t[1] === 'in' ? (r: { id: number; area: number }) => inN[r.id] === r.area : (r: { id: number }) => inN[r.id] === 0;
+        ids = R.filter((r) => r.area && s.z[r.id] > 0 && !s.meta[r.id].drop && want(r)).map((r) => r.id);
+        if (!ids.length) fail(`no region lies wholly ${t[1] === 'in' ? 'inside' : 'outside'} the ${circle ? 'circle' : 'box'}`);
+      } else if (t[1] === 'in') {
         // drop in x y w h [fill rF]: every region lying wholly inside the box (image px of the analyzed image)
         const f = t.indexOf('fill'), v = t.slice(2, f >= 0 ? f : undefined).map(Number);
         if (v.length !== 4 || v.some((x) => !isFinite(x)) || v[2] <= 0 || v[3] <= 0) fail('drop in x y w h (image px of the analyzed image)');
@@ -159,12 +171,13 @@ export function applyEdits(s: Scene, edits: string[]): EditResult {
         const pct = parseFloat(t[1] === '<' ? t[2] : t[1].slice(1));
         if (!(pct > 0)) fail('drop < area% (e.g. drop < 0.05)');
         const total = s.work.w * s.work.h;
+        fillOf(t.indexOf('fill'));
         ids = R.filter((r) => r.area && s.z[r.id] > 0 && (r.area / total) * 100 < pct && !s.meta[r.id].drop).map((r) => r.id);
         // a size drop also takes small detail (a bracelet's pearls, an eye, a line of text): name its clusters (F39)
         if (head === 'drop') res.notes = [...(res.notes ?? []), ...droppedClusters(s, ids)];
       } else {
         const f = t.indexOf('fill');
-        if (f >= 0) { if (f !== t.length - 2) fail('drop rA … fill rF | fill none'); fillId = t[f + 1].toLowerCase() === 'none' ? -1 : region(t[f + 1]); }
+        fillOf(f);
         ids = regions(t.slice(1, f >= 0 ? f : undefined));
       }
       for (const id of ids) {

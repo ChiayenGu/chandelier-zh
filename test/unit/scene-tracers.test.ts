@@ -1,0 +1,127 @@
+// Tracer items (2026-12-02, docs/research/vectorizers.md): a long one-sided miss splits a curve, neighbouring segments
+// merge when one fits, junctions move onto their edges' lines, a double line keeps its gap, and the drop edits that
+// real jobs missed (drop < % fill none, drop in|out circle, drop out box).
+import { describe, it, expect } from 'vitest';
+import { fitCurve, bez, mergeJoints, type P, type Seg } from '../../src/fitcurve.js';
+import { moveJunctions } from '../../src/scene/subpixel.js';
+import type { Edge } from '../../src/scene/planar.js';
+import { analyze } from '../../src/scene/analyze.js';
+import { applyEdits } from '../../src/scene/edits.js';
+import { paint, rect, ellipse, ring, type RGB } from './scene-fixtures.js';
+import type { Params } from '../../src/scene/types.js';
+
+/** largest distance of the curve from f over x in [a, b] */
+const missOf = (segs: Seg[], f: (x: number) => number) => {
+  let m = 0;
+  for (const c of segs) for (let t = 0; t <= 1; t += 0.02) { const p = bez(c, t); m = Math.max(m, Math.abs(p[1] - f(p[0]))); }
+  return m;
+};
+
+describe('fitCurve run: a long one-sided miss inside the tolerance', () => {
+  // a shallow bump the tolerance alone lets one cubic cut across: off by ~1 px on one side for tens of px
+  const f = (x: number) => 1.4 * Math.exp(-(((x - 60) / 18) ** 2)) + 0.004 * x;
+  const pts = Array.from({ length: 121 }, (_, i) => [i, f(i)]);
+  it('without run, one segment and a miss near the tolerance; with run, split and close', () => {
+    const plain = fitCurve(pts, { tolerance: 1.5 }), split = fitCurve(pts, { tolerance: 1.5, run: { tol: 0.5, len: 15 } });
+    expect(missOf(plain, f)).toBeGreaterThan(0.5);
+    expect(split.length).toBeGreaterThan(plain.length);
+    expect(missOf(split, f)).toBeLessThan(0.5);
+  });
+  it('JPEG-like noise (alternating sides) does not split', () => {
+    const noisy = Array.from({ length: 121 }, (_, i) => [i, 0.4 * (i % 2 ? 1 : -1)]);
+    expect(fitCurve(noisy, { tolerance: 1.5, run: { tol: 0.5, len: 15 } })).toHaveLength(1);
+  });
+});
+
+describe('mergeJoints', () => {
+  it('two segments one cubic fits within tolerance become one; a corner stays', () => {
+    const pts: P[] = Array.from({ length: 101 }, (_, i) => [i, 20 * Math.sin((i / 100) * Math.PI)] as P);
+    // split at a non-extreme joint by hand: both halves of the arch, sharing the tangent at x = 30
+    const fit = (q: P[]) => fitCurve(q, { tolerance: 0.5, tune: false });
+    const two = [...fit(pts.slice(0, 31)), ...fit(pts.slice(30))];
+    const n = two.length;
+    mergeJoints(two, pts, 1, new Set([50]));
+    expect(two.length).toBeLessThan(n);
+    const corner: P[] = [...Array.from({ length: 30 }, (_, i) => [i, 0] as P), ...Array.from({ length: 30 }, (_, i) => [29, i + 1] as P)];
+    const segs: Seg[] = [[corner[0], [10, 0], [19, 0], corner[29]], [corner[29], [29, 10], [29, 20], corner[59]]];
+    mergeJoints(segs, corner, 1, new Set());
+    expect(segs).toHaveLength(2);
+  });
+});
+
+describe('moveJunctions', () => {
+  const edge = (id: number, j0: number, j1: number, pts: number[][]): Edge => ({ id, left: 0, right: 1, j0, j1, pts, closed: false });
+  const line = (x0: number, y0: number, dx: number, dy: number, n: number) => Array.from({ length: n }, (_, i) => [x0 + dx * i, y0 + dy * i]);
+  it('a Y junction on the pixel lattice moves to where its three lines cross; every edge gets the same point', () => {
+    // true crossing at (50.4, 50.3); the planar map put the junction at (50, 50)
+    const c = [50.4, 50.3];
+    const arms = [[1, 0], [-0.6, 0.8], [-0.6, -0.8]].map(([dx, dy], k) => edge(k, 7, 100 + k, [[50, 50], ...line(c[0] + dx * 2, c[1] + dy * 2, dx, dy, 14)]));
+    const out = moveJunctions(arms, 200, 200);
+    for (const e of out) {
+      expect(Math.hypot(e.pts[0][0] - c[0], e.pts[0][1] - c[1])).toBeLessThan(0.1);
+      expect(e.pts.length).toBe(15); // shapes address an edge's points by index
+    }
+  });
+  it('a junction on the image border, or one that would move more than 1.5 px, stays', () => {
+    const arms = [[1, 0], [-0.6, 0.8], [-0.6, -0.8]].map(([dx, dy], k) => edge(k, 7, 100 + k, [[50, 50], ...line(53 + dx * 2, 53 + dy * 2, dx, dy, 14)]));
+    expect(moveJunctions(arms, 200, 200)).toBe(arms);
+    const border = [[1, 0], [0, 1], [0, 1]].map(([dx, dy], k) => edge(k, 7, 100 + k, [[0, 50], ...line(0.4 + dx, 50.2 + dy, dx, dy, 10)]));
+    expect(moveJunctions(border, 200, 200)).toBe(border);
+  });
+});
+
+const BG: RGB = [250, 248, 244], INK: RGB = [20, 20, 22], ORANGE: RGB = [217, 130, 43], BLUE: RGB = [40, 90, 170];
+const P0: Params = { image: 'x.png', colors: 16, minDe: 6, detail: 'normal', maxPx: 1000 };
+
+describe('dissolveThin: the gap of a double line', () => {
+  it('a 3 px white gap between two black lines stays a region (it touches the paper only at its ends)', () => {
+    const img = paint(300, 120, [rect(20, 50, 260, 5, INK), rect(20, 55, 260, 3, BG), rect(20, 58, 260, 5, INK)], { bg: BG, ss: 4, jpeg: 70 });
+    const s = analyze(img, P0, { dir: '/dev/null', path: 'x' });
+    const at = (x: number, y: number) => s.seg.map[y * s.work.w + x];
+    expect(at(150, 56)).not.toBe(at(150, 52)); // the gap is not the line's
+  });
+});
+
+describe('drop edits (2026-12-02)', () => {
+  const img = () => paint(300, 300, [ellipse(150, 150, 80, 80, ORANGE), ellipse(150, 150, 20, 20, BLUE), rect(10, 10, 20, 12, INK), rect(268, 270, 22, 14, INK), ring(150, 150, 110, 116, INK)], { bg: BG, noise: 1 });
+  const fresh = () => analyze(img(), P0, { dir: '/tmp/x', path: 'x.png' });
+  const idAt = (s: ReturnType<typeof fresh>, x: number, y: number) => s.seg.map[y * s.work.w + x];
+  it('drop out circle: everything wholly outside it (the corner marks), not the ring it cuts', () => {
+    const s = fresh(), a = idAt(s, 20, 16), b = idAt(s, 278, 276), disc = idAt(s, 150, 150), rg = idAt(s, 150, 37);
+    applyEdits(s, ['drop out circle 150 150 113']);
+    expect(s.meta[a].drop && s.meta[b].drop).toBe(true);
+    expect(s.meta[disc].drop || s.meta[rg].drop).toBeFalsy();
+  });
+  it('drop in circle: only what lies wholly inside; drop out box', () => {
+    const s = fresh(), dot = idAt(s, 150, 150), disc = idAt(s, 150, 100), a = idAt(s, 20, 16);
+    applyEdits(s, ['drop in circle 150 150 40']);
+    expect(s.meta[dot].drop).toBe(true);
+    expect(s.meta[disc].drop).toBeFalsy();
+    applyEdits(s, ['reset', 'drop out 30 30 240 240']);
+    expect(s.meta[a].drop).toBe(true);
+    expect(s.meta[dot].drop).toBeFalsy();
+    expect(() => applyEdits(s, ['drop out circle 150 150'])).toThrow(/circle cx cy r/);
+  });
+  it('drop < % takes fill none and fill rF', () => {
+    const s = fresh(), a = idAt(s, 20, 16);
+    applyEdits(s, ['drop < 0.5 fill none']);
+    expect(s.meta[a].drop).toBe(true);
+    expect(s.meta[a].fill).toBe(-1);
+    expect(() => applyEdits(s, ['drop < 0.5 fill none r3'])).toThrow(/fill/);
+  });
+});
+
+describe('text lines hint', () => {
+  it('a row of letter-like pieces of one ink is boxed; a slanted chain (kernels up an ear) is not', async () => {
+    const { textLines } = await import('../../src/scene/summary.js');
+    const letters = Array.from({ length: 6 }, (_, i) => rect(30 + i * 16, 40, 10, 22, INK));
+    const chain = Array.from({ length: 6 }, (_, i) => ellipse(60 + i * 6, 220 - i * 18, 9, 7, BLUE));
+    const s = analyze(paint(300, 300, [...letters, ...chain], { bg: BG, ss: 4 }), P0, { dir: '/dev/null', path: 'x' });
+    const boxes = textLines(s);
+    expect(boxes).toHaveLength(1);
+    const [x, y, w, h] = boxes[0];
+    expect(Math.abs(x - 30) + Math.abs(y - 40)).toBeLessThan(3);
+    expect(w).toBeGreaterThan(80);
+    expect(h).toBeLessThan(26);
+  });
+});

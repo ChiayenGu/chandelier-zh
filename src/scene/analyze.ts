@@ -424,7 +424,8 @@ export function recompute(s: Scene): void {
   const tolOf = (e: { left: number; right: number }) => s.edgeTol?.[e.left < e.right ? `${e.left},${e.right}` : `${e.right},${e.left}`] ?? Math.min(...[e.left, e.right].map((r) => (r >= 0 ? s.meta[r].tol ?? s.tol : s.tol)));
   // P2: fitted to the sub-pixel edge between the two inks (a gradient's or the outside's edges keep their cracks)
   const sub = s.params.subpixel === false ? s.pm : { ...s.pm, edges: subpixelEdges(s.pm, s.work, (r) => (s.meta[r] && !s.meta[r].ramp ? colourRgb(s, r) : null)) };
-  s.fits = fitEdges(sub, { tolOf });
+  // a curve may miss its points by the tolerance, but not by a third of it on one side for over 15 px (2026-12-02)
+  s.fits = fitEdges(sub, { tolOf, run: { tol: 1 / 3, len: 15 }, merge: true });
   // P3: same-ink pieces linked through what lies on them are one shape — not a gradient, a translucent layer, a logo,
   // a forced primitive, a named region, one not drawn, one given a z edit: those stay their own
   const moved = new Set(s.zMoves.map((m) => m.id)), skipNow = unfilled(s);

@@ -68,7 +68,22 @@ function sqError(p: P[], c: Seg, u: number[]): number {
   return s;
 }
 
-function fitPiece(p: P[], t1: P, t2: P, tol: number, out: Seg[], depth = 0): void {
+/** a stretch where the curve stays off its points on one side: the run's arc length, and its worst point */
+interface Run { tol: number; len: number }
+function worstRun(p: P[], c: Seg, u: number[], run: Run): number {
+  let best = -1, bestPk = 0, from = -1, sign = 0, peak = -1, pk = 0, L = 0;
+  for (let i = 1; i < p.length; i++) {
+    let r = 0;
+    if (i < p.length - 1) { const d = sub(p[i], bez(c, u[i])), t = bez1(c, u[i]), tl = len(t) || 1; r = (t[0] * d[1] - t[1] * d[0]) / tl; }
+    const sg = Math.abs(r) > run.tol ? Math.sign(r) : 0;
+    if (sg && sg === sign) { L += len(sub(p[i], p[i - 1])); if (Math.abs(r) > pk) { pk = Math.abs(r); peak = i; } continue; }
+    if (sign && L > run.len && pk > bestPk) { best = peak; bestPk = pk; }
+    sign = sg; from = i; peak = i; pk = Math.abs(r); L = 0;
+  }
+  return from >= 0 ? best : -1;
+}
+
+function fitPiece(p: P[], t1: P, t2: P, tol: number, out: Seg[], depth = 0, run?: Run): void {
   if (p.length === 2) { const d = len(sub(p[1], p[0])) / 3; out.push([p[0], add(p[0], mul(t1, d)), add(p[1], mul(t2, d)), p[1]]); return; }
   let u = chord(p), c = generate(p, u, t1, t2), [err, at] = maxError(p, c, u);
   const step = () => { // Newton reparameterisation, then the least-squares handles again
@@ -85,25 +100,32 @@ function fitPiece(p: P[], t1: P, t2: P, tol: number, out: Seg[], depth = 0): voi
   const polish = () => {
     const first = c, sp = p.slice(1).map((q, i) => len(sub(q, p[i]))).sort((x, y) => x - y);
     const gappy = sp[sp.length - 1] > Math.max(4, 8 * sp[sp.length >> 1]);
-    let best = c, be = sqError(p, c, u);
+    let best = c, be = sqError(p, c, u), bu = u;
     for (let k = 0; k < 20; k++) {
       step();
       const e = sqError(p, c, u);
       if (err > tol || e >= be * 0.999 || (gappy && apart(c, first) > tol / 2)) break;
-      best = c; be = e;
+      best = c; be = e; bu = u;
     }
+    // within tolerance everywhere, yet off on one side for a long stretch (a systematic miss, not noise: a 1.5 px
+    // tolerance let a steam stroke's edge sit 1.8 px inside over 15 px): split at the run's worst point
+    const w = run && !gappy && depth <= 12 && p.length >= 8 ? worstRun(p, best, bu, run) : -1;
+    if (w > 0 && w < p.length - 1) { at = w; return false; }
     out.push(best);
+    return true;
   };
-  if (err <= tol) { polish(); return; }
-  for (let k = 0; k < 20; k++) {
+  let done = false;
+  if (err <= tol) done = polish();
+  else for (let k = 0; k < 20; k++) {
     step();
-    if (err <= tol) { polish(); return; }
+    if (err <= tol) { done = polish(); break; }
   }
+  if (done) return;
   if (depth > 12 || p.length < 4) { out.push(c); return; }
   at = Math.max(1, Math.min(p.length - 2, at));
   const tc = mul(tangentAt(p, at), -1);
-  fitPiece(p.slice(0, at + 1), t1, tc, tol, out, depth + 1);
-  fitPiece(p.slice(at), mul(tc, -1), t2, tol, out, depth + 1);
+  fitPiece(p.slice(0, at + 1), t1, tc, tol, out, depth + 1, run);
+  fitPiece(p.slice(at), mul(tc, -1), t2, tol, out, depth + 1, run);
 }
 
 /** Direction of travel at inner point i: derivative of the parabola through i−1, i, i+1 (chord-length spaced), so
@@ -161,6 +183,11 @@ export interface FitOpts {
   anchors?: number[][];
   /** turn the directions at split joints and free ends for a closer fit (default true) */
   tune?: boolean;
+  /** also split where the curve stays more than run.tol off its points on one side for over run.len (scene: a long
+   * systematic miss inside the tolerance) */
+  run?: { tol: number; len: number };
+  /** join two neighbouring segments where one still fits (Potrace § 2.4): fewer anchors (scene) */
+  merge?: boolean;
 }
 
 /** Points (in order, ≥ 2) → Bézier segments. Anchors at extremes with horizontal / vertical handles, then split where
@@ -208,10 +235,11 @@ export function fitCurve(pts: number[][], o: FitOpts = {}): Seg[] {
     const T = last ? null : cuts.get(i)!;
     const piece = p.slice(from, i + 1);
     const t2 = last ? (T1 ? mul(T1, -1) : endTangent([...piece].reverse(), tol)) : mul(T!, -1);
-    fitPiece(piece, t1, t2, tol, out);
+    fitPiece(piece, t1, t2, tol, out, 0, o.run);
     if (!last) t1 = T!;
     from = i;
   }
+  if (o.merge) mergeJoints(out, p, tol, new Set(idx), o.run);
   if (o.tune !== false) tuneTangents(out, p, tol, new Set(idx), !T0, !T1);
   matchCurvature(out, p, tol);
   return extendSegs(out, o.extend);
@@ -219,16 +247,48 @@ export function fitCurve(pts: number[][], o: FitOpts = {}): Seg[] {
 
 /** a segment over points q with fixed end directions: least-squares handles, a few Newton steps; its squared and
  * largest miss */
-function refit(q: P[], t1: P, t2: P): { c: Seg; sq: number; max: number } {
-  let u = chord(q), c = generate(q, u, t1, t2), best = c, bs = sqError(q, c, u), bm = maxError(q, c, u)[0];
+function refit(q: P[], t1: P, t2: P): { c: Seg; sq: number; max: number; u: number[] } {
+  let u = chord(q), c = generate(q, u, t1, t2), best = c, bs = sqError(q, c, u), bm = maxError(q, c, u)[0], bu = u;
   for (let k = 0; k < 8; k++) {
     u = u.map((t, i) => { const d = sub(bez(c, t), q[i]), d1 = bez1(c, t), d2 = bez2(c, t), den = dot(d1, d1) + dot(d, d2); return den ? Math.min(1, Math.max(0, t - dot(d, d1) / den)) : t; });
     c = generate(q, u, t1, t2);
     const s = sqError(q, c, u);
     if (s >= bs * 0.999) break;
-    best = c; bs = s; bm = maxError(q, c, u)[0];
+    best = c; bs = s; bm = maxError(q, c, u)[0]; bu = u;
   }
-  return { c: best, sq: bs, max: bm };
+  return { c: best, sq: bs, max: bm, u: bu };
+}
+
+/** point index each segment ends on (segments start and end on measured points, in order); null if they don't */
+function segEnds(out: Seg[], p: P[]): number[] | null {
+  const ends: number[] = [0];
+  for (let k = 0, i = 0; k < out.length; k++) {
+    const e = out[k][3];
+    let j = i;
+    while (j < p.length - 1 && len(sub(p[j], e)) > 1e-6) j++;
+    ends.push(j); i = j;
+  }
+  return ends[ends.length - 1] === p.length - 1 ? ends : null;
+}
+
+/** Tracer item 6 (2026-12-02, Potrace § 2.4): a joint the fitter split at (not an extreme, not a forced anchor) is
+ * dropped when one segment over both pieces' points, with their outer directions, stays within tolerance (and has no
+ * long one-sided miss): splits are found top-down, so a joint chosen early often turns out not to be needed. */
+export function mergeJoints(out: Seg[], p: P[], tol: number, fixedAt: Set<number>, run?: Run): void {
+  const ends = segEnds(out, p);
+  if (!ends) return;
+  for (let k = 0; k + 1 < out.length; ) {
+    if (fixedAt.has(ends[k + 1])) { k++; continue; }
+    const A = out[k], B = out[k + 1];
+    // a corner (two directions) stays
+    if (dot(norm(sub(A[3], A[2])), norm(sub(B[1], B[0]))) < 0.97) { k++; continue; }
+    const q = p.slice(ends[k], ends[k + 2] + 1);
+    if (q.length < 3) { k++; continue; }
+    const r = refit(q, norm(sub(A[1], A[0])), norm(sub(B[2], B[3])));
+    if (r.max > tol || (run && worstRun(q, r.c, r.u, run) > 0)) { k++; continue; }
+    out.splice(k, 2, r.c);
+    ends.splice(k + 1, 1);
+  }
 }
 
 const rot = (v: P, a: number): P => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)];

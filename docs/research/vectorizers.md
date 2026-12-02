@@ -63,6 +63,71 @@ goal stays a default analyze.
    change the segment count (P5: same anchors, match 97.76 → 97.93 %). The anchor gap left against PerfectVector is
    8 324 vs 7 751, so a merge that stays inside tolerance is the compacting step, and it changes the shape very little.
 
+## Results (2026-12-02)
+
+Measured with `node bench/pv-bench.mjs` (8 images, defaults; macOS 27.2, Node 22.23.3, no Illustrator), which now
+also prints a **defect count** (`bench/pv-defects.mjs`) for ours and for PerfectVector's own SVG, so a fix is
+measured, not only seen:
+
+- **kinks**: joints turning 12°–60° between segments over 1.5 px (neither smooth nor a drawn corner)
+- **spurs**: joints turning back 150° or more next to a segment under 4 px
+- **specks** (filled subpaths under 9 px²) and **slivers** (mean width under 1.5 px)
+- **blobs**: patches where the render misses the clean original, 2 × 2 px or thicker and 6 px² or larger (a 2 × 2
+  opening drops the one-pixel halo along every edge)
+
+A joint or subpath counts only where the render shows an edge within 2 px (one hidden under shapes stacked above it is
+no defect). PerfectVector's arcs are converted to cubics for the count.
+
+| step | anchors | match | defects (kinks · spurs · specks · slivers · blobs) |
+|---|---:|---:|---|
+| 0.7.0 / 0.7.3 | 8 324 | 98.04 % | 3 505 (965 · 59 · 94 · 65 · 2 322) |
+| + run rule (item 3) | 8 960 | 98.20 % | 3 233 (967 · 59 · 94 · 67 · 2 046) |
+| + junctions off the grid (item 1) | 8 936 | 98.23 % | 3 043 (867 · 75 · 95 · 67 · 1 939) |
+| + joined cubics (item 6) | 8 727 | 98.21 % | 3 054 (867 · 76 · 95 · 67 · 1 949) |
+| + double-line gap kept (item 5, part) — **now** | **8 214** | **98.23 %** | **2 918 (826 · 47 · 34 · 63 · 1 948)** |
+| PerfectVector | 7 751 | 99.13 % | 652 (316 · 10 · 31 · 64 · 231) |
+
+The blob count is the gap that is left: ours 1 948, theirs 231. Most of ours are edge stretches 1–2 px off and
+wedges at junctions; some come from the JPEG inputs themselves (the bakery stalk junction is drawn fatter in
+`input.jpg` than in `clean.png`). Recreate suite `est_rmse` (offline, `bench/scene-bench.mjs`): equal on 01, better
+on the other eight (03 0.099 → 0.095, 07 0.100 → 0.097, 08 0.074 → 0.071); segments +0–8 % (03 most).
+Analyze time unchanged within noise (38 s vs 42 s for the 8 images under the same load).
+
+1. **Junctions off the pixel grid — taken** (`subpixel.ts` `moveJunctions`). Where three or more edges meet, each
+   edge's first 10 sub-pixel points give a least-squares line (a curved run gives none); the junction moves to the
+   point nearest all of them, with a weak pull to where it was (a T's two through-edges are one line), at most 1.5 px,
+   never on the image border, and every incident edge gets that point. Points the move left behind the junction go
+   onto the line from it to the first point kept: removing them broke shapes that address an edge's points by index
+   (still life 96.59 → 94.35 % until fixed). Two junctions of one short edge that would meet stay. Kinks 967 → 867.
+   Reach 4 / 6 / 10 points and cap 1 / 1.5 / 2 px tried on fox and bakery: 10 and 1.5 had the fewest defects and anchors.
+2. **A near-straight cubic becomes a line — tried, not taken.** A segment whose points lie within 0.5 px of its chord
+   drawn straight (only where no kink appears: the neighbour's handle turned onto the chord within 4°): match −0.02,
+   defects +68; at 0.3 px no change. The benchmark has few long straight edges and the JPEG wobble is already
+   smoothed out before the fit (`relax`); the wheat-kernel wobble of the real job stays open.
+3. **Price a wobble by its length — taken as the run rule** (`fitCurve` `run`, scene only). The flat 1.5 px tolerance
+   let a coffee steam edge sit 1.8 px inside its points over 15 px. Now a curve within tolerance is still split at
+   its worst point when it stays more than a third of the tolerance off on one side for over 15 px; noise (alternating
+   sides) does not split. Coffee blobs 53 → 15. Tried 0.33 × tol / 8 px (more anchors, same match), 0.25 / 20 px
+   (same). The cut at inflection points was not tried: extremes already cut most S-bends, and it would add anchors.
+4. **2 × 2 checkers — not needed.** The label maps after segmentation hold 0 (fox, lemon, bakery) and 7 (still life)
+   checkered 2 × 2 squares: `mergeRegions` and the mode filter already resolve them. The spurs come from elsewhere
+   (most were made by item 1's junction move and fixed there).
+5. **Broken thin lines — one cause fixed.** The lemon's double lines (two black strokes, a 2–3 px white gap) came
+   back as one thick stroke: `dissolveThin` took the gap for a halo because it is near the paper's colour, though it
+   touches the paper only at its ends (2 % of its outline), and its pixels went to the black round it. The near
+   neighbour now has to run along 5 % of the region's outline or more (20 % kept more real rims: +7 % anchors). This
+   also cut specks 95 → 34 and anchors 8 727 → 8 214. Rejoining dashes into one line, and the automatic stroke for
+   a constant-width band, stay open.
+6. **Join two neighbouring cubics — taken** (`fitcurve.ts` `mergeJoints`, scene only). A joint the fitter split at
+   (not an extreme, not a forced anchor, not a corner) is dropped when one segment over both pieces, with their outer
+   directions, stays within tolerance and passes the run rule: anchors 8 936 → 8 727 for −0.02 % match. Extremes keep
+   their anchors (a designer's horizontal and vertical handles).
+
+Also from the roadmap, same day: `drop < % fill none | fill rF`, `drop in|out circle cx cy r`, `drop out x y w h`
+(scene edits), and a summary hint `text? "text x y w h"` for straight rows of letter-like pieces (4 or more of one
+ink, similar height, side by side; on the benchmark it finds none: the bakery's lettering follows the badge's circle,
+the wordmark's letters are logo-sized).
+
 ## Not taken
 
 - **Vendoring any of these engines**, or shelling out to them. GPL (Potrace, AutoTrace) and AGPL (Vecto since

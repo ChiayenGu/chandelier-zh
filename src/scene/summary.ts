@@ -18,6 +18,47 @@ export function idRanges(ids: number[]): string {
 
 export const alive = (s: Scene) => s.seg.regions.filter((r) => r.area > 0);
 
+/** Lines of text (2026-12-02, roadmap "text in the benchmark"): 4 or more pieces of one ink, each under 1 % of the
+ * image, of similar height (within ±40 % of the line's median), side by side (overlapping by under a fifth of the
+ * narrower, gaps under 0.6 × their height) along a straight
+ * row (centres within a third of the height) — a box wider than three times its height. Only a hint: real jobs box
+ * text for live text (recreate-scene.md § 2), a default analyze traces it. Boxes in image px, widest first. */
+export function textLines(s: Scene, max = 3): number[][] {
+  const total = s.work.w * s.work.h, out: number[][] = [];
+  const byInk = new Map<number, typeof s.seg.regions>();
+  for (const r of s.seg.regions) {
+    const m = s.meta[r.id];
+    if (!r.area || r.area > total * 0.01 || m.drop || m.text || m.placeholder || s.z[r.id] === 0) continue;
+    const h = r.bbox[3] - r.bbox[1] + 1;
+    if (h < 6) continue;
+    if (!byInk.has(m.colour)) byInk.set(m.colour, []);
+    byInk.get(m.colour)!.push(r);
+  }
+  for (const rs of byInk.values()) {
+    if (rs.length < 4) continue;
+    const ht = (r: (typeof rs)[number]) => r.bbox[3] - r.bbox[1] + 1, cy = (r: (typeof rs)[number]) => (r.bbox[1] + r.bbox[3]) / 2;
+    const up = rs.map((_, i) => i), find = (i: number): number => (up[i] === i ? i : (up[i] = find(up[i])));
+    for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+      const a = rs[i], b = rs[j], h = Math.max(ht(a), ht(b));
+      if (Math.min(ht(a), ht(b)) < 0.6 * h || Math.abs(cy(a) - cy(b)) > h / 3) continue;
+      // letters sit side by side: little horizontal overlap (wheat kernels up an ear overlap), gaps under 0.6 × height
+      const gap = Math.max(a.bbox[0], b.bbox[0]) - Math.min(a.bbox[2], b.bbox[2]), narrow = Math.min(a.bbox[2] - a.bbox[0], b.bbox[2] - b.bbox[0]) + 1;
+      if (gap > -0.2 * narrow && gap < 0.6 * h) up[find(i)] = find(j);
+    }
+    const groups = new Map<number, (typeof rs)[number][]>();
+    rs.forEach((r, i) => { const g = find(i); if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(r); });
+    for (const g of groups.values()) {
+      if (g.length < 4) continue;
+      const hs = g.map(ht).sort((x, y) => x - y), med = hs[hs.length >> 1];
+      const line = g.filter((r) => Math.abs(ht(r) - med) <= 0.4 * med);
+      if (line.length < 4) continue;
+      const b = line.reduce((m, r) => [Math.min(m[0], r.bbox[0]), Math.min(m[1], r.bbox[1]), Math.max(m[2], r.bbox[2]), Math.max(m[3], r.bbox[3])], [Infinity, Infinity, -Infinity, -Infinity]);
+      if (b[2] - b[0] + 1 >= 3 * (b[3] - b[1] + 1)) out.push([b[0], b[1], b[2] - b[0] + 1, b[3] - b[1] + 1]);
+    }
+  }
+  return out.sort((x, y) => y[2] - x[2]).slice(0, max);
+}
+
 export function kindOf(s: Scene, id: number): string {
   const m = s.meta[id];
   const p = s.prims[id], shape = p ? (p.kind === 'polygon' ? `poly${p.n}` : p.kind) : s.models?.[id] ?? '';
@@ -66,6 +107,8 @@ export function summary(s: Scene, o: SummaryOpts = {}): string {
   const tiny = drawnRegs.filter((r) => r.area < total * 5e-4);
   if (s.photo && usedColours.length > 6) hints.push(`photo with ${usedColours.length} inks: if the artwork is fewer flat inks rendered with a material (foil, emboss, print on texture), analyze again with colors = that number`);
   if (tiny.length > 60) hints.push(`${tiny.length} regions under 0.05 % (small text or texture): "drop < 0.05", or "text x y w h" over text`);
+  const textBoxes = textLines(s, 2);
+  if (textBoxes.length) hints.push(`text? ${textBoxes.map((b) => `"text ${b.join(' ')}"`).join(' ')} (live text instead of traced letters)`);
   // F38: soft-shaded areas already cut along their creases, one gradient per piece
   const soft = (s.soft ?? []).filter((i) => s.seg.regions[i]?.area > 0 && !s.meta[i].drop);
   if (soft.length) hints.push(`soft shading: ${idRanges(soft)} cut along creases, ${soft.filter((i) => s.meta[i].ramp).length} with a gradient ("rN flat" = flat; "merge rA rB" joins two)`);

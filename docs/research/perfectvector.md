@@ -665,3 +665,19 @@ one-cubic junctions): 28.8 → 29.4 s.
 and beats the best knob (130 vs 153 bad pixels, true miss 0.22 vs 0.24 px). The knob fit was in a local minimum
 (0.22 or 0.28 px on the same points); it now tries three flank-handle starts — the left handle 0.24 → 0.22 px, bad
 pixels 138 → 127.
+
+### 2026-12-02 · Defect count and the open-source tracer items
+
+A **defect count** next to pixel match (`bench/pv-defects.mjs`, printed by `pv-bench` for ours and PerfectVector's
+SVG): kinks, spurs, specks, slivers and error blobs — definitions and the full table in
+[vectorizers.md § Results](vectorizers.md#results-2026-12-02). Then items 1, 3, 5 (part) and 6 of that list, and a
+fix in `dissolveThin` (the gap of a double line). macOS 27.2, Node 22.23.3, no Illustrator:
+
+| | anchors | match | defects |
+|---|---:|---:|---:|
+| 0.7.3 | 8 324 | 98.04 % | 3 505 |
+| now | **8 214** | **98.23 %** | **2 918** |
+| PerfectVector | 7 751 | 99.13 % | 652 |
+
+Per image now: coffee 99.58 %, bakery 97.70, wordmark 99.23, weather 99.09, fox 98.21, lighthouse 99.15, still
+life 96.55, lemon 96.34. Still life has 140 elements (222 before, theirs 222): fewer rims kept apart, same match.

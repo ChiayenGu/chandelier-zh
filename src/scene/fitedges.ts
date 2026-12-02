@@ -11,6 +11,11 @@ export interface FitEdgesOpts {
   tolOf?: (e: Edge) => number;
   /** turning angle that makes a corner (degrees) */
   cornerDeg?: number;
+  /** split a curve that stays off its points on one side for a long stretch (fitCurve's run; tol as a share of the
+   * edge's tolerance) */
+  run?: { tol: number; len: number };
+  /** join neighbouring segments where one still fits (fitCurve's merge) */
+  merge?: boolean;
 }
 
 const sub = (a: number[], b: number[]) => [a[0] - b[0], a[1] - b[1]];
@@ -85,7 +90,7 @@ export const reverseSegs = (segs: Seg[]): Seg[] => segs.map((c) => [c[3], c[2], 
 
 /** Fit every edge: returns segments per edge id, in the edge's own direction. */
 export function fitEdges(pm: PlanarMap, o: FitEdgesOpts = {}): Seg[][] {
-  const tolOf = o.tolOf ?? (() => 1), minDeg = o.cornerDeg ?? 45;
+  const tolOf = o.tolOf ?? (() => 1), minDeg = o.cornerDeg ?? 45, run = o.run, merge = o.merge;
   // through-pairs at junctions: shared tangents (direction of travel along the edge at that end)
   const t0 = new Map<number, number[]>(), t1 = new Map<number, number[]>();
   const atJ = new Map<number, { e: number; start: boolean; dir: number[] }[]>();
@@ -117,13 +122,13 @@ export function fitEdges(pm: PlanarMap, o: FitEdgesOpts = {}): Seg[][] {
     }
   }
   // each edge on its own: spread over the worker pool (pool.ts), returned in edge order
-  const items: EdgeIn[] = pm.edges.map((e) => ({ pts: e.pts, closed: e.closed, tol: tolOf(e), minDeg, t0: t0.get(e.id), t1: t1.get(e.id) }));
+  const items: EdgeIn[] = pm.edges.map((e) => ({ pts: e.pts, closed: e.closed, tol: tolOf(e), minDeg, t0: t0.get(e.id), t1: t1.get(e.id), ...(run ? { run } : {}), ...(merge ? { merge } : {}) }));
   return runAll('edge', items, fitEdgeTask, (x) => x.pts.length);
 }
 
 /** one edge's fit as plain data (what a pool worker gets) */
-export interface EdgeIn { pts: number[][]; closed: boolean; tol: number; minDeg: number; t0?: number[]; t1?: number[] }
-export const fitEdgeTask = (x: EdgeIn): Seg[] => fitEdge({ pts: x.pts, closed: x.closed } as Edge, x.tol, x.minDeg, x.t0, x.t1);
+export interface EdgeIn { pts: number[][]; closed: boolean; tol: number; minDeg: number; t0?: number[]; t1?: number[]; run?: { tol: number; len: number }; merge?: boolean }
+export const fitEdgeTask = (x: EdgeIn): Seg[] => fitEdge({ pts: x.pts, closed: x.closed } as Edge, x.tol, x.minDeg, x.t0, x.t1, x.run, x.merge);
 
 /** moving average over ±r points (staircases of crack midpoints → straight lines); fixed indices keep their place */
 function relax(p: number[][], r: number, closed: boolean, fixed: Set<number>): number[][] {
@@ -153,7 +158,8 @@ function sharpen(p: number[][], i: number, closed: boolean, k = 6): number[] {
   return len(sub(x, p[i])) < 2 ? x : p[i];
 }
 
-function fitEdge(e: Edge, tol: number, minDeg: number, T0?: number[], T1?: number[]): Seg[] {
+function fitEdge(e: Edge, tol: number, minDeg: number, T0?: number[], T1?: number[], runO?: { tol: number; len: number }, merge?: boolean): Seg[] {
+  const run = runO ? { tol: runO.tol * tol, len: runO.len } : undefined
   let p = e.pts;
   // a short edge (≤ 5 points: a small feature's outline is cut into many between junctions, F32) is straight only when
   // it is: one that bows by half a pixel or more gets a curve through its points, with the junction tangents
@@ -169,7 +175,7 @@ function fitEdge(e: Edge, tol: number, minDeg: number, T0?: number[], T1?: numbe
     if (c.length) {
       // start at a corner, split at the others: crisp joints all round
       const r = [...p.slice(c[0]), ...p.slice(0, c[0]), p[c[0]]], cuts = c.map((i) => (i - c[0] + p.length) % p.length).concat(p.length);
-      return pieces(r, cuts, tol);
+      return pieces(r, cuts, tol, run, merge);
     }
     // start at the top (middle of the topmost run), level handles at the seam
     let top = 0;
@@ -180,25 +186,25 @@ function fitEdge(e: Edge, tol: number, minDeg: number, T0?: number[], T1?: numbe
     top = (a + Math.round((((b - a) + p.length) % p.length) / 2)) % p.length;
     p = [...p.slice(top), ...p.slice(0, top), p[top]];
     const dir = Math.sign(p[1][0] - p[p.length - 2][0]) || 1;
-    return fitCurve(p, { tolerance: tol, t0: [dir, 0], t1: [dir, 0] });
+    return fitCurve(p, { tolerance: tol, t0: [dir, 0], t1: [dir, 0], run, merge });
   }
-  if (!c.length) return fitCurve(p, { tolerance: tol, t0: T0, t1: T1 });
+  if (!c.length) return fitCurve(p, { tolerance: tol, t0: T0, t1: T1, run, merge });
   const out: Seg[] = [], cuts = [0, ...c, p.length - 1];
   for (let i = 0; i + 1 < cuts.length; i++) {
     const piece = p.slice(cuts[i], cuts[i + 1] + 1);
-    out.push(...fitCurve(piece.length >= 2 ? piece : [p[cuts[i]], p[cuts[i + 1]]], { tolerance: tol, t0: i === 0 ? T0 : undefined, t1: i + 2 === cuts.length ? T1 : undefined }));
+    out.push(...fitCurve(piece.length >= 2 ? piece : [p[cuts[i]], p[cuts[i + 1]]], { tolerance: tol, t0: i === 0 ? T0 : undefined, t1: i + 2 === cuts.length ? T1 : undefined, run, merge }));
   }
   return out;
 }
 
 /** fit r split at the cut indices (first piece starts at 0, last ends at the last point) */
-function pieces(r: number[][], cuts: number[], tol: number): Seg[] {
+function pieces(r: number[][], cuts: number[], tol: number, run?: { tol: number; len: number }, merge?: boolean): Seg[] {
   const out: Seg[] = [];
   let from = 0;
   for (const c of cuts) {
     const to = Math.min(c, r.length - 1);
     if (to <= from) continue;
-    out.push(...fitCurve(r.slice(from, to + 1), { tolerance: tol }));
+    out.push(...fitCurve(r.slice(from, to + 1), { tolerance: tol, run, merge }));
     from = to;
   }
   return out;

@@ -166,8 +166,10 @@ export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?:
     const share = (q: Region) => (r.nbrs.get(q.id) ?? 0) / Math.max(1, r.perim);
     const between2 = (q: Region) => share(q) >= 0.2 && nb.some((o) => o !== q && share(o) >= 0.2);
     // a thin ring or ribbon close to a solid neighbour's colour (JPEG ringing, a halo): part of that neighbour — between
-    // two shapes up to 3 × minDe, inside one shape (a tonal speck) only up to 2 × minDe
-    if (width < 3 && nb.some((q) => { const d = de76(r.L, r.a, r.b, q.L, q.a, q.b); return d < 2 * minDe || (d < 3 * minDe && between2(q)); })) { dissolve[r.id] = 1; n++; continue; }
+    // two shapes up to 3 × minDe, inside one shape (a tonal speck) only up to 2 × minDe. That neighbour runs along it
+    // (5 % of its outline or more; 20 % kept more rims, +7 % anchors): the white gap of a double line touches the paper only at its ends, and
+    // dissolved, it went to the black round it (lemon line art, 2026-12-02)
+    if (width < 3 && nb.some((q) => { const d = de76(r.L, r.a, r.b, q.L, q.a, q.b); return share(q) >= 0.05 && (d < 2 * minDe || (d < 3 * minDe && between2(q))); })) { dissolve[r.id] = 1; n++; continue; }
     // a JPEG fringe at full resolution is 2–3 px wide: a mixture that thin is a rim, not a stroke
     if (nb.length < 2 || width >= 3.5) continue;
     if (centres && r.group >= 0 && de76(r.L, r.a, r.b, centres[r.group * 3], centres[r.group * 3 + 1], centres[r.group * 3 + 2]) < minDe / 2) continue;

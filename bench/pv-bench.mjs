@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // PerfectVector's public tracer benchmark (perfectvector.com/vtracer-alternative): 8 images, scored with their metrics
 // and their renderer (resvg) — anchors (one per segment end), elements, fill colours, pixel match = share of pixels
-// within 32/255 in every RGB channel of the clean original. `node bench/pv-bench.mjs --check` reproduces their
+// within 32/255 in every RGB channel of the clean original — and our defect count (kinks, spurs, specks, slivers,
+// error blobs: bench/pv-defects.mjs) for ours and PerfectVector's SVGs. `node bench/pv-bench.mjs --check` reproduces their
 // figures.json from their own SVGs (exact on all 24, 2026-11-28). Data: bench/pv-fetch.sh → git-ignored
 // tmp/perfectvector/; plan and findings: docs/research/perfectvector.md.
 //
@@ -14,6 +15,7 @@ import { analyze } from '../dist/scene/analyze.js';
 import { sceneSvg } from '../dist/scene/svg.js';
 import { setThreads } from '../dist/scene/pool.js';
 import { renderSvg, match, svgStats } from './pv-svg.mjs';
+import { defects } from './pv-defects.mjs';
 
 const root = 'tmp/perfectvector', args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : d; };
@@ -25,7 +27,9 @@ if (!existsSync(`${root}/dl/figures.json`)) { console.error('no data: run bench/
 const fig = JSON.parse(readFileSync(`${root}/dl/figures.json`, 'utf8'));
 const ids = args.length ? args : fig.samples.map((s) => s.id);
 const clean = (id) => decodeImage(readFileSync(`${root}/bench/${id}/clean.png`));
-const score = (file, ref) => ({ ...svgStats(file), match: match(renderSvg(file, ref.w), ref) });
+const score = (file, ref) => { const r = renderSvg(file, ref.w); return { ...svgStats(file), match: match(r, ref), def: defects(file, r, ref) }; };
+const pvDef = new Map(); // PerfectVector's own SVG, same defect counts (cached per run)
+const pvDefects = (id, ref) => { if (!pvDef.has(id)) { const f = `${root}/bench/${id}/perfectvector.svg`; pvDef.set(id, defects(f, renderSvg(f, ref.w), ref)); } return pvDef.get(id); };
 const f2 = (v) => v.toFixed(2);
 
 if (check) {
@@ -44,7 +48,8 @@ if (check) {
 }
 
 if (!svgDir) mkdirSync(outDir, { recursive: true });
-const tot = { a: 0, pa: 0, c: 0, pc: 0, e: 0, pe: 0, m: 0, pm: 0 };
+const tot = { a: 0, pa: 0, c: 0, pc: 0, e: 0, pe: 0, m: 0, pm: 0 }, kinds = ['kinks', 'spurs', 'specks', 'slivers', 'blobs'], dt = {}, dp = {};
+for (const x of [...kinds, 'total']) { dt[x] = 0; dp[x] = 0; }
 console.log(`${'image'.padEnd(17)} ${'anchors'.padStart(7)} ${'PV'.padStart(5)}  ${'elems'.padStart(5)} ${'PV'.padStart(4)}  ${'fills'.padStart(5)} ${'PV'.padStart(3)}  ${'match%'.padStart(6)} ${'PV'.padStart(6)}${svgDir ? '' : '     ms'}`);
 for (const id of ids) {
   const ref = clean(id), pv = fig.samples.find((x) => x.id === id).results.perfectvector;
@@ -57,9 +62,12 @@ for (const id of ids) {
     writeFileSync(file, sceneSvg(s));
   }
   const r = score(file, ref);
+  const pd = pvDefects(id, ref);
+  for (const x of [...kinds, 'total']) { dt[x] += r.def[x]; dp[x] += pd[x]; }
   tot.a += r.anchors; tot.pa += pv.anchors; tot.e += r.elements; tot.pe += pv.elements; tot.c += r.fillColors; tot.pc += pv.fillColors; tot.m += r.match; tot.pm += pv.matchPercent;
-  console.log(`${id.padEnd(17)} ${String(r.anchors).padStart(7)} ${String(pv.anchors).padStart(5)}  ${String(r.elements).padStart(5)} ${String(pv.elements).padStart(4)}  ${String(r.fillColors).padStart(5)} ${String(pv.fillColors).padStart(3)}  ${f2(r.match).padStart(6)} ${f2(pv.matchPercent).padStart(6)}${ms}`);
+  console.log(`${id.padEnd(17)} ${String(r.anchors).padStart(7)} ${String(pv.anchors).padStart(5)}  ${String(r.elements).padStart(5)} ${String(pv.elements).padStart(4)}  ${String(r.fillColors).padStart(5)} ${String(pv.fillColors).padStart(3)}  ${f2(r.match).padStart(6)} ${f2(pv.matchPercent).padStart(6)}  ${String(r.def.total).padStart(7)} ${String(pd.total).padStart(4)}${ms}`);
 }
 const k = ids.length;
-console.log(`${'total / mean'.padEnd(17)} ${String(tot.a).padStart(7)} ${String(tot.pa).padStart(5)}  ${String(tot.e).padStart(5)} ${String(tot.pe).padStart(4)}  ${String(tot.c).padStart(5)} ${String(tot.pc).padStart(3)}  ${f2(tot.m / k).padStart(6)} ${f2(tot.pm / k).padStart(6)}`);
+console.log(`${'total / mean'.padEnd(17)} ${String(tot.a).padStart(7)} ${String(tot.pa).padStart(5)}  ${String(tot.e).padStart(5)} ${String(tot.pe).padStart(4)}  ${String(tot.c).padStart(5)} ${String(tot.pc).padStart(3)}  ${f2(tot.m / k).padStart(6)} ${f2(tot.pm / k).padStart(6)}  ${String(dt.total).padStart(7)} ${String(dp.total).padStart(4)}`);
+console.log(`defects ${kinds.map((x) => `${x} ${dt[x]}/${dp[x]}`).join(' · ')} (ours/PV; bench/pv-defects.mjs)`);
 if (!svgDir) console.log(`SVGs: ${outDir}/`);

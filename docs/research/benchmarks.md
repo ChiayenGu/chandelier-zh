@@ -934,10 +934,15 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 | + stroke, band, knob, parts (checkpoint; analyze +85 %) — 2026-11-29 | 8 323 | 70 | 98.04 % |
 | same, built live in Illustrator 29.1.0 → SVG export — 2026-11-29 | 8 261 | 71 | 98.04 % |
 | + pieces of parts as one joined outline (0.7.0) — 2026-11-29 | 8 324 | 70 | 98.04 % |
+| + defect count; junctions off the grid, run rule, joined cubics, double-line gaps — 2026-12-02 | 8 214 | 69 | 98.23 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 
 Per image and the analysis: [perfectvector.md § 3](perfectvector.md#3-where-scene-stands-baseline-2026-11-28).
+
+Defect count (`bench/pv-defects.mjs`, 2026-12-02, same environment; kinks · spurs · specks · slivers · error blobs,
+[vectorizers.md § Results](vectorizers.md#results-2026-12-02)): 0.7.3 3 505 (965 · 59 · 94 · 65 · 2 322), now
+2 918 (826 · 47 · 34 · 63 · 1 948), PerfectVector's SVGs 652 (316 · 10 · 31 · 64 · 231).
 
 ## 2l. `scene analyze` time, worker pool — 2026-11-29
 

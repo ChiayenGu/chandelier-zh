@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-30 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
+Last updated: 2026-12-02 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
 
 Current release: **0.7.3** (2026-12-01). What each release added and the dated log of every change:
 [CHANGELOG](../CHANGELOG.md). Known bugs and unverified parts: [bugs.md](bugs.md).
@@ -27,8 +27,8 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 ### Vectorization parity with PerfectVector (owner, 2026-11-28)
 
 Goal: `scene` on flat art as clean as PerfectVector, no settings — on their public 8-image benchmark mean match
-≥ 99.0 % (0.7.0: 98.04, baseline 96.82, theirs 99.13), total anchors ≤ 8 000 (0.7.0: 8 324, baseline 19 118,
-theirs 7 751). Findings, baseline and the
+≥ 99.0 % (2026-12-02: 98.23, 0.7.0: 98.04, baseline 96.82, theirs 99.13), total anchors ≤ 8 000 (2026-12-02:
+8 214, 0.7.0: 8 324, baseline 19 118, theirs 7 751); defects 2 918 vs theirs 652 (`pv-bench` prints both). Findings, baseline and the
 plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, score `node bench/pv-bench.mjs`.
 
 - [x] ✅ P0 harness (2026-11-28): their scorer reproduced exactly (`pv-bench --check`), scene → SVG offline, live
@@ -52,18 +52,24 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   14 anchors, bad pixels vs clean only −3 %; stalks 12 and 13 went 15 → 12). Needs a model kind that fits it or a
   per-part gate that allows it without the steps and filled notches seen before; gain at most 2–3 anchors on one
   stalk ([perfectvector.md](research/perfectvector.md))
-- [ ] ⏳ Visual defects the pixel metric hides (owner, 2026-11-29, live P5 run): (1) kinks and steps at junctions —
+- [x] ✅ Defect count next to pixel match (2026-12-02): `bench/pv-defects.mjs`, printed by `pv-bench` for ours and
+  PerfectVector's SVG — kinks, spurs, specks, slivers, error blobs ([vectorizers.md § Results](research/vectorizers.md#results-2026-12-02))
+- [ ] 🔄 Visual defects the pixel metric hides (owner, 2026-11-29, live P5 run): (1) kinks and steps at junctions —
   vertices on the pixel grid, pieces meeting without a smooth continuation (fox ears, scarf over the outline); (2)
   lumpy bands — a constant-width outline traced as two wobbling edges (an automatic `stroke` for such bands, F18);
   (3) spurs and slivers at three-way junctions (fox head, orange under an eye); (4) thin lines broken into dashes and
-  specks (still-life veins). Needs a defect count next to pixel match (kinks, spurs, specks, width wobble) so a fix
-  is measured, not only seen. Fixes from open-source tracers, next section
-- [ ] ⏳ Scene edit gaps found on the bakery real job (2026-11-29): `drop < %` takes no `fill none` (thin dark lines
-  between shapes got the colour they sit on); a "drop everything outside this circle / box" edit (letters straddle
-  any box that spares the artwork); smoother outlines on JPEG artwork (the wheat's kernel edges follow its wobble)
+  specks (still-life veins). 2026-12-02: 3 505 → 2 918 (kinks 965 → 826, spurs 59 → 47, specks 94 → 34, blobs
+  2 322 → 1 948; PerfectVector 652); what is left is mostly error blobs. Owner's look at a live build: open
+- [x] ✅ Scene edit gaps found on the bakery real job (2026-11-29; done 2026-12-02): `drop < % fill none | fill rF`;
+  `drop in|out circle cx cy r` and `drop out x y w h` (every region wholly inside / outside)
+- [ ] ⏳ Smoother outlines on JPEG artwork (the bakery job's wheat kernel edges follow its wobble): line reversion
+  tried 2026-12-02 and not taken (no gain on the benchmark, [vectorizers.md](research/vectorizers.md#results-2026-12-02));
+  needs the real job's image to measure
 - [ ] ⏳ Text in the benchmark: real jobs box text for live text (`text x y w h`, text on a path for curved text —
   recreate-scene.md § 2–3); pv-bench runs defaults, so letters come back as traced shapes (as PerfectVector's do).
-  An automatic "looks like text" hint/box would make the default closer to a real job
+  An automatic "looks like text" hint/box would make the default closer to a real job. 2026-12-02: a summary hint
+  `text? "text x y w h"` for straight rows of letter-like pieces (finds none on the benchmark: the bakery's lettering
+  follows the badge's circle); curved text and boxing by default stay open (the default is the owner's call)
 - [ ] ⏳ P6 gate: recreate suite owner verdicts (live-scene and the benchmarks.md table done for 0.7.0)
 
 ### From open-source tracers (2026-11-30)
@@ -74,20 +80,23 @@ what they still do and we skip; each is scored on `pv-bench` and on the defect c
 in the pipeline, and what was not taken (vendoring, arcs, speckle deletion, a learned model):
 [vectorizers.md](research/vectorizers.md).
 
-- [ ] ⏳ Junctions off the pixel grid (defect 1). A vertex moves to the crossing of least-squares lines through its
-  flanks, and every edge into a 3-way junction agrees on that point (`subpixel.ts` and `sharpen` leave the junction
-  on the lattice). Corners re-detected on the sub-pixel points, so a chamfered right angle is not rounded off
-- [ ] ⏳ A near-straight cubic becomes a line (JPEG wheat wobble; the edit gap below). After `fitCurve`, a segment
-  within ~0.5 px of its chord is one line. The ≤ 5-point case already does this
-- [ ] ⏳ Cut a chain where its turn changes sign, and price a wobble by length as well as height, so one cubic cannot
-  S-bend and a long 1 px JPEG wave loses to a straight line (lumpy bands, defect 2). Tolerance today is a flat 1.5 px
-- [ ] ⏳ Resolve a 2×2 checker before the boundary walk (spurs and slivers, defect 3): connect the locally rarer colour,
-  instead of letting the pixels form a one-pixel spur that `mergeRegions` then judges by size and ΔE
-- [ ] ⏳ Rejoin a broken thin line, then the existing `stroke` model with no hand edit (dashes and specks, defect 4;
-  the automatic stroke for a constant-width band, F18). A weak pixel stays when it bridges two strong ones. Speckle
-  deletion is the opposite and stays out
-- [ ] ⏳ Join two neighbouring cubics when one stays inside tolerance (Potrace's last pass). Tangent tuning does not
-  change the segment count; the anchor gap left is 8 324 vs 7 751
+Results of all six (2026-12-02): [vectorizers.md § Results](research/vectorizers.md#results-2026-12-02).
+
+- [x] ✅ Junctions off the pixel grid (defect 1; 2026-12-02, `subpixel.ts` `moveJunctions`): a junction of three or
+  more edges moves onto the least-squares lines of its edges (≤ 1.5 px), every edge gets that point — kinks 967 → 867
+- [x] ❌ A near-straight cubic becomes a line (2026-12-02): tried at 0.5 and 0.3 px, no gain (match −0.02, defects
+  +68 at 0.5); not taken
+- [x] ✅ Price a wobble by its length (2026-12-02, `fitCurve` `run`): a curve off its points by over a third of the
+  tolerance on one side for over 15 px is split — match 98.04 → 98.20 %. The cut at inflections was not tried
+  (extremes already cut most S-bends; it adds anchors)
+- [x] ❌ Resolve a 2×2 checker before the boundary walk: measured 0–7 checkers per image after segmentation, so nothing
+  to resolve; the spurs had other causes
+- [ ] 🔄 Rejoin a broken thin line, then the existing `stroke` model with no hand edit (dashes and specks, defect 4;
+  the automatic stroke for a constant-width band, F18). 2026-12-02: a double line's white gap is no longer dissolved
+  into the black round it (`dissolveThin`: the near-colour neighbour must run along 5 % of its outline) — specks
+  95 → 34, anchors −513. Rejoining dashes and the automatic stroke: open
+- [x] ✅ Join two neighbouring cubics when one stays inside tolerance (2026-12-02, `fitcurve.ts` `mergeJoints`):
+  anchors 8 936 → 8 727, match −0.02; extremes keep their anchors
 
 ### The skill for other agents (owner, 2026-12-01)
 
