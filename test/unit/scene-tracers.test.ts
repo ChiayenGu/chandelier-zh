@@ -136,3 +136,20 @@ describe('sameInks: two dark inks', () => {
     expect(ink(220, 140)).not.toBe(ink(80, 100));
   });
 });
+
+describe('fit tolerance by edge contrast (0.8 step 5)', () => {
+  it('black on paper fits at half the tolerance, two near tones at twice it; a tolerance edit or a region tol is kept', async () => {
+    const { fitTol, edgeContrast } = await import('../../src/scene/analyze.js');
+    const NEAR: RGB = [235, 225, 210];
+    const s = analyze(paint(300, 200, [ellipse(90, 100, 50, 50, INK), ellipse(210, 100, 50, 50, NEAR)], { bg: BG, ss: 2 }), P0, { dir: '/dev/null', path: 'x' });
+    const id = (x: number, y: number) => s.seg.map[y * s.work.w + x], bg = id(5, 5), dark = id(90, 100), near = id(210, 100);
+    expect(edgeContrast(s, { left: dark, right: bg })).toBeGreaterThanOrEqual(128);
+    expect(fitTol(s, { left: dark, right: bg })).toBeCloseTo(s.tol / 2);
+    expect(fitTol(s, { left: near, right: bg })).toBeCloseTo(s.tol * 2);
+    s.meta[dark].tol = 1.2;
+    expect(fitTol(s, { left: dark, right: bg })).toBeCloseTo(1.2);
+    applyEdits(s, ['tolerance 1.5']);
+    expect(s.tolSet).toBe(true);
+    expect(fitTol(s, { left: near, right: bg })).toBeCloseTo(1.5);
+  });
+});

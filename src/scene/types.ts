@@ -74,6 +74,8 @@ export interface Scene {
   tile: boolean;
   /** global tolerance (px) */
   tol: number;
+  /** the tolerance was set by a `tolerance` edit: fitted as given, not by edge contrast */
+  tolSet?: boolean;
   /** tolerance per region pair "a,b" (refine tightens edges that miss) */
   edgeTol?: Record<string, number>;
   edits: string[];

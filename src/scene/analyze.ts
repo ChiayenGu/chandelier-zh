@@ -369,6 +369,26 @@ export function sameInks(s: Scene, minInner: number): number {
 
 export const colourRgb = (s: Scene, id: number) => { const c = s.colours[s.meta[id].colour]; return labToRgb(c.L, c.a, c.b); };
 
+/** An edge's fit tolerance (px): one set for the pair (refine) or a region (edit) as given; else the scene's, which
+ * follows the edge's contrast unless a `tolerance` edit set it (0.8 step 5, 2026-12-02). A 0.5 px miss between black
+ * and paper is a visible grey seam, between two near tones it is not; since the sub-pixel points are within ~0.2 px
+ * (step 3), the loose fit was the larger error: half the tolerance where the inks differ by 128 or more in a
+ * channel, twice it where they differ less */
+export function fitTol(s: Scene, e: { left: number; right: number }): number {
+  const pair = s.edgeTol?.[e.left < e.right ? `${e.left},${e.right}` : `${e.right},${e.left}`];
+  if (pair !== undefined) return pair;
+  const own = [e.left, e.right].filter((r) => r >= 0 && s.meta[r].tol !== undefined).map((r) => s.meta[r].tol!);
+  if (own.length) return Math.min(...own, s.tol);
+  return s.tolSet ? s.tol : s.tol * (edgeContrast(s, e) >= 128 ? 0.5 : 2);
+}
+
+/** largest channel difference (0–255) of an edge's two inks; 255 against the outside */
+export function edgeContrast(s: Scene, e: { left: number; right: number }): number {
+  if (e.left < 0 || e.right < 0) return 255;
+  const a = colourRgb(s, e.left), b = colourRgb(s, e.right);
+  return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+}
+
 /** apply z moves to the automatic order */
 export function applyZ(s: Scene, auto: number[]): number[] {
   const order = auto.map((_, i) => i).sort((a, b) => auto[a] - auto[b]);
@@ -424,11 +444,10 @@ export function recompute(s: Scene): void {
   s.seg.regions = regionStats(s.seg.map, w, h, s.seg.regions.length, s.lab, s.quant.labels);
   const gm = geometryMap(s);
   s.pm = planarMap(gm, w, h);
-  const tolOf = (e: { left: number; right: number }) => s.edgeTol?.[e.left < e.right ? `${e.left},${e.right}` : `${e.right},${e.left}`] ?? Math.min(...[e.left, e.right].map((r) => (r >= 0 ? s.meta[r].tol ?? s.tol : s.tol)));
   // P2: fitted to the sub-pixel edge between the two inks (a gradient's or the outside's edges keep their cracks)
   const sub = s.params.subpixel === false ? s.pm : { ...s.pm, edges: subpixelEdges(s.pm, s.work, (r) => (s.meta[r] && !s.meta[r].ramp ? colourRgb(s, r) : null)) };
   // a curve may miss its points by the tolerance, but not by a third of it on one side for over 15 px (2026-12-02)
-  s.fits = fitEdges(sub, { tolOf, run: { tol: 1 / 3, len: 15 }, merge: true });
+  s.fits = fitEdges(sub, { tolOf: (e) => fitTol(s, e), run: { tol: 1 / 3, len: 15 }, merge: true });
   // P3: same-ink pieces linked through what lies on them are one shape — not a gradient, a translucent layer, a logo,
   // a forced primitive, a named region, one not drawn, one given a z edit: those stay their own
   const moved = new Set(s.zMoves.map((m) => m.id)), skipNow = unfilled(s);

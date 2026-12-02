@@ -62,7 +62,8 @@ no scene). Layout jobs (calendars, cards, panels) don't need it.
 4. **Refine.** `preview {reference}` once; `scene {action: "refine", id}` corrects inks shifted by colour conversion,
    re-fits edges that miss and rebuilds; it undoes the kind of fix that makes the scene worse (`reverted: "inks"` or `"edges"`, or `true` for all), reports an ink
    that misses by far on its only region instead of moving it, and names inks whose regions disagree (shading: give
-   them their own ink or a ramp). A tolerance you set (`tolerance rN 3`) wins.
+   them their own ink or a ramp). A tolerance you set (`tolerance rN 3`) wins. The default tolerance follows each edge's
+   contrast (half on black against paper, twice between near tones); `tolerance 1.5` sets one for every edge.
    Refine also corrects inks you only named or set by hand (`r9 = #231612` for hair, lips) — only an ink set to an
    existing swatch (`c0 = swatch:Name`) is never changed: make every ink you sampled on purpose a swatch first. Check every ink refine changed in a close-up (on a soft-shaded
    face it once turned a skin shadow into a dark brown patch).

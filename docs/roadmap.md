@@ -27,8 +27,8 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 ### Vectorization parity with PerfectVector (owner, 2026-11-28)
 
 Goal: `scene` on flat art as clean as PerfectVector, no settings — on their public 8-image benchmark mean match
-≥ 99.0 % (2026-12-02: 98.39, 0.7.0: 98.04, baseline 96.82, theirs 99.13), total anchors ≤ 8 000 (2026-12-02:
-7 600, 0.7.0: 8 324, baseline 19 118, theirs 7 751); defects 2 535 vs theirs 652 (`pv-bench` prints both). Findings, baseline and the
+≥ 99.0 % (2026-12-02: 98.60, 0.7.0: 98.04, baseline 96.82, theirs 99.13), total anchors ≤ 8 000 (2026-12-02:
+8 413, 0.7.0: 8 324, baseline 19 118, theirs 7 751); defects 2 256 vs theirs 652 (`pv-bench` prints both). Findings, baseline and the
 plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, score `node bench/pv-bench.mjs`.
 
 - [x] ✅ P0 harness (2026-11-28): their scorer reproduced exactly (`pv-bench --check`), scene → SVG offline, live
@@ -74,7 +74,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
 
-Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.39), anchors ≤ 8 000 (7 600 ✅), defects ≤ 1 800 (2 535);
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.60 ✅), anchors ≤ 8 000 (8 413), defects ≤ 1 800 (2 256);
 recreate suite est_rmse equal or better; the owner's look at a live build.
 
 - [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
@@ -91,7 +91,12 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
 - [x] ✅ Extra, bulge, junction (2026-12-02): the largest patches (the fox wedge, the bakery pin) were one dark colour
   split into two inks stacked apart; two dark inks (L < 25) now fold up to ΔE 8 — match 98.37 → 98.39 %, anchors
   8 074 → 7 600, defects 2 666 → 2 535. Bulge and junction left: 30 and 39 small patches
-- [x] ✅ Anchors back under 8 000 (7 600, 2026-12-02)
+- [x] ✅ Anchors back under 8 000 (7 600, 2026-12-02) — spent again by step 5 (8 413)
+- [x] ✅ Step 5, the lemon's lines (2026-12-02): its edges sit right on average (moving the threshold, coverage-placed
+  thin strokes and gap keeping measured, not taken); the loss was fit precision. The default fit tolerance follows
+  the edge's contrast: half on edges whose inks differ by ≥ 128 in a channel, twice on the rest — match 98.39 →
+  98.60 %, defects 2 535 → 2 256, anchors 7 600 → 8 413 (lemon 96.33 → 96.96)
+- [ ] ⏳ Anchors under 8 000 again without losing match: fewer anchors on low-contrast and long smooth edges
 
 ### From open-source tracers (2026-11-30)
 

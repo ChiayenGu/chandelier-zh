@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { analyze } from '../../src/scene/analyze.js';
+import { analyze, fitTol } from '../../src/scene/analyze.js';
 import { applyEdits } from '../../src/scene/edits.js';
 import { measure, refine } from '../../src/scene/refine.js';
 import { rgbLab } from '../../src/scene/color.js';
@@ -16,11 +16,12 @@ describe('refine', () => {
     const segs = s.fits[e.id];
     const a = segs[0][0], b = segs[segs.length - 1][3];
     s.fits[e.id] = [[a, [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], [a[0] + (2 * (b[0] - a[0])) / 3, a[1] + (2 * (b[1] - a[1])) / 3], b]]; // a bad fit: one straight segment
+    const was = fitTol(s, e); // the tolerance the edge was fitted at (by its contrast)
     const m1 = measure(s, s.render), bad = m1.edges.find((x) => x.e === e.id)!;
     expect(bad.dev).toBeGreaterThan(1.5); // the search spans ±3 px around the curve
     const rep = refine(s, m1);
     expect(rep.fixed.some((f) => f.what === `edge r${e.left}|r${e.right}`)).toBe(true);
-    expect(s.edgeTol![e.left < e.right ? `${e.left},${e.right}` : `${e.right},${e.left}`]).toBe(0.75);
+    expect(s.edgeTol![e.left < e.right ? `${e.left},${e.right}` : `${e.right},${e.left}`]).toBe(Math.max(0.4, was / 2));
     const now = measure(s, s.render).edges.find((x) => x.left === e.left && x.right === e.right)!;
     expect(now.dev).toBeLessThan(1);
   });

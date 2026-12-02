@@ -193,7 +193,7 @@ export function applyEdits(s: Scene, edits: string[]): EditResult {
       if (ink.test(what)) s.colours[inkId(what)].name = text; else s.meta[region(what)].name = text;
     } else if (head === 'tolerance') {
       // a tolerance you set wins over the ones refine tightened
-      if (t.length === 2) { const v = +t[1]; if (!(v > 0)) fail('tolerance must be > 0 (px)'); s.tol = v; s.edgeTol = {}; }
+      if (t.length === 2) { const v = +t[1]; if (!(v > 0)) fail('tolerance must be > 0 (px)'); s.tol = v; s.tolSet = true; s.edgeTol = {}; }
       else {
         const id = region(t[1]), v = +t[2];
         if (!(v > 0)) fail('tolerance must be > 0 (px)');
@@ -279,6 +279,6 @@ function restore(s: Scene): void {
   s.seg.regions = regionStats(s.seg.map, s.work.w, s.work.h, i.meta.length, s.lab, s.quant.labels);
   s.colours = JSON.parse(JSON.stringify(i.colours));
   s.meta = JSON.parse(JSON.stringify(i.meta));
-  s.tol = i.tol;
+  s.tol = i.tol; s.tolSet = false;
   s.zMoves = []; s.tile = false; s.edgeTol = {}; s.textBoxes = []; s.edits = [];
 }

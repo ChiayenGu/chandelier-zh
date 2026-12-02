@@ -4,7 +4,7 @@
 // image edge is re-fitted tighter. The caller rebuilds once.
 import { bez } from '../fitcurve.js';
 import { de76, rgbToLab, type Lab } from './color.js';
-import { recompute } from './analyze.js';
+import { recompute, fitTol } from './analyze.js';
 import type { Img } from '../image.js';
 import type { Scene } from './types.js';
 
@@ -121,10 +121,10 @@ export function refine(s: Scene, m: Measure, threshold = 6): RefineReport {
   const tightened = new Map<string, { prev: number | undefined; dev: number; fix: RefineReport['fixed'][number] }>();
   for (const e of m.edges) {
     if (s.meta[e.left].tol !== undefined || s.meta[e.right].tol !== undefined) continue;
-    if (e.dev <= Math.max(1, s.tol)) continue; // misses the image edge by more than its own tolerance
+    if (e.dev <= Math.max(1, fitTol(s, e))) continue; // misses the image edge by more than its own tolerance
     const key = e.left < e.right ? `${e.left},${e.right}` : `${e.right},${e.left}`;
     if (tightened.has(key)) { tightened.get(key)!.dev = Math.max(tightened.get(key)!.dev, e.dev); continue; } // one pair, several edges: halve once
-    const now = s.edgeTol[key] ?? s.tol;
+    const now = s.edgeTol[key] ?? fitTol(s, e);
     if (now <= 0.4) { left.push({ r: e.left, why: `edge r${e.left}|r${e.right} ${e.dev} px off at tolerance ${now}` }); continue; }
     tightened.set(key, { prev: s.edgeTol[key], dev: e.dev, fix: { what: `edge r${e.left}|r${e.right}`, why: '' } });
     s.edgeTol[key] = Math.max(0.4, now / 2);

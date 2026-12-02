@@ -791,3 +791,46 @@ and these pairs are 6–8 apart. Now two inks whose interiors are both under L 2
 The other six images are unchanged (no second dark ink). Error patches: extra 3 118 → 1 428 px since step 2. Recreate
 suite est_rmse unchanged on all nine (09: 395 → 394 segments). Kinks 772 → 687, spurs 42 → 20. Anchors are under
 the 0.8 target (8 000) for the first time. What is left in shape fits is small (bulge 30 patches, junction 39).
+
+### 2026-12-02 · 0.8 step 5 (the lemon's lines): fit tolerance by edge contrast — taken
+
+Where the lemon loses to PerfectVector, by error pixel (clean vs render, a channel off by over 32), ours / theirs:
+too light on strokes up to 3 px 4 232 / 466; light in both but off by over 32 (anti-aliased edge pixels) 14 312 /
+8 459; dark in both 10 045 / 9 127; overall too light 22 029 / 10 157, too dark 14 667 / 11 513. Tried and not taken:
+
+| try | result |
+|---|---|
+| the edge at 0.4 / 0.3 of the mix instead of 0.5 (strokes thicker) | every image worse: mean 98.14 / 97.55 %, lemon 95.85 / 94.77 |
+| the edge at 0.57 (thinner) | mean down, lemon 96.00 |
+| thin strokes placed by ink coverage (the ink across a stroke sums to its width and centres on its middle), per region (width < 2.5–3.5 px) | no change: the lemon's hairlines are part of its one line network, 4.3 px wide on average |
+| the same per point (the profile crosses back within 3 / 4.5 px) | lemon 96.31 / 96.30 (from 96.33), rest equal |
+| thin light gaps between lines | 2 584 gap pixels in the clean lemon; 6.5 % lost in segmentation and 10 % in drawing: ~420 px, not the gap |
+
+So the edges are in the right place on average: 0.5 is the best threshold. What the lemon spends is
+precision: PerfectVector uses 3 152 anchors on it to our 1 232, and the fit (tolerance 1.5 px) moved the curve 0.26 px
+on average from sub-pixel points that were within 0.18 (§ step 3 table). The whole benchmark by tolerance:
+
+| tolerance × | match | anchors | defects |
+|---|---:|---:|---:|
+| 1 (before) | 98.39 % | 7 600 | 2 535 |
+| 0.8 | 98.49 % | 8 098 | 2 401 |
+| 0.7 | 98.53 % | 8 389 | 2 333 |
+| 0.6 | 98.58 % | 8 779 | 2 313 |
+| 0.5 | 98.62 % | 9 277 | 2 247 |
+| 0.5 where the inks differ by ≥ 128 in a channel, else 1 | 98.61 % | 8 707 | 2 258 |
+| same, ≥ 96 / ≥ 160 | 98.61 / 98.59 % | 8 857 / 8 568 | |
+| 0.5 at ≥ 128, else 1.4 | 98.61 % | 8 552 | 2 269 |
+| **0.5 at ≥ 128, else 2 (kept)** | **98.60 %** | **8 413** | **2 256** |
+| 0.55 at ≥ 128, else 2 | 98.58 % | 8 253 | 2 264 |
+| 90 / contrast, clamped 0.5–2 | 98.61 % | 8 545 | 2 251 |
+
+A 0.5 px miss between black and paper is a grey seam; between two near tones it stays under the benchmark's 32 and
+under the eye. Per image (before → after): lemon 96.33 → 96.96, fox 98.48 → 98.74, bakery 98.25 → 98.45, still life
+96.81 → 96.92, weather 99.29 → 99.43, wordmark 99.26 → 99.40, coffee 99.59 → 99.66, lighthouse 99.15 → 99.16. Error
+patches: edge 13 852 → 9 575 px. Recreate suite est_rmse better on eight of nine (01 0.071 → 0.068, 09 0.043 → 0.040),
+03 equal; segments +2 % (calendars +16 %, packaging and ribbons fewer). CPU per analysis +6–14 %.
+
+Only the default tolerance follows contrast (`fitTol`): one set by a `tolerance` edit (scene-wide, flag `tolSet`, kept
+in the store), per region, or per edge by refine is used as given, and refine halves the tolerance the edge was
+actually fitted at. Anchors are now over the 0.8 target (8 413 > 8 000): the trade is match + 0.21 and defects −279
+for +813 anchors.
