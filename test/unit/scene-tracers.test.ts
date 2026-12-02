@@ -201,3 +201,46 @@ describe('dissolveThin: a thin outline in pieces of several dark inks (0.8 step 
     expect(dark).toBeGreaterThan(0.9 * 108 * 3);
   });
 });
+
+describe('owner verdicts on the step 9 live build (0.8 step 10)', () => {
+  it('dark quantizer clusters within ΔE 11 fold into the larger before regions; a light one and a far dark one stay', async () => {
+    const { foldDark } = await import('../../src/scene/analyze.js');
+    // 0: paper, 1: outline brown L13, 2: same outline L11 (ΔE ~8), 3: dark green L14 (far), 4: near-black L6 (ΔE ~11 from 2)
+    const centres = new Float32Array([99, 0, 0, 13, 20, 17, 11, 14, 12, 14, -10, 8, 6, 9, 4]);
+    const labels = new Uint8Array([0, 1, 2, 3, 4, 1, 2]);
+    const q = foldDark({ k: 5, centres, counts: [100, 50, 40, 30, 10], labels }, 11);
+    expect(q.k).toBe(3);
+    // the outline's three clusters are one label now; paper and the green keep theirs
+    expect(new Set([q.labels[1], q.labels[2], q.labels[4], q.labels[5], q.labels[6]]).size).toBe(1);
+    expect(q.labels[0]).not.toBe(q.labels[1]);
+    expect(q.labels[3]).not.toBe(q.labels[1]);
+    // the larger cluster keeps its centre (a mean would move the ink)
+    const ink = q.labels[1];
+    expect([q.centres[ink * 3], q.centres[ink * 3 + 1], q.centres[ink * 3 + 2]]).toEqual([13, 20, 17]);
+  });
+  it('a side with nearly parallel end tangents gets handles no longer than itself', async () => {
+    const { cubicT } = await import('../../src/scene/models.js');
+    const chain: P[] = Array.from({ length: 30 }, (_, i) => [i, Math.sin(i / 5) * 0.2]);
+    const c = cubicT(chain, chain[0], chain[29], [1, 0], [1, 1e-9]);
+    const h = Math.max(Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]), Math.hypot(c[3][0] - c[2][0], c[3][1] - c[2][1]));
+    expect(h).toBeLessThanOrEqual(30);
+  });
+  it('a thin line of a large region\'s ink, alone on the paper and under the minimum area, is kept', async () => {
+    const { mergeRegions } = await import('../../src/scene/regions.js');
+    // the lemon's numbers: the line's mean is lightened by its anti-aliased rim (L 32 vs the ink's 8), so by colour it is
+    // nearer the paper than any large region and used to join it
+    const reg = (id: number, area: number, perim: number, L: number, group: number, bbox: number[], nbrs: [number, number][]) =>
+      ({ id, area, perim, L, a: 0, b: 0, group, bbox, nbrs: new Map(nbrs), cx: 0, cy: 0, homog: 0, pole: [0, 0], depth: 0, touchesBorder: false });
+    const regions = [
+      reg(0, 900000, 8000, 99, 0, [0, 0, 999, 999], [[1, 4000], [2, 44]]),
+      reg(1, 60000, 4000, 8, 1, [10, 10, 990, 990], [[0, 4000]]),
+      reg(2, 40, 44, 32, 1, [400, 499, 419, 500], [[0, 44]]),
+      // a speck of the same ink, not line-shaped: joins the paper as before
+      reg(3, 30, 22, 32, 1, [600, 600, 605, 605], [[0, 22]]),
+    ];
+    regions[0].nbrs.set(3, 22);
+    const root = mergeRegions(regions as never, 50, 3);
+    expect(root[2]).toBe(2);
+    expect(root[3]).toBe(0);
+  });
+});

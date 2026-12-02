@@ -990,3 +990,48 @@ eight builds, `node bench/pv-bench.mjs --svg tmp/perfectvector/out/live-step9`. 
 Per image live = offline on match; anchors differ on the fox (768 vs 773) and the still life (3 897 vs 3 898, one
 one-segment speck the build leaves out). Analyze 1.2–8.5 s per image, 2 calls each (the wordmark 3: re-analysed at
 its size).
+
+### 2026-12-02 · 0.8 step 10: the owner's look at the live build — gaps in lines, fringe artifacts, lost elements
+
+Owner, on the step 9 live artboards: "fox — some gaps in lines; bakery — some pixel artifacts; lemon — loses some
+elements" (now on the artboards' labels). What each was, and what was taken:
+
+- **Fox: gaps in lines — taken.** The thin tapered strokes (fur lines on the body) ended short. JPEG noise spreads a
+  dark outline over several near-black quantizer clusters (fox: L 13, 11, 6, ΔE 8–11 apart); where the stroke is
+  thin, the clusters alternate in pieces too small to keep, and the orange round them took them. `sameInks` already
+  folds such inks (step 4), but after the pieces are gone. `foldDark` (analyze.ts) now folds dark clusters (both
+  centres L < 25) within ΔE 11 into the larger *before* regions; the larger keeps its centre (a count-weighted mean
+  moved the bakery navy toward its fringe, and the sub-pixel edge between yellow and navy with it). ΔE 9 / 11 / 12:
+  match 98.74 / 98.73 / 98.73 %, anchors 7 639 / 7 540 / 7 540. Fox 98.96 → 99.13 %, 768 → 570 anchors, 8 fills (=
+  PerfectVector), defects 178 → 109; bakery 98.55 → 98.62 %, defects 273 → 207.
+- **Lemon: lost elements — taken.** Whole hatch lines and leaf veins alone on the paper (2 px wide, 30–45 px long,
+  under the 50 px minimum area) joined the paper in `mergeRegions`: a small far-coloured patch stays only when a
+  large region is near its *mean*, and a thin line's mean is lightened by its anti-aliased rim (step 2: L 32 vs the
+  ink's 8). Such a patch now stays when it is line-like (≤ 3 px wide, ≥ 8 px long, ≥ 12 px), has one neighbour (alone
+  on its ground: a fringe sliver along an edge has two — without this rule the lighthouse kept 9 orange-brown slivers
+  round its windows, defects 46 → 72) and its quantized ink is a large region's. Step 2 measured this rule (+0.09 %
+  lemon) and left it for its anchors; the owner's verdict and the anchor margin change that trade. Lemon: 59 → 68
+  paths, 1 624 → 1 729 anchors, 97.10 → 97.11 %; defects 685 → 765, mostly slivers (the kept lines are under 1.5 px
+  wide on average, as the defect count defines a sliver). Their faint tapered tails are still lost (grey, quantized to
+  paper): the lines come back shorter and thinner than the original — a stroke-width model's job.
+- **Bakery: pixel artifacts — partly.** Thin strips 1–2 px wide in fringe colours (olive `#1f260c`, grey `#9e9679`,
+  near-black, light yellow) along the yellow / navy edges, often two layers deep (yellow | grey | black | navy), so no
+  strip runs between two solid shapes and `dissolveThin` keeps them; the bakery draws 9 inks, PerfectVector 4. Tried,
+  not taken: protecting an ink of its own only when it forms a solid shape somewhere (no change), and letting a
+  neighbouring thin strip count toward the far side (weather and still life better, fox −0.03, lemon −0.05, bakery 10
+  inks). Open.
+- **A crash found on the way — fixed.** Recreate-suite case 07 ran out of memory (4 GB) once the fold changed its
+  shapes: in `cubicT` (leaf+ fit), two nearly parallel end tangents leave the 2 × 2 system almost singular, a handle
+  came out ~1e15 px long and `sampleSegs` sampled it every 0.25 px. A handle longer than the side's own arc is
+  replaced by the default third of the chord, and sampling is capped at 20 000 points per segment.
+
+| | anchors | match | defects | own path on top | fills |
+|---|---:|---:|---:|---:|---:|
+| step 9 | 7 946 | 98.70 % | 2 014 | 1 782 | 66 |
+| + dark fold before regions (ΔE 11) | 7 554 | 98.73 % | 1 873 | 1 645 | 65 |
+| + thin lines alone on their ground kept | **7 661** | **98.73 %** | **1 954** | **1 726** | 66 |
+
+Recreate suite est_rmse: 06 0.047 → 0.040, 07 0.093 → 0.084 (it ran out of memory before the `cubicT` guard), 02
+0.082 → 0.081, six equal. Unit tests: the P2 disc test no longer requires the crack edge to be biased (with the navy's
+noise clusters folded it sits on the radius already); new tests for `foldDark`, the `cubicT` guard and a thin line
+kept by `mergeRegions` (fails without the rule).

@@ -225,6 +225,9 @@ export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?:
 /** ΔE from every neighbour above which a region under the minimum area may be detail, not noise (see mergeRegions) */
 const KEEP_CONTRAST = 20;
 
+/** at most 3 px wide (2 × area / outline), at least 8 px long, at least 12 px */
+const lineLike = (r: Region) => r.area >= 12 && r.perim > 0 && (2 * r.area) / r.perim <= 3 && Math.max(r.bbox[2] - r.bbox[0], r.bbox[3] - r.bbox[1]) + 1 >= 8;
+
 export function mergeRegions(regions: Region[], minArea: number, lim: number, keepContrast = KEEP_CONTRAST): Int32Array {
   const parent = new Int32Array(regions.length).map((_, i) => i);
   const find = (i: number): number => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
@@ -255,6 +258,10 @@ export function mergeRegions(regions: Region[], minArea: number, lim: number, ke
       // in a tree crown shows the background, a letter's piece is the disc's yellow. Kept down to a quarter of the
       // minimum area; a speck in a colour of its own still joins its neighbour
       if (keepContrast > 0 && bd > keepContrast && R[i].area >= Math.max(4, minArea / 4) && large.some((j) => dist(i, j) < keepContrast / 2)) continue;
+      // a thin line alone on its ground (a lemon's hatch line, a leaf vein: 2 px wide, 30–45 px long, under the minimum
+      // area) in the ink of a large region: its mean is lightened by its anti-aliased rim (L 32 vs its ink's 8), so it
+      // is compared by its quantized ink instead (0.8 step 10, owner: "lemon loses some elements")
+      if (keepContrast > 0 && bd > keepContrast && R[i].nbrs.size === 1 && lineLike(regions[i]) && R[i].area === regions[i].area && large.some((j) => regions[j].group === regions[i].group)) continue;
       join(i, best); changed = true;
     }
     if (!changed) break;

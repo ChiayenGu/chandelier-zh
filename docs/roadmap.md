@@ -74,7 +74,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
 
-Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.70 ✅), anchors ≤ 8 000 (7 946 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 782 ✅; 2 014 all);
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.73 ✅), anchors ≤ 8 000 (7 661 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 726 ✅; 1 954 all);
 recreate suite est_rmse equal or better; the owner's look at a live build.
 
 - [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
@@ -113,8 +113,15 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
   the still life's pale veins measured, not the lever
 - [x] ✅ Live build of the step 9 code (2026-12-02, `tmp/perfectvector/out/pv-bench-live-step9.ai`): live = offline
   (98.70 %, 7 940 anchors, 1 784 defects own path on top)
-- [ ] ⏳ The owner's look at that live build; the gap to PerfectVector is error patches (1 402 vs 231: edges,
-  missing thin detail)
+- [x] ✅ The owner's look at that live build (2026-12-02): "fox — some gaps in lines; bakery — some pixel artifacts;
+  lemon — loses some elements"
+- [x] ✅ Step 10 (2026-12-02): fox gaps — near-black quantizer clusters fold before regions (`foldDark`); lemon — thin
+  lines alone on the paper kept (`mergeRegions`); a `cubicT` handle blow-up (suite 07 out of memory) fixed. Match
+  98.73 %, anchors 7 661, defects own path on top 1 726; fox 99.13 %, 8 fills
+- [ ] ⏳ Bakery fringe artifacts: strips 1–2 px wide in fringe colours along yellow / navy edges, two layers deep
+  (9 inks vs PerfectVector's 4); two tries measured, not taken ([perfectvector.md](research/perfectvector.md))
+- [ ] ⏳ The lemon's kept lines lose their faint tapered tails (grey, quantized to paper): a stroke-width model
+- [ ] ⏳ The owner's look at a live build of the step 10 code
 
 ### From open-source tracers (2026-11-30)
 

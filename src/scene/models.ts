@@ -85,7 +85,8 @@ function sampleSegs(segs: Seg[], step = 1): P[] {
   const out: P[] = [];
   for (const c of segs) {
     const len = Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) + Math.hypot(c[2][0] - c[1][0], c[2][1] - c[1][1]) + Math.hypot(c[3][0] - c[2][0], c[3][1] - c[2][1]);
-    const n = Math.max(2, Math.ceil(len / step));
+    // capped: a runaway curve must not take the process down
+    const n = Math.min(20000, Math.max(2, Math.ceil(len / step)));
     for (let k = 0; k < n; k++) out.push(bez(c, k / n));
   }
   return out;
@@ -451,6 +452,10 @@ export function cubicT(chain: P[], a: P, b: P, tA: P, tB: P): Seg {
     let al = det ? (x1 * c22 - x2 * c12) / det : chordLen / 3, be = det ? (c11 * x2 - c12 * x1) / det : chordLen / 3;
     if (!(al > chordLen / 20)) al = chordLen / 3;
     if (!(be > chordLen / 20)) be = chordLen / 3;
+    // nearly parallel end tangents leave the system almost singular: a handle past the chain's own length is never
+    // the fit (one of ~1e15 px made sampleSegs run out of memory, suite 07, 2026-12-02)
+    if (al > tot) al = chordLen / 3;
+    if (be > tot) be = chordLen / 3;
     c = [a, [a[0] + al * tA[0], a[1] + al * tA[1]], [b[0] - be * tB[0], b[1] - be * tB[1]], b];
     u = u.map((t, i) => {
       if (i === 0 || i === n - 1) return t;

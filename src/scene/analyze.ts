@@ -35,6 +35,39 @@ function sortInks(q: Quant): Quant {
   return { k: q.k, centres, counts: order.map((c) => q.counts[c]), labels: q.labels.map((v) => to[v]) };
 }
 
+/** Dark quantizer clusters (both centres L < 25) within maxDe join the larger, before regions (0.8 step 10,
+ * 2026-12-02): JPEG noise spreads a dark outline over several near-black clusters (fox: L 13, 11, 6 at ΔE 8–11), so its
+ * thin parts broke into one-cluster pieces too small to keep, and the fill round them took them (gaps in lines,
+ * owner). ΔE 9 / 11 / 12: match 98.74 / 98.73 / 98.73 %, anchors 7 639 / 7 540 / 7 540.
+ * sameInks folds such inks later, after the pieces are gone */
+export function foldDark(q: Quant, maxDe: number): Quant {
+  const C = q.centres, to = new Int32Array(q.k).map((_, i) => i), find = (i: number): number => (to[i] === i ? i : (to[i] = find(to[i])));
+  const pairs: [number, number, number][] = [];
+  for (let i = 0; i < q.k; i++) for (let j = i + 1; j < q.k; j++) {
+    if (!q.counts[i] || !q.counts[j] || C[i * 3] >= 25 || C[j * 3] >= 25) continue;
+    const d = de76(C[i * 3], C[i * 3 + 1], C[i * 3 + 2], C[j * 3], C[j * 3 + 1], C[j * 3 + 2]);
+    if (d < maxDe) pairs.push([d, i, j]);
+  }
+  if (!pairs.length) return q;
+  pairs.sort((a, b) => a[0] - b[0]);
+  const counts = q.counts.slice(), centres = new Float32Array(C);
+  for (const [, i, j] of pairs) {
+    const a = find(i), b = find(j);
+    if (a === b) continue;
+    const [big, small] = counts[a] >= counts[b] ? [a, b] : [b, a];
+    // the larger keeps its centre: a mean would pull the ink toward the noise cluster, and the sub-pixel edge, placed
+    // between the two inks' colours, would move (bakery: a stem edge 3 px into the navy)
+    counts[big] += counts[small]; counts[small] = 0; to[small] = big;
+  }
+  // the folded clusters go: k shrinks, labels renumbered (an empty ink left behind broke later steps)
+  const keep: number[] = [];
+  for (let i = 0; i < q.k; i++) if (find(i) === i) keep.push(i);
+  const idx = new Map(keep.map((c, n) => [c, n] as const)), map = new Uint8Array(256).map((_, v) => (v < q.k ? idx.get(find(v))! : v));
+  const out = new Float32Array(keep.length * 3);
+  keep.forEach((c, n) => out.set(centres.subarray(c * 3, c * 3 + 3), n * 3));
+  return sortInks({ k: keep.length, centres: out, counts: keep.map((c) => counts[c]), labels: q.labels.map((v) => map[v]) });
+}
+
 /** the deterministic part before regions: working image, Lab, inks (a saved scene reloads through this) */
 export function prepare(src: Img, p: Params) {
   const d = DETAIL[p.detail];
@@ -59,6 +92,7 @@ export function prepare(src: Img, p: Params) {
   // inks) — so it is quantized again with twice as many; inks that are one colour fold later (sameInks). Only when
   // the agent did not set colors. Flat art without the problem stays under 0.8 %
   if (p.moreColors && p.colors < 32 && misfit(lab, quant, 2 * p.minDe) > 0.01) quant = sortInks(quantize(lab, { colors: Math.min(32, p.colors * 2), minDe: p.minDe, skip }));
+  quant = foldDark(quant, 11);
   // noise measured at ≤ 600 px: a full-resolution JPEG of flat art has pixel noise too, a photo keeps its grain
   const small = fitLongest(work, 600), sl = rgbToLab(small);
   // the crop in working px (when read with a margin)

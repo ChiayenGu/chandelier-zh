@@ -11,13 +11,14 @@ const P = { image: 't', colors: 8, minDe: 6, detail: 'normal' as const, maxPx: 4
 const meanR = (pts: number[][], cx: number, cy: number) => pts.reduce((a, q) => a + Math.hypot(q[0] - cx, q[1] - cy), 0) / pts.length;
 
 describe('P2 sub-pixel edges', () => {
-  it('a JPEG disc: the crack edge is biased, the sub-pixel one sits on the true radius', () => {
+  it('a JPEG disc: the sub-pixel edge sits on the true radius', () => {
     const cx = 200.3, cy = 199.6, R = 150.4;
     const img = paint(400, 400, [ellipse(cx, cy, R, R, [252, 250, 237] as RGB)], { ss: 8, bg: [3, 30, 68], jpeg: 45 });
     const s = analyze(img, P, { dir: '/dev/null', path: 't' });
     const k = s.pm.edges.findIndex((e) => e.left >= 0 && e.right >= 0 && Math.abs(meanR(e.pts, cx, cy) - R) < 5);
     const sub = subpixelEdges(s.pm, s.work, (r) => colourRgb(s, r))[k];
-    expect(Math.abs(meanR(s.pm.edges[k].pts, cx, cy) - R)).toBeGreaterThan(0.15);
+    // (the crack edge was 0.15+ px off here until 0.8 step 10 folded the navy's noise clusters into one ink: its
+    // bias depended on which cluster the anti-aliased ring fell into)
     expect(Math.abs(meanR(sub.pts, cx, cy) - R)).toBeLessThan(0.08);
   });
   it('a gradient region keeps its crack points', () => {
