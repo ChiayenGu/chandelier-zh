@@ -108,7 +108,7 @@ export function fitEdges(pm: PlanarMap, o: FitEdgesOpts = {}): Seg[][] {
   for (const list of atJ.values()) {
     const free = [...list];
     while (free.length >= 2) {
-      let bi = -1, bj = -1, best = Math.cos((150 * Math.PI) / 180);
+      let bi = -1, bj = -1, best = Math.cos((140 * Math.PI) / 180);
       for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) {
         const c = free[i].dir[0] * free[j].dir[0] + free[i].dir[1] * free[j].dir[1];
         if (c < best) { best = c; bi = i; bj = j; }

@@ -163,8 +163,13 @@ export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?:
     const width = widthOf(r), nb = [...r.nbrs.entries()].sort((x, y) => y[1] - x[1]).map(([id]) => regions[id]).filter(solid).slice(0, 6);
     // how much of its outline touches q: a rim or halo runs BETWEEN two shapes and touches both along its length; a
     // real thin stroke (an eye line, the gap between fingers) lies inside one shape and touches the other only at its ends
-    const share = (q: Region) => (r.nbrs.get(q.id) ?? 0) / Math.max(1, r.perim);
-    const between2 = (q: Region) => share(q) >= 0.2 && nb.some((o) => o !== q && share(o) >= 0.2);
+    // 0.8 step 8 (2026-12-02): over the outline it shares with solid shapes (and the image border) only — specks and
+    // slivers along one side split that side's contact (still life: a cream JPEG fringe 645 px long touched the brown
+    // at 19.75 % of its outline, and stayed, its zigzag a column of kinks)
+    let solidPerim = r.perim;
+    for (const [id, c] of r.nbrs) if (!solid(regions[id])) solidPerim -= c;
+    const share = (q: Region) => (r.nbrs.get(q.id) ?? 0) / Math.max(1, r.perim), shareSolid = (q: Region) => (r.nbrs.get(q.id) ?? 0) / Math.max(1, solidPerim);
+    const between2 = (q: Region) => shareSolid(q) >= 0.2 && nb.some((o) => o !== q && shareSolid(o) >= 0.2);
     // a thin ring or ribbon close to a solid neighbour's colour (JPEG ringing, a halo): part of that neighbour — between
     // two shapes up to 3 × minDe, inside one shape (a tonal speck) only up to 2 × minDe. That neighbour runs along it
     // (5 % of its outline or more; 20 % kept more rims, +7 % anchors): the white gap of a double line touches the paper only at its ends, and

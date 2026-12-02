@@ -895,3 +895,42 @@ lower id), so one piece of each chain stays and takes the rest.
 Per image: fox 98.77 → 98.97 % and 1 015 → 798 anchors, bakery 98.45 → 98.53, still life 96.98 → 97.08 (3 606 → 3 932
 anchors: the pieces kept are drawn). Recreate suite est_rmse better on five (08 0.064 → 0.053, 06 0.053 → 0.047, 01,
 03, 07 −0.001), equal on four. Anchors are 34 over the 0.8 target again.
+
+### 2026-12-02 · 0.8 step 8 (junction kinks): a fringe split by specks, wider through-pairs — taken
+
+Visible kinks (own path on top) sorted by where they sit (`pv-defects.mjs` `geometryDefects` takes an optional sink
+that lists each kink and spur): on still life, fox, bakery and lemon, 245 of 349 at junctions of three or more edges,
+86 at joints inside one edge's fit, 8 at a closed loop's seam. The joints inside an edge are corners the clean
+original has too (fox 615,136 and 680,527: 40–60° turns PerfectVector draws the same way); not chased.
+
+Two causes at junctions, taken:
+
+- **A JPEG fringe kept because specks split its contact** (still life: a column of 12 kinks along x 921). A cream ribbon
+  2 px wide and 645 px long runs between the white and a brown shape (ΔE 12.04 to the white, just over 2 × minDe).
+  `dissolveThin` dissolves such a ribbon up to 3 × minDe when it runs *between* two shapes, 20 % of its outline along
+  each; small darker slivers along the brown side took part of that contact and left the brown at 19.75 %. The
+  between test now measures the share against the outline the ribbon shares with solid shapes (2 px wide or more)
+  only. Using the same share in the looser mix test as well (all widths, or under 2.5 px) dissolved more: still life
+  −426 anchors and +0.14 %, but bakery −0.16 % and fox −0.11 %, defects up; not taken.
+- **Two edges that continue each other at a junction got free tangents when they turned by 30–40°**. `fitEdges` pairs
+  them (one shared tangent) when their directions leaving the junction are over 140° apart (was 150°). 130° gave
+  little more (own-path total 1 823 vs 1 827); 140° kept.
+
+| | anchors | match | defects | own path on top | visible kinks |
+|---|---:|---:|---:|---:|---:|
+| step 7 | 8 034 | 98.67 % | 2 101 | 1 874 | 364 |
+| + fringe share against solid neighbours (between test) | 7 885 | 98.69 % | 2 090 | 1 846 | 336 |
+| same, also in the mix test, all widths (not taken) | 7 652 | 98.65 % | 2 101 | 1 897 | 357 |
+| same, mix test under 2.5 px (not taken) | 7 982 | 98.66 % | 2 076 | 1 837 | 323 |
+| + through-pairs at 140° | **7 904** | **98.68 %** | **2 058** | **1 827** | **317** |
+| through-pairs at 130° (not taken) | 7 923 | 98.68 % | 2 045 | 1 823 | 315 |
+
+PerfectVector: 7 751 anchors, 99.13 %, 652 defects, 641 own path on top, 308 visible kinks. Per image: bakery 897 → 755
+anchors (98.53 → 98.54 %), fox 798 → 775 (98.97 → 98.96), still life 3 932 → 3 957 (97.08 → 97.14 %). Recreate suite
+est_rmse: 03 0.093 → 0.092; 07 0.093 → 0.094 (the fringe test) and 08 0.053 → 0.054 (the pairing), both 0.001; equal on
+six. Unit test F17 (refine keeps a tolerance on a noisy edge) needed noise 30 instead of 25: at 25 the disc's fringe
+ring now dissolves, and the edge it missed by 1 px is gone.
+
+Where the rest is: visible kinks are at PerfectVector's level (317 vs 308); the defect gap is the error blobs (1 434 vs
+231): edges 1–2 px off and missing thin lines (step 1's causes). The 0.8 defect target (≤ 1 800 own path on top) is 27
+away.

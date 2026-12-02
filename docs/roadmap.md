@@ -74,7 +74,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
 
-Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.67 ✅), anchors ≤ 8 000 (8 034), defects ≤ 1 800 (2 101; 1 874 counting only joints where their own path shows);
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.68 ✅), anchors ≤ 8 000 (7 904 ✅), defects ≤ 1 800 (2 058; 1 827 counting only joints where their own path shows);
 recreate suite est_rmse equal or better; the owner's look at a live build.
 
 - [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
@@ -103,7 +103,12 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
   `topIds`, both SVGs — PerfectVector 652 → 641, ours 2 172 → 1 938); and the fox outline / bakery "1" holes fixed
   (thin dark pieces dissolved into each other, then into the fill) — match 98.62 → 98.67 %, defects 2 228 → 2 101,
   anchors 7 971 → 8 034
-- [ ] ⏳ Visible junction kinks (still life 131, fox 45, bakery 50); anchors back under 8 000
+- [x] ✅ Step 8, junction kinks (2026-12-02): a JPEG fringe whose contact with one side was split by specks now
+  dissolves (share against solid neighbours), and edges turning up to 40° at a junction share a tangent (was 30°) —
+  visible kinks 364 → 317 (PerfectVector 308), anchors 8 034 → 7 904, match 98.68 %, defects 2 101 → 2 058 (own
+  path on top 1 874 → 1 827). Kinks inside an edge are corners the original has
+- [ ] ⏳ Defects: 27 over the target; the gap to PerfectVector is error blobs (1 434 vs 231: edges 1–2 px off,
+  missing thin lines)
 
 ### From open-source tracers (2026-11-30)
 

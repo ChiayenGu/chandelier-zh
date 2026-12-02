@@ -138,7 +138,8 @@ export function topIds(src, w) {
   return { w: r.width, h: r.height, ids };
 }
 
-export function geometryDefects(src, render, top) {
+/** sink (optional array): each counted kink / spur as { kind, at, deg, la, lb, el } */
+export function geometryDefects(src, render, top, sink) {
   // a joint hidden under shapes stacked above it is no defect: it counts only where the render shows an edge near it
   const shown = (q) => {
     if (!render) return true;
@@ -176,8 +177,8 @@ export function geometryDefects(src, render, top) {
         const cos = (u[0] * v[0] + u[1] * v[1]) / (hyp(u) * hyp(v)), deg = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
         const la = L[j], lb = L[(j + 1) % n];
         if (deg < 12 || !shown(a[3]) || !own(a[3], el)) continue;
-        if (deg >= 150 && Math.min(la, lb) < 4) out.spurs++;
-        else if (deg >= 12 && deg <= 60 && la > 1.5 && lb > 1.5) out.kinks++;
+        if (deg >= 150 && Math.min(la, lb) < 4) { out.spurs++; sink?.push({ kind: 'spur', at: a[3], deg, la, lb, el }); }
+        else if (deg >= 12 && deg <= 60 && la > 1.5 && lb > 1.5) { out.kinks++; sink?.push({ kind: 'kink', at: a[3], deg, la, lb, el }); }
       }
       if (!filled || !s.closed) continue;
       const { area, perim } = areaPerim(segs);

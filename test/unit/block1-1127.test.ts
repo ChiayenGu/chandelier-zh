@@ -70,7 +70,8 @@ describe('F36 split rN in x y w h', () => {
 describe('F17 refine on a noisy edge', () => {
   it('an edge whose tighter fit does not come closer keeps its tolerance and is reported', () => {
     // heavy noise and a low-quality JPEG round trip: several edges "miss" by ~2 px that a tighter fit can't remove
-    const im = paint(300, 200, [below((x) => 100 + 30 * Math.sin(x / 30), [217, 130, 43]), ellipse(220, 50, 30, 30, [40, 90, 170])], { bg: BG, noise: 25, jpeg: 30 });
+    // (noise 30 since 0.8 step 8: at 25 the disc's fringe ring now dissolves and its edge comes out clean)
+    const im = paint(300, 200, [below((x) => 100 + 30 * Math.sin(x / 30), [217, 130, 43]), ellipse(220, 50, 30, 30, [40, 90, 170])], { bg: BG, noise: 30, jpeg: 30 });
     const s = analyze(im, P, { dir: '/tmp', path: 'x' });
     const rep = refine(s, measure(s, s.render));
     const kept = rep.left.filter((x) => /tolerance kept/.test(x.why));
