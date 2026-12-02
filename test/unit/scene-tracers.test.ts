@@ -248,3 +248,13 @@ describe('owner verdicts on the step 9 live build (0.8 step 10)', () => {
     expect(root[4]).toBe(1);
   });
 });
+
+describe('JPEG fringe strips along a dark ground (0.8 step 11, bakery)', () => {
+  it('yellow leaves and stems on navy at JPEG 40 come back in two inks, no fringe ones', () => {
+    const NAVY: RGB = [3, 30, 68], GOLD: RGB = [252, 200, 27];
+    const img = paint(400, 400, [ellipse(130, 150, 40, 80, GOLD), ellipse(270, 150, 40, 80, GOLD), rect(196, 60, 6, 300, GOLD)], { bg: NAVY, ss: 4, jpeg: 40 });
+    const s = analyze(img, { ...P0, maxPx: 400 }, { dir: '/dev/null', path: 'x' });
+    const inks = new Set(s.seg.regions.filter((r) => r.area).map((r) => s.meta[r.id].colour));
+    expect(inks.size).toBe(2);
+  });
+});

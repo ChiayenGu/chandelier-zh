@@ -152,12 +152,19 @@ function chamfer(map: Int32Array, w: number, h: number): Uint32Array {
 /** Rims and halos: thin regions (mean width < 2 px) whose colour lies between two of their neighbours' colours, and
  * thin ones (< 3 px) within 2 × minDe of a neighbour (JPEG ringing round letters); only next to solid shapes (≥ 2 px).
  * Their pixels go, nearest first, to the neighbour closest in colour. A real thin line (its own ink) stays. */
+/** dissolveThin, 0.8 step 11: an ink none of whose regions is this wide is a fringe ink (JPEG strips that got a
+ * cluster of their own); a dark strip (L under DARK_L) within DARK_DL of a larger dark shape it touches along
+ * DARK_SHARE of its outline is part of it */
+const FRINGE_W = 2.5, DARK_L = 30, DARK_DL = 10, DARK_SHARE = 0.25;
 export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?: Float32Array, minDe = 6): number {
   const { w, h, map, regions } = seg, dissolve = new Uint8Array(regions.length);
   let n = 0;
   // a rim lies between two solid shapes; the fringe of a thin stroke (small text) hugs a thin core and must stay
   const widthOf = (q: Region) => (q.perim ? (2 * q.area) / q.perim : 0);
   const solid = (q: Region) => q.area > 0 && widthOf(q) >= 2;
+  const wideInk = new Set<number>(), fringeInk = new Set<number>();
+  for (const q of regions) if (q.area && q.group >= 0 && widthOf(q) >= FRINGE_W) wideInk.add(q.group);
+  for (const q of regions) if (q.area && q.group >= 0 && !wideInk.has(q.group)) fringeInk.add(q.group);
   for (const r of regions) {
     if (!r.area) continue;
     const width = widthOf(r), nb = [...r.nbrs.entries()].sort((x, y) => y[1] - x[1]).map(([id]) => regions[id]).filter(solid).slice(0, 6);
@@ -177,15 +184,27 @@ export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?:
     // outline cut by JPEG noise into thin pieces of several dark inks dissolved piece into piece until none was left,
     // and the BFS below gave it all to the fur round it (fox, 2026-12-02: a 477 px piece of outline gone)
     if (width < 3 && nb.some((q) => { const d = de76(r.L, r.a, r.b, q.L, q.a, q.b); return (q.area > r.area || (q.area === r.area && q.id < r.id)) && share(q) >= 0.05 && (d < 2 * minDe || (d < 3 * minDe && between2(q))); })) { dissolve[r.id] = 1; n++; continue; }
+    // a thin dark strip of a larger dark shape's lightness, its hue drifted (JPEG chroma blur reaches ~2 px past an edge,
+    // and in the dark a little chroma is a large ΔE): part of that shape. 0.8 step 11 (2026-12-02): the bakery's
+    // teal and olive strips along the navy (ΔL 0–10, ΔE 18–38), the owner's "pixel artifacts"; a strip of a strip-only
+    // ink at any contact (a navy channel under 3 px between two grains came out near-black)
+    if (width < 3 && r.L < DARK_L && nb.some((q) => q.L < DARK_L && Math.abs(q.L - r.L) < DARK_DL && (q.area > r.area || (q.area === r.area && q.id < r.id)) && (share(q) >= DARK_SHARE || fringeInk.has(r.group)))) { dissolve[r.id] = 1; n++; continue; }
     // a JPEG fringe at full resolution is 2–3 px wide: a mixture that thin is a rim, not a stroke
     if (nb.length < 2 || width >= 3.5) continue;
-    if (centres && r.group >= 0 && de76(r.L, r.a, r.b, centres[r.group * 3], centres[r.group * 3 + 1], centres[r.group * 3 + 2]) < minDe / 2) continue;
+    // an ink of its own stays — unless every region of that ink is a strip (JPEG fringes that got a cluster of their
+    // own: the bakery's grey and light-yellow strips along the navy, 0.8 step 11)
+    if (centres && r.group >= 0 && !fringeInk.has(r.group) && de76(r.L, r.a, r.b, centres[r.group * 3], centres[r.group * 3 + 1], centres[r.group * 3 + 2]) < minDe / 2) continue;
     let between = false;
     for (let i = 0; i < nb.length && !between; i++) for (let j = i + 1; j < nb.length; j++) {
       if (share(nb[i]) < 0.2 || share(nb[j]) < 0.2) continue; // not running between these two
       // under 3 px a JPEG fringe's colour drifts off the straight mix (chroma blur): a looser test
       const t = mixT([r.L, r.a, r.b], [nb[i].L, nb[i].a, nb[i].b], [nb[j].L, nb[j].a, nb[j].b], width < 3 ? Math.max(tol, 40) : tol);
       if (t >= -0.1 && t <= 1.1) { between = true; break; } // a mix, or (nearly) one side: either way not an ink of its own
+      // a strip of a strip-only ink between two shapes it runs along: chroma blurs wider than lightness under JPEG, so
+      // its lightness alone decides (the bakery's grey stem sides: L 49–61 between navy 13 and yellow 82, RGB 60+ off the
+      // straight mix)
+      const lo = Math.min(nb[i].L, nb[j].L), hi = Math.max(nb[i].L, nb[j].L);
+      if (fringeInk.has(r.group) && width < 2.5 && share(nb[i]) >= 0.3 && share(nb[j]) >= 0.3 && hi - lo > 30 && r.L > lo + 5 && r.L < hi - 5) { between = true; break; }
     }
     if (between) { dissolve[r.id] = 1; n++; }
   }

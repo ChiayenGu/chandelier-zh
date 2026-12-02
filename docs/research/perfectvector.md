@@ -1054,3 +1054,31 @@ it meets the fruit; with it kept, the branch outline round it (≈ 440 px) went 
 rule is for a dark line on a lighter ground, so the kept line must now be darker than its one neighbour. Lemon
 97.11 → 97.16 %, 68 → 63 paths, 1 729 → 1 717 anchors; benchmark match 98.73 %, anchors 7 649, defects 1 950 (own
 path on top 1 722); recreate suite equal (02 0.081 → 0.082). Unit test: such a speck joins the black. Not rebuilt live.
+
+### 2026-12-02 · 0.8 step 11: the bakery's fringe strips (owner: "pixel artifacts")
+
+Owner approved finishing every vectorizer item that needs no owner input. First the bakery strips. Its 22 thin regions
+were JPEG fringes in five inks of their own; two causes, two rules in `dissolveThin`:
+
+- **Chroma blur in the dark.** JPEG blurs colour about 2 px past an edge, wider than lightness; in the dark a little
+  chroma is a large ΔE. The dark strips (teal `#0b262f`, near-black, olive) had the navy's lightness (L 12–23 vs 13,
+  ΔE 18–38), three lay wholly inside it. A strip < 3 px, L < 30, touching a larger dark shape within ΔL 10 along
+  ≥ 25 % of its outline (35 % and ΔL 15, L 40 measured: within 0.01 %) joins it.
+- **Inks made only of strips.** A strip whose colour matches its quantizer cluster stayed as "an ink of its own"; the
+  bakery's grey `#9e9679` and light yellow `#e2cc67` clusters had no region 2.5 px wide or more anywhere. Such a
+  *fringe ink* gets no protection; its strips between two shapes they run along (≥ 30 % each, ≥ 30 apart in L) go
+  when their lightness lies between those shapes' (the grey stem sides: L 49–61 between 13 and 82, 60+ off the
+  straight RGB mix), and its dark strips join a dark neighbour at any contact (a navy channel under 3 px between
+  two grains had come out near-black, a black blot).
+
+| | anchors | match | defects | own path on top | fills |
+|---|---:|---:|---:|---:|---:|
+| step 10 + lemon fix | 7 649 | 98.73 % | 1 950 | 1 722 | 66 |
+| + dark strips join their ground | 7 549¹ | 98.74 % | 1 912¹ | 1 698¹ | 64 |
+| + fringe inks: lightness between, dark at any contact | **7 545** | **98.74 %** | **1 896** | **1 683** | **61** |
+
+¹ with the fringe-ink protection lifted. Bakery: 9 → 4 inks (PerfectVector 4), 595 → 477 anchors, 98.62 →
+98.69 %, defects 207 → 161; lighthouse 46 → 43. Recreate suite equal but 08 0.053 → 0.054. Seen on the way, not
+changed: a 3 px yellow line on navy at JPEG 40 splits into three rows of three yellow inks (a synthetic case; none
+on the benchmark), and the bakery's stem still fills its 4 px navy gap under the V (as in step 10).
+Unit test: yellow leaves and a stem on navy at JPEG 40 come back in two inks (four without these rules).
