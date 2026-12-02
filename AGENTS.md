@@ -56,6 +56,9 @@ claude --dangerously-load-development-channels server:<name>  # with CHANDELIER_
  Packages), and `mcp-publisher publish`.
 - **The README is the project's face.** When status, numbers, tools or install steps change, update it too; every
   number in it comes from `docs/research/benchmarks.md`.
+  Its translations (`README.<lang>.md`: uk, zh-CN, ja, ko, es, pt-BR, de, fr) follow it in the same commit: intro,
+  why, quick start, features, examples, tools, panel, how it works, the status line (setup notes, panel set-up and
+  release history link to the English README). Unit test `readme-translations`: release, badges, images, anchors.
 - **Client files never enter git.** Real jobs, their reference images and outputs live in the git-ignored `tmp/`;
   docs describe them without client names, text or images.
 - **Runtime is ES3.** `var` only; no arrows, `let/const`, template strings, trailing commas, `Array#map/forEach/indexOf`,
