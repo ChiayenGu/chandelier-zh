@@ -119,7 +119,9 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
   lines alone on the paper kept (`mergeRegions`); a `cubicT` handle blow-up (suite 07 out of memory) fixed. Match
   98.73 %, anchors 7 661, defects own path on top 1 726; fox 99.13 %, 8 fills
 - [ ] ⏳ Bakery fringe artifacts: strips 1–2 px wide in fringe colours along yellow / navy edges, two layers deep
-  (9 inks vs PerfectVector's 4); two tries measured, not taken ([perfectvector.md](research/perfectvector.md))
+  (9 inks vs PerfectVector's 4); two tries measured, not taken ([perfectvector.md](research/perfectvector.md)); lead (2026-12-02, not measured): most dark strips have the navy's lightness
+  (ΔL 0–10, ΔE 18–38: JPEG chroma blur), some lie wholly inside it — dissolve a thin dark strip into a larger dark
+  shape of its lightness, then the light strips between yellow and navy become plain mixes
 - [ ] ⏳ The lemon's kept lines lose their faint tapered tails (grey, quantized to paper): a stroke-width model
 - [x] ✅ The owner's look at the live build of the step 10 code (artboards 16–23 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline): "better but not ideal" (2026-12-02)
 

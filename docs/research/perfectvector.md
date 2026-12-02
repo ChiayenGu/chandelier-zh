@@ -1041,3 +1041,8 @@ document `tmp/perfectvector/out/pv-bench-live-step9.ai`, to the right of each ro
 `pv-bench --svg tmp/perfectvector/out/live-step10`: match 98.73 %, 7 660 anchors, 1 953 defects (1 728 own path on
 top) — offline 98.73 %, 7 661, 1 954 (1 726). Illustrator 29.1.0, macOS 27.2.
 Owner on the step 10 artboards (2026-12-02): "better but not ideal" (on the fox, bakery and lemon labels).
+Owner on the fox step 10 artboard (2026-12-02): "almost perfect now"; work on the images paused there. Lead for the
+bakery strips, not yet measured: of its 22 thin regions, the dark ones (teal `#0b262f`, near-black, olive) have the
+navy's lightness (L 12–23 vs 13, ΔE 18–38 all in hue: JPEG chroma blur), three lie wholly inside the navy; a rule
+"a strip < 3 px, L < 30, ≥ 35 % of its outline on a larger dark shape within ΔL 10 joins it" would remove them, after
+which the light strips (L 47–65) run between yellow and navy and pass the mix test.
