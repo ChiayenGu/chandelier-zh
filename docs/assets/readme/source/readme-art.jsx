@@ -72,10 +72,10 @@ function howItWorks(name, ox, oy, theme) {
     rrect(g, 0, 0, 1280, 620, 28, T.bg, null, 0, 'Background');
     txt(g, 'How a call travels', 40, 66, SEMI, 30, T.ink);
     txt(g, 'one persistent connection  ·  ~5 ms per call instead of ~330 ms', 40, 100, MED, 18, T.amberText, 'left', 'Proof');
-    box(g, 40, 230, 'AI agent', 'any MCP client', ['Claude Code', 'Claude Desktop', 'Cursor', 'Codex'], T);
-    box(g, 320, 320, 'Chandelier server', 'Node.js  ·  chandelier-mcp',
+    box(g, 40, 210, 'AI agent', 'any MCP client', ['Claude Code', 'Claude Desktop', 'Cursor', 'Codex'], T);
+    box(g, 300, 320, 'Chandelier server', 'Node.js  ·  chandelier-mcp',
       ['36 tools  ·  batch of 1 000 steps', 'scene: image → vectors', 'preview  ·  differences', 'preflight  ·  PDF/X-4 export', 'run_script  ·  recipes'], T, true);
-    box(g, 690, 190, 'Bridge', 'one process, kept open', ['macOS  ·  JXA', 'Windows  ·  COM', 'Panel  ·  socket'], T);
+    box(g, 670, 210, 'Bridge', 'one open process', ['macOS  ·  JXA', 'Windows  ·  COM', 'Panel  ·  socket'], T);
     // Illustrator box: a page with a path being drawn, and the runtime loaded into it
     rrect(g, 930, 140, 310, 320, 18, T.card, T.line, 1.5, 'Illustrator box');
     txt(g, 'Adobe Illustrator', 954, 188, SEMI, 24, T.ink);
@@ -94,13 +94,13 @@ function howItWorks(name, ox, oy, theme) {
     txt(g, 'AIA runtime', 972, 396, SEMI, 17, T.ink);
     txt(g, 'ExtendScript, loaded once', 972, 422, MED, 14, T.soft);
     // calls go right, replies come back
-    link(g, 270, 320, 300, T); link(g, 640, 690, 300, T); link(g, 880, 930, 300, T);
-    txt(g, 'MCP', 295, 288, SEMI, 13, T.soft, 'center');
+    link(g, 250, 300, 300, T); link(g, 620, 670, 300, T); link(g, 880, 930, 300, T);
+    txt(g, 'MCP', 275, 288, SEMI, 13, T.soft, 'center');
     // what comes back to the agent: a drawn path with anchors
-    var back = [[1085, 460], [640, 540], [155, 460]], bh = [[0, 0, 0, 52], [260, 0, -260, 0], [0, 52, 0, 0]];
+    var back = [[1085, 460], [615, 540], [145, 460]], bh = [[0, 0, 0, 52], [260, 0, -260, 0], [0, 52, 0, 0]];
     curve(g, back, bh, T.amber, 3, 'Back to the agent');
-    head(g, 155, 462, -90, T.amber);
-    sq(g, 640, 540, 12, T.amber); sq(g, 1085, 462, 9, T.amber);
+    head(g, 145, 462, -90, T.amber);
+    sq(g, 615, 540, 12, T.amber); sq(g, 1085, 462, 9, T.amber);
     txt(g, 'back to the agent: previews  ·  differences from a reference  ·  preflight results', 640, 590, MED, 16, T.amberText, 'center', 'Return label');
   });
   return k;
