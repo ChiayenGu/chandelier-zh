@@ -154,17 +154,26 @@ function chamfer(map: Int32Array, w: number, h: number): Uint32Array {
  * Their pixels go, nearest first, to the neighbour closest in colour. A real thin line (its own ink) stays. */
 /** dissolveThin, 0.8 step 11: an ink none of whose regions is this wide is a fringe ink (JPEG strips that got a
  * cluster of their own); a dark strip (L under DARK_L) within DARK_DL of a larger dark shape it touches along
- * DARK_SHARE of its outline is part of it */
-const FRINGE_W = 2.5, DARK_L = 30, DARK_DL = 10, DARK_SHARE = 0.25;
+ * DARK_SHARE of its outline (any contact for a fringe or lone ink, or a shape 20 × larger) is part of it (step 12:
+ * width 3, ΔL 12; were 2.5, 10) */
+const FRINGE_W = 3, DARK_L = 30, DARK_DL = 12, DARK_SHARE = 0.25;
+/** 0.8 step 12: a dark ink with one region of at most LONE_AREA px is drift on one patch; a strip whose colour is within
+ * SIDE_T of one side of the mix goes to that side whole */
+const LONE_AREA = 400, SIDE_T = 0.15;
 export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?: Float32Array, minDe = 6): number {
   const { w, h, map, regions } = seg, dissolve = new Uint8Array(regions.length);
   let n = 0;
   // a rim lies between two solid shapes; the fringe of a thin stroke (small text) hugs a thin core and must stay
   const widthOf = (q: Region) => (q.perim ? (2 * q.area) / q.perim : 0);
   const solid = (q: Region) => q.area > 0 && widthOf(q) >= 2;
-  const wideInk = new Set<number>(), fringeInk = new Set<number>();
+  const wideInk = new Set<number>(), fringeInk = new Set<number>(), whole = new Int32Array(regions.length).fill(-1);
   for (const q of regions) if (q.area && q.group >= 0 && widthOf(q) >= FRINGE_W) wideInk.add(q.group);
   for (const q of regions) if (q.area && q.group >= 0 && !wideInk.has(q.group)) fringeInk.add(q.group);
+  // a dark ink with one small region only (≤ LONE_AREA px): JPEG drift on one patch (the bakery stem's 4 px navy line
+  // came out saturated blue, a 2.6 px navy channel near-black: 0.8 step 12)
+  const inkCount = new Map<number, number>(), loneInk = new Set<number>();
+  for (const q of regions) if (q.area && q.group >= 0) inkCount.set(q.group, (inkCount.get(q.group) ?? 0) + 1);
+  for (const q of regions) if (q.area && q.group >= 0 && inkCount.get(q.group) === 1 && q.area <= LONE_AREA && q.L < DARK_L) loneInk.add(q.group);
   for (const r of regions) {
     if (!r.area) continue;
     const width = widthOf(r), nb = [...r.nbrs.entries()].sort((x, y) => y[1] - x[1]).map(([id]) => regions[id]).filter(solid).slice(0, 6);
@@ -188,7 +197,9 @@ export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?:
     // and in the dark a little chroma is a large ΔE): part of that shape. 0.8 step 11 (2026-12-02): the bakery's
     // teal and olive strips along the navy (ΔL 0–10, ΔE 18–38), the owner's "pixel artifacts"; a strip of a strip-only
     // ink at any contact (a navy channel under 3 px between two grains came out near-black)
-    if (width < 3 && r.L < DARK_L && nb.some((q) => q.L < DARK_L && Math.abs(q.L - r.L) < DARK_DL && (q.area > r.area || (q.area === r.area && q.id < r.id)) && (share(q) >= DARK_SHARE || fringeInk.has(r.group)))) { dissolve[r.id] = 1; n++; continue; }
+    const lone = loneInk.has(r.group) && width < 5;
+    const darkTo = (width < 3 || lone) && r.L < DARK_L ? [...nb].sort((p, q) => +(fringeInk.has(p.group) || loneInk.has(p.group)) - +(fringeInk.has(q.group) || loneInk.has(q.group))).find((q) => q.L < DARK_L && Math.abs(q.L - r.L) < DARK_DL && (q.area > r.area || (q.area === r.area && q.id < r.id)) && (share(q) >= DARK_SHARE || fringeInk.has(r.group) || lone || q.area > 20 * r.area)) : undefined;
+    if (darkTo) { dissolve[r.id] = 1; whole[r.id] = darkTo.id; n++; continue; }
     // a JPEG fringe at full resolution is 2–3 px wide: a mixture that thin is a rim, not a stroke
     if (nb.length < 2 || width >= 3.5) continue;
     // an ink of its own stays — unless every region of that ink is a strip (JPEG fringes that got a cluster of their
@@ -199,7 +210,17 @@ export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?:
       if (share(nb[i]) < 0.2 || share(nb[j]) < 0.2) continue; // not running between these two
       // under 3 px a JPEG fringe's colour drifts off the straight mix (chroma blur): a looser test
       const t = mixT([r.L, r.a, r.b], [nb[i].L, nb[i].a, nb[i].b], [nb[j].L, nb[j].a, nb[j].b], width < 3 ? Math.max(tol, 40) : tol);
-      if (t >= -0.1 && t <= 1.1) { between = true; break; } // a mix, or (nearly) one side: either way not an ink of its own
+      if (t >= -0.1 && t <= 1.1) {
+        // (nearly) one side: all of it goes to that side, not pixel by pixel to whatever touches it first — the bakery
+        // stem's 3.4 px navy line (t ≈ 0.1) touched the navy only at its top end, and the yellow round it took it
+        // (0.8 step 12)
+        if (t <= SIDE_T || t >= 1 - SIDE_T) {
+          // a side that is itself a strip-only ink: a real ink of its lightness it touches instead
+          const side = t <= SIDE_T ? nb[i] : nb[j], real = fringeInk.has(side.group) ? nb.find((q) => !fringeInk.has(q.group) && Math.abs(q.L - side.L) < DARK_DL) : side;
+          if (real) whole[r.id] = real.id;
+        }
+        between = true; break;
+      } // a mix, or (nearly) one side: either way not an ink of its own
       // a strip of a strip-only ink between two shapes it runs along: chroma blurs wider than lightness under JPEG, so
       // its lightness alone decides (the bakery's grey stem sides: L 49–61 between navy 13 and yellow 82, RGB 60+ off the
       // straight mix)
@@ -209,6 +230,14 @@ export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?:
     if (between) { dissolve[r.id] = 1; n++; }
   }
   if (!n) return 0;
+  // a region given whole to a side: follow the chain to a region that stays (none: pixel by pixel below)
+  const to = new Int32Array(regions.length).fill(-1);
+  for (let k = 0; k < regions.length; k++) {
+    let t = whole[k];
+    for (let hop = 0; t >= 0 && dissolve[t] && hop < 8; hop++) t = whole[t];
+    if (t >= 0 && !dissolve[t]) to[k] = t;
+  }
+  for (let i = 0; i < w * h; i++) if (map[i] >= 0 && dissolve[map[i]] && to[map[i]] >= 0) map[i] = to[map[i]];
   // multi-source BFS from the pixels that touch a kept region
   const q = new Int32Array(w * h);
   let head = 0, tail = 0;

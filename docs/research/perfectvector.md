@@ -1082,3 +1082,27 @@ were JPEG fringes in five inks of their own; two causes, two rules in `dissolveT
 changed: a 3 px yellow line on navy at JPEG 40 splits into three rows of three yellow inks (a synthetic case; none
 on the benchmark), and the bakery's stem still fills its 4 px navy gap under the V (as in step 10).
 Unit test: yellow leaves and a stem on navy at JPEG 40 come back in two inks (four without these rules).
+
+### 2026-12-02 · 0.8 step 12: the bakery stem's navy line
+
+Seen after step 11 (and already in step 10): the 4 px navy line between the wheat's V and its stem filled yellow. In
+the JPEG it is a 3.4 px strip of its own (L 18) in a layer of grey and near-black strips, touching the navy only at
+its top. The mix test dissolved it rightly ("nearly one side": t ≈ 0.1, the navy's), but the pixels then went one by
+one to whichever kept region touched them first — the yellow round it. Taken, in `dissolveThin`:
+
+- a strip within 0.15 of one side of the mix goes to that side whole (chained through other dissolving strips to a
+  region that stays); 0.05 / 0.15 / 0.3 measured: 98.74 / 98.75 / 98.74 %;
+- a dark ink with one region of ≤ 400 px is drift on one patch (the line came out saturated blue `#091761`, the
+  channel blot near-black): its strip up to 5 px wide joins a dark neighbour at any contact;
+- a dark strip may join a dark shape 20 × its size at any contact; strip width 3 px for a fringe ink (was 2.5: a
+  2.58 px strip kept its ink), ΔL 12 (was 10: two strips 11 apart).
+
+| | anchors | match | defects | own path on top | fills |
+|---|---:|---:|---:|---:|---:|
+| step 11 | 7 545 | 98.74 % | 1 896 | 1 683 | 61 |
+| + nearly one side: whole | 7 602 | 98.75 % | 1 910 | 1 679 | 61 |
+| + chains, lone inks, width 3, ΔL 12, 20 × larger | **7 609** | **98.75 %** | **1 917** | **1 673** | **62** |
+
+Bakery 98.69 → 98.77 %, defects 161 → 139, 5 inks (one 98 px near-black strip in a channel left); its stem line is
+back in navy but for its lowest third (still yellow). Still life +85 anchors, +0.01 %. Recreate suite: all nine as
+before step 11. Unit test: a 3.4 px navy line in the yellow is the navy's ink, not one of its own (fails without).

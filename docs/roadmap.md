@@ -74,7 +74,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
 
-Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.74 ✅), anchors ≤ 8 000 (7 545 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 683 ✅; 1 896 all);
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.75 ✅), anchors ≤ 8 000 (7 609 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 673 ✅; 1 917 all);
 recreate suite est_rmse equal or better; the owner's look at a live build.
 
 - [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
@@ -122,6 +122,9 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
   blur); a quantizer ink made only of strips is not "an ink of its own" — its strips go by lightness between two
   shapes, its dark ones at any contact. Bakery 9 → 4 inks (= PerfectVector), defects 207 → 161; benchmark 98.74 %,
   7 545 anchors, own-path defects 1 683
+- [x] ✅ Step 12, the bakery stem's navy line (2026-12-02): a strip nearly one side's colour goes to that side whole (it
+  had been flooded by the yellow round it); lone dark inks and much larger dark shapes take dark strips at any
+  contact — bakery 98.77 %, defects 139; benchmark 98.75 %, 7 609 anchors, own-path defects 1 673
 - [x] ✅ Owner (2026-12-02): "lemon missed part of branch" — the step 10 line rule kept a light speck inside the black; fixed (the kept line must be darker than its ground), lemon 97.16 %
 - [ ] ⏳ The lemon's kept lines lose their faint tapered tails (grey, quantized to paper): a stroke-width model
 - [x] ✅ The owner's look at the live build of the step 10 code (artboards 16–23 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline): "better but not ideal" (2026-12-02)

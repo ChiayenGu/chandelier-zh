@@ -257,4 +257,11 @@ describe('JPEG fringe strips along a dark ground (0.8 step 11, bakery)', () => {
     const inks = new Set(s.seg.regions.filter((r) => r.area).map((r) => s.meta[r.id].colour));
     expect(inks.size).toBe(2);
   });
+  it('a navy line 3.4 px wide inside the yellow, touching the navy at its top, is the navy itself, not an ink of its own (step 12)', () => {
+    const NAVY: RGB = [3, 30, 68], GOLD: RGB = [252, 200, 27];
+    const img = paint(400, 400, [rect(100, 150, 200, 200, GOLD), rect(198.3, 140, 3.4, 120, NAVY)], { bg: NAVY, ss: 4, jpeg: 25 });
+    const s = analyze(img, { ...P0, maxPx: 400 }, { dir: '/dev/null', path: 'x' });
+    const navy = s.seg.map[20 * s.work.w + 20];
+    for (const y of [180, 220, 250]) expect(s.meta[s.seg.map[y * s.work.w + 200]].colour).toBe(s.meta[navy].colour);
+  });
 });
