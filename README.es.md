@@ -141,6 +141,11 @@ lista de herramientas reducida, registro de depuración, compilar desde el códi
   de párrafo y carácter, exportación PDF/X-4 con cajas de corte y sangrado exactas e intents de salida (FOGRA39,
   GRACoL…), reventados, conversión de color. `preflight` comprueba lo importante (RGB en CMYK, fuentes ausentes, texto
   desbordado, líneas finas, imágenes de baja resolución, blanco en sobreimpresión…) y puede verificar reglas de marca.
+- **Productos de imprenta bien preparados.** Requisitos de 28 productos — tarjetas de visita, postales, flyers, papel
+  membretado, folletos, trípticos y dípticos, pósteres, roll-ups, lonas, calendarios, pegatinas, hojas de pegatinas,
+  etiquetas en rollo: formato, sangrado, zona segura, ppi, pliegues, número de páginas — y una llamada que lo prepara:
+  mesas de trabajo con nombre, guías no imprimibles (zona segura, pliegues, lomo, zona wire-o, ojales, base oculta) y
+  una línea de troquel `CutContour`, también siguiendo el contorno del arte.
 - **Producción en serie.** `data_merge` rellena una plantilla desde CSV o JSON (`{{name}}` en cualquier texto, fotos y
   colores intercambiados, partes opcionales): una mesa de trabajo por fila, pliegos con varias copias o un PDF/PNG por
   fila. `batch {files}` aplica los mismos pasos a una carpeta. `swatches {recolor}` ajusta cada color a la paleta de
@@ -160,6 +165,8 @@ lista de herramientas reducida, registro de depuración, compilar desde el códi
 
 > Recrea el póster de `poster.png` como un documento CMYK A3 editable con 3 mm de sangrado, con muestras globales y
 > estilos de párrafo, y exporta un PDF/X-4.
+
+> Prepara un folleto A5 de 16 páginas y una pegatina redonda troquelada con nuestro logo, listos para la imprenta.
 
 > Haz un calendario de pared 2027: 12 páginas A4 apaisadas, la semana empieza el lunes, números de semana ISO, fines de
 > semana en rojo.
@@ -224,7 +231,8 @@ por llamada), y el panel envía al servidor lo que seleccionas y escribes. Arqui
 Versión actual: **0.8.0** (2026-12-03) en macOS y Windows — npm, MCP Registry, plugin de Claude Code y paquete de
 Claude Desktop. Novedades de 0.8.0: un calco `scene` más limpio — las franjas de halo JPEG y las tintas oscuras sueltas
 se funden con sus vecinas, las líneas finas y los tallos quedan enteros y los puntos pequeños (agujeros, brillos)
-conservan su tamaño. Benchmark de PerfectVector: anclas 8 324 → 7 399, coincidencia 98,04 → 98,81 %.
+conservan su tamaño. Benchmark de PerfectVector: anclas 8 324 → 7 399, coincidencia 98,04 → 98,81 %. Además: requisitos y preparación de 28 productos de imprenta
+(receta `print-product`).
 
 Todas las versiones: [CHANGELOG](CHANGELOG.md); lo próximo: [roadmap](docs/roadmap.md); toda la documentación (en
 inglés): [docs](docs/README.md).

@@ -141,6 +141,11 @@ Node-Version, kleinere Werkzeugliste, Debug-Log, Build aus dem Quellcode: [Setup
   Zeichenformate, PDF/X-4-Export mit exaktem Endformat- und Anschnittrahmen und Output-Intents (FOGRA39, GRACoL…),
   Überfüllung, Farbkonvertierung. `preflight` prüft, was zählt (RGB in CMYK, fehlende Schriften, Übersatz, Haarlinien,
   niedrig aufgelöste Bilder, überdruckendes Weiß…), und kann Markenregeln prüfen.
+- **Drucksachen richtig angelegt.** Vorgaben für 28 Produkte — Visitenkarten, Postkarten, Flyer, Briefbogen,
+  Broschüren, Wickel- und Einbruchfalzflyer, Plakate, Roll-ups, Banner, Kalender, Aufkleber, Aufkleberbögen,
+  Rollenetiketten: Endformat, Anschnitt, Sicherheitsabstand, ppi, Falze, Seitenzahl — und ein Aufruf, der alles anlegt:
+  benannte Zeichenflächen, nicht druckende Hilfslinien (Sicherheitsabstand, Falze, Bund, Wire-O-Zone, Ösen,
+  verdeckter Fuß) und eine `CutContour`-Stanzlinie, auf Wunsch als Kontur um das Motiv.
 - **Serienproduktion.** `data_merge` füllt eine Vorlage aus CSV oder JSON (`{{name}}` in jedem Text, getauschte Fotos,
   Farben, optionale Teile): eine Zeichenfläche pro Zeile, Nutzenbögen oder ein PDF/PNG pro Zeile. `batch {files}` wendet
   dieselben Schritte auf einen Ordner an. `swatches {recolor}` richtet jede Farbe an der Markenpalette aus, auch aus einer
@@ -160,6 +165,8 @@ Node-Version, kleinere Werkzeugliste, Debug-Log, Build aus dem Quellcode: [Setup
 
 > Baue das Plakat aus `poster.png` als bearbeitbares CMYK-A3-Dokument mit 3 mm Anschnitt nach, mit globalen Farbfeldern
 > und Absatzformaten, und exportiere ein PDF/X-4.
+
+> Lege eine 16-seitige A5-Broschüre und einen runden gestanzten Aufkleber mit unserem Logo druckfertig an.
 
 > Mach einen Wandkalender 2027: 12 Seiten A4 quer, Woche ab Montag, ISO-Kalenderwochen, Wochenenden rot.
 
@@ -225,7 +232,8 @@ Entscheidungen: [plan](docs/plan.md).
 Aktuelle Version: **0.8.0** (2026-12-03) für macOS und Windows — npm, MCP Registry, Claude-Code-Plugin und
 Claude-Desktop-Paket. Neu in 0.8.0: saubereres Nachzeichnen mit `scene` — JPEG-Saumstreifen und verstreute dunkle Farben
 gehen in ihren Nachbarn auf, dünne Linien und Stiele bleiben ganz, kleine Punkte (Löcher, Glanzlichter) behalten ihre
-Größe. PerfectVector-Benchmark: Ankerpunkte 8 324 → 7 399, Übereinstimmung 98,04 → 98,81 %.
+Größe. PerfectVector-Benchmark: Ankerpunkte 8 324 → 7 399, Übereinstimmung 98,04 → 98,81 %. Außerdem: Vorgaben und Einrichtung für 28 Drucksachen
+(Rezept `print-product`).
 
 Alle Versionen: [CHANGELOG](CHANGELOG.md); was als Nächstes kommt: [roadmap](docs/roadmap.md); alle Dokumente
 (Englisch): [docs](docs/README.md).

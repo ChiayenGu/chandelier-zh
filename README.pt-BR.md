@@ -140,6 +140,11 @@ menor de ferramentas, log de depuração, build a partir do código: [Setup note
   parágrafo e caractere, exportação PDF/X-4 com caixas de corte e sangria exatas e output intents (FOGRA39, GRACoL…),
   trapping, conversão de cor. `preflight` verifica o que importa (RGB em CMYK, fontes faltando, texto estourado, linhas
   finíssimas, imagens em baixa resolução, branco em sobreimpressão…) e pode checar regras de marca.
+- **Produtos gráficos preparados do jeito certo.** Requisitos de 28 produtos — cartões de visita, postais, flyers,
+  papel timbrado, livretos, folders de três e duas dobras, pôsteres, banners roll-up, lonas, calendários, adesivos,
+  cartelas de adesivos, etiquetas em rolo: formato, sangria, área de segurança, ppi, dobras, número de páginas — e uma
+  chamada que prepara tudo: pranchetas nomeadas, guias que não imprimem (área de segurança, dobras, lombada, área do
+  wire-o, ilhoses, base oculta) e uma linha de corte `CutContour`, também seguindo o contorno da arte.
 - **Produção em série.** `data_merge` preenche um modelo a partir de CSV ou JSON (`{{name}}` em qualquer texto, fotos e
   cores trocadas, partes opcionais): uma prancheta por linha, folhas com várias cópias ou um PDF/PNG por linha.
   `batch {files}` aplica os mesmos passos a uma pasta. `swatches {recolor}` ajusta cada cor à paleta da marca, também a
@@ -159,6 +164,8 @@ menor de ferramentas, log de depuração, build a partir do código: [Setup note
 
 > Recrie o pôster de `poster.png` como um documento CMYK A3 editável com 3 mm de sangria, usando amostras globais e
 > estilos de parágrafo, e exporte um PDF/X-4.
+
+> Prepare um livreto A5 de 16 páginas e um adesivo redondo com corte especial para o nosso logo, prontos para a gráfica.
 
 > Faça um calendário de parede de 2027: 12 páginas A4 na horizontal, semana começando na segunda, números de semana
 > ISO, fins de semana em vermelho.
@@ -223,7 +230,8 @@ chamada), e o painel envia ao servidor o que você seleciona e escreve. Arquitet
 Versão atual: **0.8.0** (2026-12-03) no macOS e no Windows — npm, MCP Registry, plugin do Claude Code e pacote do
 Claude Desktop. Novidades da 0.8.0: vetorização `scene` mais limpa — faixas de halo JPEG e tintas escuras soltas se
 fundem às vizinhas, linhas finas e caules ficam inteiros e pontos pequenos (furos, brilhos) mantêm o tamanho. Benchmark
-do PerfectVector: âncoras 8 324 → 7 399, correspondência 98,04 → 98,81 %.
+do PerfectVector: âncoras 8 324 → 7 399, correspondência 98,04 → 98,81 %. E ainda: requisitos e preparação de 28 produtos gráficos
+(receita `print-product`).
 
 Todas as versões: [CHANGELOG](CHANGELOG.md); próximos passos: [roadmap](docs/roadmap.md); toda a documentação (em
 inglês): [docs](docs/README.md).

@@ -151,8 +151,8 @@ Then ask your agent for something (see [what you can ask](#what-you-can-ask)).
   (`preview {reference, preflight: true}`), one finish (`documents save {export: [...]}`) — about eight
   calls to Illustrator for a page.
 - **Full power when tools aren't enough.** `run_script` runs ExtendScript with a helper library (`AIA.text`,
-  `AIA.swatch`, `AIA.at(artboard, …)` …), re-runnable `.jsx` builders with arguments, and ready recipes (calendar
-  month, labels sheet, business card, style guide, colour chips).
+  `AIA.swatch`, `AIA.at(artboard, …)` …), re-runnable `.jsx` builders with arguments, and ready recipes (print
+  product, calendar month, labels sheet, business card, style guide, colour chips).
 - **It looks at its work.** `preview` returns an image of an artboard, items or a region. Given a reference image, it
   reports how far the content is shifted or scaled and lists each difference — moved (by how much), missing, extra or
   changed — with the items there. It also looks at image and PDF files itself (size, zoom with a coordinate grid,
@@ -272,7 +272,7 @@ Current release: **0.8.0** (2026-12-03) on macOS and Windows — npm, MCP Regist
 
 | Release | Date | What it added |
 |---------|------|---------------|
-| **0.8.0** | 2026-12-03 | Cleaner `scene` tracing: JPEG fringe strips and stray dark inks dissolve into their neighbours, thin lines and stems stay whole, small dots (holes, highlights) are kept at their size, edges fit by contrast with a wider sub-pixel search, hidden joints are smoothed and covered copies cut. PerfectVector's 8-image benchmark: anchors 8 324 → 7 399, match 98.04 → 98.81 %, visible defects 3 505 → 1 819 (theirs: 7 751, 99.13 %, 652). New edits `drop in\|out circle cx cy r`, `drop out x y w h`, `drop < % fill none`; the summary hints at text boxes; fix: an out-of-memory crash fitting some shapes |
+| **0.8.0** | 2026-12-03 | Cleaner `scene` tracing: JPEG fringe strips and stray dark inks dissolve into their neighbours, thin lines and stems stay whole, small dots (holes, highlights) are kept at their size, edges fit by contrast with a wider sub-pixel search, hidden joints are smoothed and covered copies cut. PerfectVector's 8-image benchmark: anchors 8 324 → 7 399, match 98.04 → 98.81 %, visible defects 3 505 → 1 819 (theirs: 7 751, 99.13 %, 652). New edits `drop in\|out circle cx cy r`, `drop out x y w h`, `drop < % fill none`; the summary hints at text boxes; fix: an out-of-memory crash fitting some shapes. Print products: requirements for 28 products (cards, booklets and folds, posters, roll-ups, banners, calendars, stickers and labels) in the guide `print-products`, and the `print-product` recipe that sets each up (named artboards, non-printing guides, folds, `CutContour` die line). README in 8 more languages |
 | **0.7.3** | 2026-12-01 | Protects unsaved work from Illustrator crashes (bug #33): `run_script` refuses a document with unsaved changes it did not make (`unsaved_ok: true` overrides); `status` shows how long Illustrator has been taking scripts, and after 4 h or 1 000 calls replies suggest saving and `status {restart}` |
 | **0.7.2** | 2026-12-01 | The Illustrator skill for Codex, Cursor and other MCP clients: `status {guide}` and the resources `chandelier://skill/…` serve it with no plugin, `npx chandelier-mcp install-skill` copies it into an agent's skills folder (Codex found automatically), and the server says when an installed copy is out of date |
 | **0.7.1** | 2026-11-30 | Fixes: `run_script` refuses code that reads a style's attributes (crashes Illustrator, bug #33) and `styles list` samples a paragraph style from a text using it instead; `scene build` works with long layer names and cleans up after a failed build (#32); `scene analyze {overlay: false}` sends no image (#31) |

@@ -143,6 +143,11 @@ Node, liste d'outils réduite, journal de débogage, compilation depuis les sour
   (FOGRA39, GRACoL…), défonce/grossi, conversion de couleur. `preflight` vérifie l'essentiel (RVB dans du CMJN, polices
   manquantes, texte en excès, filets trop fins, images basse résolution, blanc en surimpression…) et peut contrôler des
   règles de marque.
+- **Imprimés bien préparés.** Exigences pour 28 produits — cartes de visite, cartes postales, flyers, papier
+  à en-tête, brochures, dépliants trois et deux volets, affiches, roll-ups, bâches, calendriers, autocollants, planches
+  d'autocollants, étiquettes en rouleau : format, fond perdu, zone de sécurité, ppi, plis, nombre de pages — et un appel
+  qui prépare tout : plans de travail nommés, repères non imprimables (zone de sécurité, plis, dos, zone wire-o,
+  œillets, base masquée) et un tracé de découpe `CutContour`, au besoin en contour autour du visuel.
 - **Production en série.** `data_merge` remplit un gabarit depuis un CSV ou un JSON (`{{name}}` dans n'importe quel
   texte, photos et couleurs remplacées, parties facultatives) : un plan de travail par ligne, des planches en
   imposition ou un PDF/PNG par ligne. `batch {files}` applique les mêmes étapes à tout un dossier.
@@ -162,6 +167,8 @@ Node, liste d'outils réduite, journal de débogage, compilation depuis les sour
 
 > Recrée l'affiche de `poster.png` en document CMJN A3 modifiable avec 3 mm de fond perdu, avec des nuances globales et
 > des styles de paragraphe, et exporte un PDF/X-4.
+
+> Prépare une brochure A5 de 16 pages et un autocollant rond découpé avec notre logo, prêts pour l'imprimeur.
 
 > Fais un calendrier mural 2027 : 12 pages A4 à l'italienne, semaine commençant le lundi, numéros de semaine ISO,
 > week-ends en rouge.
@@ -230,7 +237,8 @@ runtime se recharge tout seul quand Illustrator redémarre. En mode panneau, les
 Version actuelle : **0.8.0** (2026-12-03) sur macOS et Windows — npm, MCP Registry, plugin Claude Code et paquet Claude
 Desktop. Nouveau en 0.8.0 : une vectorisation `scene` plus propre — les franges des JPEG et les encres sombres isolées
 se fondent dans leurs voisines, les traits fins et les tiges restent entiers, les petits points (trous, reflets) gardent
-leur taille. Benchmark PerfectVector : points d'ancrage 8 324 → 7 399, pixels identiques 98,04 → 98,81 %.
+leur taille. Benchmark PerfectVector : points d'ancrage 8 324 → 7 399, pixels identiques 98,04 → 98,81 %. Et aussi : exigences et préparation de 28 imprimés
+(recette `print-product`).
 
 Toutes les versions : [CHANGELOG](CHANGELOG.md) ; la suite : [roadmap](docs/roadmap.md) ; toute la documentation (en
 anglais) : [docs](docs/README.md).

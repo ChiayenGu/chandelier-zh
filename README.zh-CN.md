@@ -128,6 +128,9 @@ Chandelier 已收录在官方 [MCP Registry](https://registry.modelcontextprotoc
 - **可直接印刷。** 带真实出血的 CMYK 文档，全局印刷色和专色色板，段落和字符样式，带精确裁切框、出血框和输出意图
   （FOGRA39、GRACoL…）的 PDF/X-4 导出，扩展陷印，颜色转换。`preflight` 检查要紧的问题（CMYK 中的 RGB、缺失字体、
   溢出文本、发丝线、低分辨率图像、白色叠印…），还能检查品牌规则。
+- **印刷品，一次设置正确。** 28 种产品的规格——名片、明信片、传单、信纸、小册子、三折页和对折页、海报、易拉宝、
+  横幅、日历、贴纸、贴纸页、卷装标签：成品尺寸、出血、安全区、ppi、折线、页数——一次调用即可设置好：命名的画板、
+  不打印的参考线（安全区、折线、书脊、线圈装订区、扣眼、隐藏底座）以及 `CutContour` 模切线，也可沿图稿轮廓生成。
 - **批量生产。** `data_merge` 用 CSV 或 JSON 填充模板（任意文本中的 `{{name}}`、替换照片、颜色、可选部分）：每行一个
   画板、拼版或每行一个 PDF/PNG。`batch {files}` 对整个文件夹执行相同步骤。`swatches {recolor}` 把每种颜色对齐到品牌
   色板，也可来自 `.ase` 库。
@@ -143,6 +146,8 @@ Chandelier 已收录在官方 [MCP Registry](https://registry.modelcontextprotoc
 ## 可以让它做什么
 
 > 把 `poster.png` 里的海报重建为可编辑的 CMYK A3 文档，出血 3 mm，使用全局色板和段落样式，并导出 PDF/X-4。
+
+> 设置一本 16 页的 A5 小册子，以及一个带我们标志的圆形模切贴纸，可直接交给印刷厂。
 
 > 做一份 2027 年挂历：12 页 A4 横版，周一开始，ISO 周数，周末用红色。
 
@@ -202,7 +207,7 @@ Illustrator 内的面板，让你和智能体并肩处理同一个文档。macOS
 
 当前版本：**0.8.0**（2026-12-03），支持 macOS 和 Windows — npm、MCP Registry、Claude Code 插件和 Claude Desktop 包。
 0.8.0 新增：更干净的 `scene` 描摹——JPEG 边缘的杂色条和零散深色并入相邻区域，细线和茎干保持完整，小点（孔、高光）
-保持原有大小。PerfectVector 基准：锚点 8 324 → 7 399，匹配 98.04 → 98.81 %。
+保持原有大小。PerfectVector 基准：锚点 8 324 → 7 399，匹配 98.04 → 98.81 %。另外新增：28 种印刷品的规格与设置（`print-product` 配方）。
 
 所有版本：[CHANGELOG](CHANGELOG.md)；后续计划：[roadmap](docs/roadmap.md)；全部文档（英文）：[docs](docs/README.md)。
 
