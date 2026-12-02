@@ -1165,3 +1165,19 @@ anchors, 97.16 → 97.17 %). Recreate suite: 01 0.065 → 0.064, 03 0.092 → 0.
 glyph parts, a thin gauge circle) — its render reads better (looked at, `svg02.mjs`), the score counts their crisp
 edges against the soft reference. Unit test: the dot is kept at its area (lost without). Two timing tests timed out
 in the full run at load 18 and pass alone.
+
+### 2026-12-02 · 0.8 step 15 and the items closed
+
+- **The bakery's last black wedges** — taken. Two narrow navy channels (3.2–3.4 px) between grains came out
+  near-black: the near-black ink had one region 3.22 px wide, so it was no fringe ink by width alone, and its dark
+  neighbours were small navy pieces of the channel, none 20 × its size. A fringe ink is now one with no region 3 px wide
+  *and* 200 px; its strips up to 5 px join a dark neighbour at any contact. Bakery 98.92 → 98.96 %, 5 → 4 inks (=
+  PerfectVector), anchors 472 → 446; benchmark 98.81 %, 7 425 → 7 399 anchors, own-path defects 1 592 → 1 583; suite
+  equal. A lower contact share (0.15) for 3–5 px strips alone: no change.
+- **The lemon's thin lines** — measured, not taken. Too light 16 699 px against PerfectVector's 9 931 (mean +0.39 grey
+  levels): its lines are drawn thinner. An edge at half the profile's own peak, not half the ink, for a band that
+  never reaches its ink (search 3 / 2 / 1.5 px): too light −926 px but too dark +1 310, lemon 97.17 → 97.13 / 97.14 /
+  97.15 %; defects −70 to −110, anchors +50 to +125. Left as a later item (a variable-width stroke).
+- **Smoother JPEG outlines** — the bakery job's kernels, looked at: smooth now. **Text hint** — fires on the four
+  text-heavy suite cases on real text lines. **Stalk 11** — closed (≤ 3 anchors; the bakery draws 446 to PerfectVector's
+  698). **Visual defects (P5)** — closed with the counts above; what is left is error blobs.

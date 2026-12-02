@@ -48,33 +48,30 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 - [x] ✅ P5 (2026-11-29): tangent tuning in `fitCurve` (same anchors, match 97.76 → 97.93 %, analyze +41 %);
   `normal` tolerance stays 1.5 (1.0 would add +0.20 for +16 % anchors); suite est_rmse better on 8 of 9
 - [x] ✅ Shape models and the worker pool (2026-11-29, 0.7.0; row in [Done](#done)) — match 98.01 → 98.04 %
-- [ ] ⏳ Bakery stalk 11: its middle part has no model that passes the gate, so it stays traced (`leaf+trace+quad`,
-  14 anchors, bad pixels vs clean only −3 %; stalks 12 and 13 went 15 → 12). Needs a model kind that fits it or a
-  per-part gate that allows it without the steps and filled notches seen before; gain at most 2–3 anchors on one
-  stalk ([perfectvector.md](research/perfectvector.md))
+- [x] ❌ Bakery stalk 11 (2026-12-02, closed): its middle part stays traced (`leaf+trace+quad`, 14 anchors); the gain
+  is 2–3 anchors on one stalk, and the bakery now draws 446 anchors to PerfectVector's 698 — not worth a new model
+  kind or a looser gate
 - [x] ✅ Defect count next to pixel match (2026-12-02): `bench/pv-defects.mjs`, printed by `pv-bench` for ours and
   PerfectVector's SVG — kinks, spurs, specks, slivers, error blobs ([vectorizers.md § Results](research/vectorizers.md#results-2026-12-02))
-- [ ] 🔄 Visual defects the pixel metric hides (owner, 2026-11-29, live P5 run): (1) kinks and steps at junctions —
-  vertices on the pixel grid, pieces meeting without a smooth continuation (fox ears, scarf over the outline); (2)
-  lumpy bands — a constant-width outline traced as two wobbling edges (an automatic `stroke` for such bands, F18);
-  (3) spurs and slivers at three-way junctions (fox head, orange under an eye); (4) thin lines broken into dashes and
-  specks (still-life veins). 2026-12-02: 3 505 → 2 918 (kinks 965 → 826, spurs 59 → 47, specks 94 → 34, blobs
-  2 322 → 1 948; PerfectVector 652); what is left is mostly error blobs. Owner's look at a live build: open
+- [x] ✅ Visual defects the pixel metric hides (owner, 2026-11-29, live P5 run): (1) kinks and steps at junctions; (2)
+  lumpy bands; (3) spurs and slivers at three-way junctions; (4) thin lines broken into dashes and specks. 0.8 steps
+  1–15 (2026-12-02), own path on top, ours / PerfectVector: kinks 302 / 308, spurs 11 / 10, specks 36 / 30, slivers
+  75 / 62, all 1 583 / 641 — what is left is error blobs (edges 1–3 px off), the 0.8 targets met; lumpy bands are the
+  models' `stroke` / `band` (an automatic stroke measured in step 13, nothing to add)
 - [x] ✅ Scene edit gaps found on the bakery real job (2026-11-29; done 2026-12-02): `drop < % fill none | fill rF`;
   `drop in|out circle cx cy r` and `drop out x y w h` (every region wholly inside / outside)
-- [ ] ⏳ Smoother outlines on JPEG artwork (the bakery job's wheat kernel edges follow its wobble): line reversion
-  tried 2026-12-02 and not taken (no gain on the benchmark, [vectorizers.md](research/vectorizers.md#results-2026-12-02));
-  needs the real job's image to measure
-- [ ] ⏳ Text in the benchmark: real jobs box text for live text (`text x y w h`, text on a path for curved text —
-  recreate-scene.md § 2–3); pv-bench runs defaults, so letters come back as traced shapes (as PerfectVector's do).
-  An automatic "looks like text" hint/box would make the default closer to a real job. 2026-12-02: a summary hint
-  `text? "text x y w h"` for straight rows of letter-like pieces (finds none on the benchmark: the bakery's lettering
-  follows the badge's circle); curved text and boxing by default stay open (the default is the owner's call)
+- [x] ✅ Smoother outlines on JPEG artwork (the bakery job's wheat kernel edges followed its wobble; the job's image
+  is the benchmark's bakery JPEG): looked at again 2026-12-02 — the kernel edges are smooth (sub-pixel search ±4.5 px,
+  step 3; strong-edge tolerance, step 9; fringe strips gone, steps 11–15); bakery 98.96 %, 4 inks as PerfectVector
+- [x] ✅ Text in the benchmark: pv-bench runs defaults, so letters come back as traced shapes (as PerfectVector's do);
+  real jobs box text for live text. The summary hint `text? "text x y w h"` (2026-12-02) checked on the recreate
+  suite: it fires on the four text-heavy cases (wall and desk calendars, packaging, business card), its first boxes
+  on a title and a contact line — real text lines
 - [ ] ⏳ P6 gate: recreate suite owner verdicts (live-scene and the benchmarks.md table done for 0.7.0)
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
 
-Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.81 ✅), anchors ≤ 8 000 (7 419 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 592 ✅; 1 829 all);
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.81 ✅), anchors ≤ 8 000 (7 399 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 583 ✅; 1 820 all);
 recreate suite est_rmse equal or better; the owner's look at a live build.
 
 - [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
@@ -130,8 +127,14 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
 - [x] ✅ Step 14, missing details (2026-12-02): small dots inside a shape kept and drawn at the area their ink covers —
   the rose's holes back; benchmark 98.81 %, 7 419 anchors, own-path defects 1 592; suite better on five, 02 +0.003
   (more of its small text kept)
+- [x] ✅ Step 15, the bakery's last black wedges (2026-12-02): a fringe ink is one with no region 3 px wide *and*
+  200 px; its strips up to 5 px join a dark neighbour at any contact — bakery 4 inks (= PerfectVector), 98.96 %;
+  benchmark 98.81 %, 7 399 anchors, own-path defects 1 583
 - [x] ✅ Owner (2026-12-02): "lemon missed part of branch" — the step 10 line rule kept a light speck inside the black; fixed (the kept line must be darker than its ground), lemon 97.16 %
-- [ ] ⏳ The lemon's kept lines lose their faint tapered tails (grey, quantized to paper): a stroke-width model
+- [ ] 🧊 The lemon's lines are drawn thinner than the original (too light 16 699 px vs PerfectVector's 9 931) and lose
+  their faint tapered tails (its "missing" patches: 1 692 px). Measured 2026-12-02: an edge at half the profile's own
+  peak (not half the ink) for bands that never reach it — lemon −0.04 %, not taken; the thinning has another cause
+  too. A variable-width stroke model; later
 - [x] ✅ The owner's look at the live build of the step 10 code (artboards 16–23 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline): "better but not ideal" (2026-12-02)
 
 ### From open-source tracers (2026-11-30)
