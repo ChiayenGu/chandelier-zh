@@ -1137,3 +1137,31 @@ fox 99.15 → 99.12 %, wordmark 99.35 → 99.33 %. Recreate suite better on six 
 0.081, 05 0.033 → 0.032, 06 0.040 → 0.038, 08 0.053 → 0.049, 09 0.040 → 0.038; three equal. Unit tests: a 5 px stem
 of three dark greens in 10 px pieces at JPEG 30 keeps all its rows (19 went to the cream before); F17's fixture
 noise 30 → 35 (cleaner segmentation again) and a 40 s limit (7 s alone, over 15 s at load 21).
+
+### 2026-12-02 · 0.8 step 14: the still life's missing details — the rose's holes, the pot rim
+
+The 0.8 "missing" item's other half: light bands inside soft shading. The still life's missing pixels are 5 163 now
+(9 692 at step 1); its largest misses:
+
+- **The watering can's rose lost all seven holes** (dark dots ~4 × 5 px on yellow) — taken. JPEG blur leaves each
+  hole ~15 px of its own ink, under the minimum area (50); a small patch far from its neighbour is kept only in a large
+  region's colour within ΔE 10, and the blur had lightened its mean past that. A dot (one neighbour, ΔE > 40 from it,
+  ≥ 5 px) in a large region's colour within ΔE 20 is kept; and since the blur also keeps it from reaching its ink, its
+  half-contrast edge traced only its core (~2 px): a small dot (under the minimum area, one neighbour, ink ≥ ΔE 40
+  from it) is now scaled about its centre to the area its ink covers (Σ of each pixel's place between the ground and
+  the ink, 0–1, `dotByCoverage`). Five of the seven holes come back at their size; a synthetic dot of radius 2.4 /
+  3 px at JPEG 40: 22.0 / 35.7 px² against 23.5 / 36.8 (lost / 18 before).
+- **The pot rim** (786 px: a lighter band along the rim and its shadow, ΔE ~10 from the pot's orange) — left: the
+  inks are within the merge distance, and the same distance keeps JPEG blocks of one ink together.
+
+| | anchors | match | defects | own path on top |
+|---|---:|---:|---:|---:|
+| step 13 | 7 290 | 98.81 % | 1 772 | 1 535 |
+| + dots kept and sized by coverage | **7 419** | **98.81 %** | **1 829** | **1 592** |
+
+Defects rise with the kept dots (specks 13 → 36; PerfectVector 30): the lemon keeps 11 more of its own dots (+119
+anchors, 97.16 → 97.17 %). Recreate suite: 01 0.065 → 0.064, 03 0.092 → 0.091, 05 0.032 → 0.031, 06 0.038 → 0.037,
+07 0.084 → 0.082, three equal; **02 0.081 → 0.084**: the desk calendar's small gold text keeps 258 more pieces (i-dots,
+glyph parts, a thin gauge circle) — its render reads better (looked at, `svg02.mjs`), the score counts their crisp
+edges against the soft reference. Unit test: the dot is kept at its area (lost without). Two timing tests timed out
+in the full run at load 18 and pass alone.

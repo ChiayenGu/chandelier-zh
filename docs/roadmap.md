@@ -74,17 +74,17 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
 
-Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.81 ✅), anchors ≤ 8 000 (7 290 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 535 ✅; 1 772 all);
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.81 ✅), anchors ≤ 8 000 (7 419 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 592 ✅; 1 829 all);
 recreate suite est_rmse equal or better; the owner's look at a live build.
 
 - [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
 - [x] ✅ Step 1: error patches sorted by cause (`pv-bench --causes`): edge 1 183 patches / 16 704 px (PerfectVector
   108 / 1 114), missing 422 / 18 442 (63 / 2 139), extra 67 / 3 118, bulge 51 / 3 042, junction 49 / 2 512, input
   133 / 2 069, ink 43 / 1 832 ([perfectvector.md](research/perfectvector.md))
-- [ ] 🔄 Missing: thin lines kept and rejoined (lemon: 21 906 px too light vs PerfectVector's 10 058), light bands
-  inside soft shading (the still-life pot rim). 2026-12-02: measured, nothing taken — lost dashes are ~0.2 % of the
-  lemon's 3.7 % miss; keeping them, sharpening before labelling and more inks did not pay
-  ([perfectvector.md](research/perfectvector.md)). The rest of the lemon's miss is line edges → step 3
+- [x] ✅ Missing: thin lines kept and rejoined, light bands inside soft shading. Steps 10, 13 and 14 (2026-12-02):
+  lemon lines kept, still-life stems whole, small dots kept and sized by ink coverage (the watering can's holes); the
+  still life's missing pixels 9 692 → 5 163. The pot rim's light band (ΔE ~10 from the pot) left: within the merge
+  distance that keeps one ink's JPEG blocks together ([perfectvector.md](research/perfectvector.md))
 - [x] ✅ Edge (2026-12-02): the sub-pixel estimate could not reach edges whose crack is over 1 px off (14–17 % of
   points on bakery and fox); search ±4.5 px with a 3 px cap — match 98.23 → 98.37 %, anchors 8 214 → 8 074, defects
   2 918 → 2 666. The lemon's "edge" patches are hairlines beside thicker lines (the thin-line item above)
@@ -127,6 +127,9 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
   contact — bakery 98.77 %, defects 139; benchmark 98.75 %, 7 609 anchors, own-path defects 1 673
 - [x] ✅ Step 13, broken lines (2026-12-02): near-colour pieces go whole to their neighbour — still life 97.17 →
   97.45 %, bakery 98.92 %; benchmark 98.81 %, 7 290 anchors, own-path defects 1 535; suite better on six of nine
+- [x] ✅ Step 14, missing details (2026-12-02): small dots inside a shape kept and drawn at the area their ink covers —
+  the rose's holes back; benchmark 98.81 %, 7 419 anchors, own-path defects 1 592; suite better on five, 02 +0.003
+  (more of its small text kept)
 - [x] ✅ Owner (2026-12-02): "lemon missed part of branch" — the step 10 line rule kept a light speck inside the black; fixed (the kept line must be darker than its ground), lemon 97.16 %
 - [ ] ⏳ The lemon's kept lines lose their faint tapered tails (grey, quantized to paper): a stroke-width model
 - [x] ✅ The owner's look at the live build of the step 10 code (artboards 16–23 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline): "better but not ideal" (2026-12-02)

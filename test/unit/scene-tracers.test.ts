@@ -277,3 +277,21 @@ describe('a stem cut by JPEG into pieces of several dark greens (0.8 step 13, st
     expect(lost).toBe(0);
   });
 });
+
+describe('small dots inside a shape (0.8 step 14, the still life\'s watering-can rose)', () => {
+  it('a dark dot ~5 px across on a yellow shape at JPEG 40 is kept, at the area its ink covers', () => {
+    const SAGE: RGB = [94, 125, 90], GOLD: RGB = [246, 182, 52], HOLE: RGB = [75, 60, 34];
+    for (const r of [2.4, 3]) {
+      const img = paint(1000, 1000, [rect(0, 800, 1000, 200, HOLE), ellipse(500, 400, 200, 150, GOLD), ellipse(470, 390, r, r * 1.3, HOLE)], { bg: SAGE, ss: 2, jpeg: 40 });
+      const s = analyze(img, { ...P0, maxPx: 1000 }, { dir: '/dev/null', path: 'x' });
+      const id = s.seg.map[390 * s.work.w + 470];
+      expect(id).not.toBe(s.seg.map[300 * s.work.w + 500]);
+      const P: number[][] = [];
+      for (const c of s.shapes.find((x) => x.region === id)!.loops[0]) for (let j = 0; j < 8; j++) P.push(bez(c, j / 8));
+      let A = 0;
+      for (let k = 0; k < P.length; k++) { const p = P[k], q = P[(k + 1) % P.length]; A += p[0] * q[1] - q[0] * p[1]; }
+      const truth = Math.PI * r * r * 1.3;
+      expect(Math.abs(Math.abs(A) / 2 - truth) / truth).toBeLessThan(0.2);
+    }
+  }, 60_000); // two analyses at 1 000 px
+});

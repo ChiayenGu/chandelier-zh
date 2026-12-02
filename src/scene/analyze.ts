@@ -471,6 +471,37 @@ function geometryMap(s: Scene): Int32Array {
   return gm;
 }
 
+/** a small dot inside one shape (under the minimum area, 0.8 step 14: a watering can's holes) is drawn at the area its
+ * ink covers, not at its half-contrast edge: JPEG blur keeps a dot ~4 px across from reaching its ink, so that edge
+ * traced only its core (2 px). Coverage = Σ over the pixels round it of how far each lies from the ground towards the
+ * ink (0–1, along the ground→ink line in Lab); the outline is scaled about its centre to that area (≤ 2.5 ×). */
+function dotByCoverage(s: Scene, sh: Shape): void {
+  const r = s.seg.regions[sh.region], { w, h } = s.work, minArea = Math.max(4, Math.round(Math.max(12, w * h * 5e-5) * DETAIL[s.params.detail].area));
+  if (!r?.area || r.area >= minArea || r.nbrs.size !== 1 || sh.stroke || sh.loops.length !== 1 || s.meta[sh.region].ramp) return;
+  const [n] = [...r.nbrs.keys()], g = s.seg.regions[n], ink = s.colours[s.meta[sh.region].colour];
+  const v = [ink.L - g.L, ink.a - g.a, ink.b - g.b], vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+  if (vv < 40 * 40) return;
+  const pad = 3, x0 = Math.max(0, r.bbox[0] - pad), y0 = Math.max(0, r.bbox[1] - pad), x1 = Math.min(w - 1, r.bbox[2] + pad), y1 = Math.min(h - 1, r.bbox[3] + pad);
+  let cov = 0;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * w + x, m = s.seg.map[i];
+    if (m !== sh.region && m !== n) continue;
+    const t = ((s.lab.L[i] - g.L) * v[0] + (s.lab.A[i] - g.a) * v[1] + (s.lab.B[i] - g.b) * v[2]) / vv;
+    cov += Math.max(0, Math.min(1, t));
+  }
+  // the outline sampled along its curves (a dot is often two cubics: its end points alone enclose nothing)
+  const loop = sh.loops[0], pts: number[][] = [];
+  for (const c of loop) for (let j = 0; j < 8; j++) { const t = j / 8, u = 1 - t; pts.push([0, 1].map((d) => u * u * u * c[0][d] + 3 * u * u * t * c[1][d] + 3 * u * t * t * c[2][d] + t * t * t * c[3][d])); }
+  let A = 0, cx = 0, cy = 0;
+  for (let k = 0; k < pts.length; k++) { const p = pts[k], q = pts[(k + 1) % pts.length], c = p[0] * q[1] - q[0] * p[1]; A += c; cx += (p[0] + q[0]) * c; cy += (p[1] + q[1]) * c; }
+  if (Math.abs(A) < 1e-6) return;
+  cx /= 3 * A; cy /= 3 * A; A = Math.abs(A) / 2;
+  const f = Math.sqrt(cov / A);
+  if (!(f > 1.05)) return;
+  const k = Math.min(2.5, f), sc = (p: number[]) => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k];
+  sh.loops = [loop.map((c) => c.map(sc) as Seg)];
+}
+
 /** geometry and checks from the current labels and meta */
 /** anchors a shape's build writes: a stroke's centreline (one more for an open line), else its loops' segments */
 export const shapeAnchors = (sh: { loops: Seg[][]; stroke?: { segs: Seg[]; closed: boolean } }) => (sh.stroke ? sh.stroke.segs.length + (sh.stroke.closed ? 0 : 1) : sh.loops.reduce((x, l) => x + l.length, 0));
@@ -518,6 +549,7 @@ export function recompute(s: Scene): void {
   s.models = models(s, shapes, sub);
   // under the shapes above it, a shape's outline cuts across them instead of tracing their edges again (0.8 step 6)
   cutHidden(shapes, s.pm, s.seg.regions, s.z, s.fits, { tile: s.tile, skip, exact, filler: s.fillers, groups }, { map: s.seg.map, w, h, margin: 1 }, (sh: Shape) => !!(s.prims[sh.region] || s.models?.[sh.region]));
+  for (const sh of shapes) dotByCoverage(s, sh);
   s.shapes = shapes;
   s.ramps = s.seg.regions.map((r, id) => (r.area && s.meta[id].ramp ? rampOf(s.seg.map, w, h, s.lab, id) : null));
   const out = rasterize(renderShapes(s), w, h, { ids: true, bg: [255, 255, 255] });

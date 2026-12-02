@@ -159,7 +159,7 @@ function chamfer(map: Int32Array, w: number, h: number): Uint32Array {
 const FRINGE_W = 3, DARK_L = 30, DARK_DL = 12, DARK_SHARE = 0.25;
 /** 0.8 step 12: a dark ink with one region of at most LONE_AREA px is drift on one patch; a strip whose colour is within
  * SIDE_T of one side of the mix goes to that side whole */
-const LONE_AREA = 400, SIDE_T = 0.15;
+const DOT_AREA = 5, LONE_AREA = 400, SIDE_T = 0.15;
 export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?: Float32Array, minDe = 6): number {
   const { w, h, map, regions } = seg, dissolve = new Uint8Array(regions.length);
   let n = 0;
@@ -315,6 +315,10 @@ export function mergeRegions(regions: Region[], minArea: number, lim: number, ke
       // in a tree crown shows the background, a letter's piece is the disc's yellow. Kept down to a quarter of the
       // minimum area; a speck in a colour of its own still joins its neighbour
       if (keepContrast > 0 && bd > keepContrast && R[i].area >= Math.max(4, minArea / 4) && large.some((j) => dist(i, j) < keepContrast / 2)) continue;
+      // a dot inside one shape, far from it (the holes of a watering can's rose: dark dots ~4 px across on yellow, 7 px
+      // after the JPEG's blur), in a large region's colour: kept down to DOT_AREA (0.8 step 14). On a desk calendar's small
+      // text it keeps i-dots and glyph pieces (+258 regions; est_rmse 0.081 → 0.084, the render reads better)
+      if (keepContrast > 0 && bd > 2 * keepContrast && R[i].nbrs.size === 1 && R[i].area >= DOT_AREA && large.some((j) => dist(i, j) < keepContrast)) continue;
       // a thin line alone on its ground (a lemon's hatch line, a leaf vein: 2 px wide, 30–45 px long, under the minimum
       // area) in the ink of a large region: its mean is lightened by its anti-aliased rim (L 32 vs its ink's 8), so it
       // is compared by its quantized ink instead (0.8 step 10, owner: "lemon loses some elements")
