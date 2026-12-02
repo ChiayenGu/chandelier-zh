@@ -1181,3 +1181,8 @@ in the full run at load 18 and pass alone.
 - **Smoother JPEG outlines** — the bakery job's kernels, looked at: smooth now. **Text hint** — fires on the four
   text-heavy suite cases on real text lines. **Stalk 11** — closed (≤ 3 anchors; the bakery draws 446 to PerfectVector's
   698). **Visual defects (P5)** — closed with the counts above; what is left is error blobs.
+
+Live build of the step 15 code (2026-12-02, after `/mcp`): artboards 24–31 ("<image> step 15") in
+`tmp/perfectvector/out/pv-bench-live-step9.ai`, to the right of the step 10 ones, labelled; SVG export scored with
+`pv-bench --svg tmp/perfectvector/out/live-step15`: match 98.81 %, 7 395 anchors, 1 819 defects (1 584 own path on
+top) — offline 98.81 %, 7 399, 1 820 (1 583). Illustrator 29.1.0, macOS 27.2.
