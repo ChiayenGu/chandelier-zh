@@ -201,7 +201,7 @@ var res = {
   product: o.product, artboards: abNames.length, trim_mm: S.trim, bleed_mm: S.bleed || 0, safe_mm: S.safe, scale: scale > 1 ? '1:' + scale : '1:1',
   layers: cutCount ? ['Artwork', 'CutContour', 'Print guides'] : ['Artwork', 'Print guides'],
   images_ppi: S.ppi,
-  'export': (S.bleed ? 'documents save {export: [{format: "pdf", pdf_preset: "[PDF/X-4:2008]", path}]} with the document bleed ' + S.bleed + ' mm (set at documents new)' : 'PDF/X-4, no bleed')
+  'export': (S.bleed ? 'documents save {export: [{format: "pdf", preset: "[PDF/X-4:2008]", path}]} with the document bleed ' + S.bleed + ' mm (set at documents new)' : 'PDF/X-4, no bleed')
 };
 if (cutCount) res.cut_paths = cutCount;
 if (S.stickers) { res.stickers = S.stickers; res.grid = S.grid; }

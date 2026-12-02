@@ -199,7 +199,13 @@ async function imagePreview(a: any, { rt, tmp, settings }: Ctx): Promise<CallToo
   let frame: Frame, info: Record<string, unknown>, whole: Frame | undefined;
   if (VECTOR.test(path)) {
     const out = join(tmp, `f${id}.png`);
-    const env = await rt.cmd<Record<string, any>>('render_file', { path, page: a.page ? Math.round(a.page) : undefined, region: a.region, max_px: max, out });
+    // Illustrator opens a PDF page with its artboard at (0, 0) but the artwork at the MediaBox's own position: a
+    // PDF with bleed (MediaBox at 8.5, 8.5 pt) rendered 3 mm off (field test 2026-12-03). The MediaBox origin shifts
+    // the capture.
+    let pdf: Awaited<ReturnType<typeof pdfInfo>> | undefined;
+    if (/\.pdf$/i.test(path)) { try { pdf = await pdfInfo(path); } catch { /* encrypted or odd PDF: render as Illustrator opens it */ } }
+    const media = pdf?.boxes[Math.max(0, Math.min(pdf.boxes.length - 1, (a.page ? Math.round(a.page) : 1) - 1))]?.media;
+    const env = await rt.cmd<Record<string, any>>('render_file', { path, page: a.page ? Math.round(a.page) : undefined, region: a.region, max_px: max, out, ...(media && (media[0] || media[1]) ? { origin: [media[0], media[1]] } : {}) });
     if (!env.ok) return { content: [{ type: 'text', text: errorText(env) }], isError: true };
     const d = env.data!;
     let img;
@@ -207,7 +213,7 @@ async function imagePreview(a: any, { rt, tmp, settings }: Ctx): Promise<CallToo
     const [rx, ry] = d.rect as number[];
     frame = { img, ox: rx, oy: ry, k: img.w / (d.rect as number[])[2] };
     info = { file: path, page: a.page ?? 1, page_size: d.page_size, units: settings.units, ...(d.artboards ? { artboards: d.artboards } : {}), ...(d.already_open ? { already_open: true } : {}), ...(a.region ? { region: d.rect } : {}) };
-    if (/\.pdf$/i.test(path)) { try { const p = await pdfInfo(path); info.pages = p.pages; } catch { /* encrypted or odd PDF: the render is still good */ } }
+    if (pdf) info.pages = pdf.pages;
   } else {
     let img;
     try { img = await readImage(path, join(tmp, `i${id}.png`)); } catch (e) { return fail((e as Error).message); }

@@ -81,5 +81,16 @@ await rp({ product: 'sticker-sheet' }, (v) => assert(v.result.stickers === 15 &&
 await call('export', { format: 'png', path: join(dir, 'sheet.png'), artboards: [0] });
 await close();
 
+// regression (field test 2026-12-03): a PDF with bleed (MediaBox not at 0,0) previews aligned, background to every edge
+await fresh(85, 55, 3, 'aia-pp-pdfbox');
+await call('create_shape', { items: [{ x: -3, y: -3, w: 91, h: 61, fill: 'cmyk(0,10,30,0)', stroke: 'none', name: 'bg' }] });
+const pdf = join(dir, 'bleed.pdf');
+await call('documents', { action: 'save', path: join(dir, 'bleed.ai'), export: [{ format: 'pdf', preset: '[PDF/X-4:2008]', path: pdf }] });
+await close();
+await call('preview', { image: pdf }, { check: (v) => {
+  // filled edge to edge: the background is the fill (no white margin) and nothing else stands out
+  assert(v.page_size[0] === 91 && v.background !== '#ffffff' && !v.content_box, 'bleed PDF preview fills the page ' + JSON.stringify({ bg: v.background, cb: v.content_box }));
+} });
+
 console.log('renders:', dir);
 process.exit((await done()) ? 1 : 0);

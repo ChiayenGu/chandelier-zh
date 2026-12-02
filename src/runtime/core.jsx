@@ -1456,6 +1456,9 @@ $.global.AIA = (function () {
       var k = (opened && isPdf) ? 0 : page - 1;
       if (k < 0 || k >= doc.artboards.length) throw new Error('Page ' + page + ' does not exist (' + doc.artboards.length + ' artboard(s)).');
       var ab = doc.artboards[k].artboardRect, b = ab;
+      // a PDF page opens with its artboard at 0,0 but its art at the MediaBox origin (pt, from the server)
+      if (opened && isPdf && a.origin) ab = [ab[0] + a.origin[0], ab[1] + a.origin[1], ab[2] + a.origin[0], ab[3] + a.origin[1]];
+      b = ab;
       if (a.region) {
         var r = a.region;
         b = [ab[0] + A.u(r[0]), ab[1] - A.u(r[1]), ab[0] + A.u(r[0] + r[2]), ab[1] - A.u(r[1] + r[3])];
