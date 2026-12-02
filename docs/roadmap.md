@@ -74,7 +74,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
 
-Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.68 ✅), anchors ≤ 8 000 (7 904 ✅), defects ≤ 1 800 (2 058; 1 827 counting only joints where their own path shows);
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.70 ✅), anchors ≤ 8 000 (7 946 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 782 ✅; 2 014 all);
 recreate suite est_rmse equal or better; the owner's look at a live build.
 
 - [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
@@ -107,8 +107,12 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
   dissolves (share against solid neighbours), and edges turning up to 40° at a junction share a tangent (was 30°) —
   visible kinks 364 → 317 (PerfectVector 308), anchors 8 034 → 7 904, match 98.68 %, defects 2 101 → 2 058 (own
   path on top 1 874 → 1 827). Kinks inside an edge are corners the original has
-- [ ] ⏳ Defects: 27 over the target; the gap to PerfectVector is error blobs (1 434 vs 231: edges 1–2 px off,
-  missing thin lines)
+- [x] ✅ Step 9, error patches (2026-12-02): strong edges of a shape under 6 px wide (a line) fit at 0.4 × the
+  tolerance, other strong edges at 0.55 × (was 0.5 for both) — match 98.68 → 98.70 %, anchors 7 946, defects
+  2 058 → 2 014 (own path on top 1 827 → 1 782: under the target); lemon 96.96 → 97.10 %. Hairlines under 1 px and
+  the still life's pale veins measured, not the lever
+- [ ] ⏳ The owner's look at a live build (benchmark targets all met 2026-12-02); the gap to PerfectVector is error
+  patches (1 402 vs 231: edges, missing thin detail)
 
 ### From open-source tracers (2026-11-30)
 

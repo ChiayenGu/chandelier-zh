@@ -934,3 +934,41 @@ ring now dissolves, and the edge it missed by 1 px is gone.
 Where the rest is: visible kinks are at PerfectVector's level (317 vs 308); the defect gap is the error blobs (1 434 vs
 231): edges 1–2 px off and missing thin lines (step 1's causes). The 0.8 defect target (≤ 1 800 own path on top) is 27
 away.
+
+### 2026-12-02 · 0.8 step 9 (error patches): a tighter fit along thin lines — taken
+
+Error patches by cause on the step 8 build (`pv-bench --causes`), ours / PerfectVector, count: edge 857 / 108, missing
+339 / 63, input 100 / 41, extra 55 / 12, junction 41 / 2, ink 23 / 4, bulge 19 / 1. Edge patches are the most, and the
+lemon has half of them (436). Looked at (diff overlay: clean, input, ours, our misses in red, PerfectVector):
+
+- The lemon's "edge" patches are a hairline 1–2 px beside a thicker line, and both sides of every stroke. Some
+  hairlines are under 1 px in the clean original (darkest pixel 129): with two inks they quantize to paper, and
+  drawing one needs a sub-pixel-wide shape. Error pixels on such faint lines (the clean's local darkest under 75 % of
+  the way to black): lemon 1 329 vs PerfectVector's 747. About 600 px of a 8 000 px too-light gap, so not the lever.
+- The still life's misses are pale veins on dark leaves and the tulip's two oranges (missing 6 487 px); its 1 300 extra
+  anchors over PerfectVector are spread over the large leaves, with no single waste.
+
+What pays is precision on strong edges again (step 5's finding). Tried (high-contrast factor; the low-contrast one ×2):
+
+| strong edges × | match | anchors | defects | own path on top |
+|---|---:|---:|---:|---:|
+| 0.5 (step 8) | 98.68 % | 7 904 | 2 058 | 1 827 |
+| 0.4 | 98.73 % | 8 232 | 1 990 | 1 762 |
+| 0.35 | 98.76 % | 8 545 | 1 981 | 1 746 |
+| 0.4 where the inks differ by ≥ 192, else 0.5 | 98.72 % | 8 150 | 2 003 | 1 774 |
+| same, ≥ 224 | 98.71 % | 8 089 | 2 011 | 1 780 |
+| same, low contrast × 2.5 / × 3 | 98.72 / 98.71 % | 8 104 / 8 048 | 2 033 / 2 013 | 1 783 / 1 793 |
+| 0.4 on a shape under 6 px wide, else 0.5 | 98.70 % | 8 030 | 2 014 | 1 784 |
+| same, under 4 px | 98.69 % | 7 969 | 2 036 | 1 805 |
+| **0.4 on a shape under 6 px wide, else 0.55 (kept)** | **98.70 %** | **7 946** | **2 014** | **1 782** |
+| same, else 0.6 | 98.69 % | 7 851 | 2 023 | 1 793 |
+
+A line has two edges close together, so a miss shows twice; the wide shapes' looser 0.55 pays for the anchors
+(step 5 had 0.55 at −0.02 % against 0.5 everywhere). Per image: lemon 96.96 → 97.10 % (1 536 → 1 624 anchors,
+defects 725 → 685), bakery 98.54 → 98.55, still life 97.14 → 97.16 (3 957 → 3 898 anchors), fox equal. Error patches:
+edge 857 → 828 (lemon 436 → 404). Recreate suite est_rmse better on three (01 0.067 → 0.066, 07 0.094 → 0.093, 08
+0.054 → 0.053: step 8's two losses back), equal on six; segments +1–5 %.
+
+All four 0.8 targets on the benchmark are met: match 98.70 % (≥ 98.6), anchors 7 946 (≤ 8 000), defects own path on top
+1 782 (≤ 1 800), suite est_rmse equal or better than at step 7. The margins are small (54 anchors, 18 defects). What
+is left against PerfectVector is the error patches (1 402 vs 231): edges and missing thin detail.

@@ -372,14 +372,24 @@ export const colourRgb = (s: Scene, id: number) => { const c = s.colours[s.meta[
 /** An edge's fit tolerance (px): one set for the pair (refine) or a region (edit) as given; else the scene's, which
  * follows the edge's contrast unless a `tolerance` edit set it (0.8 step 5, 2026-12-02). A 0.5 px miss between black
  * and paper is a visible grey seam, between two near tones it is not; since the sub-pixel points are within ~0.2 px
- * (step 3), the loose fit was the larger error: half the tolerance where the inks differ by 128 or more in a
- * channel, twice it where they differ less */
+ * (step 3), the loose fit was the larger error: 0.55 × the tolerance where the inks differ by 128 or more in a
+ * channel (0.4 × along a line under 6 px wide, step 9), twice it where they differ less */
 export function fitTol(s: Scene, e: { left: number; right: number }): number {
   const pair = s.edgeTol?.[e.left < e.right ? `${e.left},${e.right}` : `${e.right},${e.left}`];
   if (pair !== undefined) return pair;
   const own = [e.left, e.right].filter((r) => r >= 0 && s.meta[r].tol !== undefined).map((r) => s.meta[r].tol!);
   if (own.length) return Math.min(...own, s.tol);
-  return s.tolSet ? s.tol : s.tol * (edgeContrast(s, e) >= 128 ? 0.5 : 2);
+  if (s.tolSet) return s.tol;
+  // 0.8 step 9 (2026-12-02): a strong edge of a thin shape (a line, under 6 px wide) tighter than one of a wide shape:
+  // a line has two edges close together, so a miss shows twice (lemon 96.96 → 97.10 %); the wide shapes' 0.55 pays for it
+  const c = edgeContrast(s, e);
+  return s.tol * (c >= 128 ? (thinSide(s, e) < 6 ? 0.4 : 0.55) : 2);
+}
+
+/** mean width (2 × area / outline) of the thinner region of an edge's two; Infinity for the outside */
+function thinSide(s: Scene, e: { left: number; right: number }): number {
+  const w = (r: number) => { const g = r >= 0 ? s.seg.regions[r] : null; return g && g.perim ? (2 * g.area) / g.perim : Infinity; };
+  return Math.min(w(e.left), w(e.right));
 }
 
 /** largest channel difference (0–255) of an edge's two inks; 255 against the outside */
