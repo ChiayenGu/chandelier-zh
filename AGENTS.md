@@ -21,6 +21,7 @@ node test/live-release.mjs        # 0.1: preview region from an artboard, SVG cl
 node test/live-bugs-1127.mjs      # bugs #16-#26: step frames + note, preview frame/grid, preflight scope, layers, gradients, issueItems
 node test/live-look.mjs           # 0.4: effects, trap, convert, output intent, preview differences (ONLY=effects|print|diff)
 node test/live-production.mjs     # 0.3: data_merge, batch {files}, swatches recolor/import (temp files only)
+node test/live-print-products.mjs # print-product recipe: cards, booklet ×4, tri-fold, calendar, banner 1:10, contour sticker, sheet
 node test/live-restart.mjs        # quits (Windows: kills mid-call) + relaunches Illustrator (refuses if documents are open)
 node test/live-safe-restart.mjs   # status {restart}: refused while unsaved, else relaunch + reopen (refuses if documents are open)
 node test/verify-assumptions.mjs  # uuid / undo / 5 000-object scan checks (roadmap 1.6)

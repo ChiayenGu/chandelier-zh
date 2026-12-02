@@ -69,7 +69,7 @@ describe('server', () => {
     expect((await call('status', { guide: 'recreate-scene' })).texts[0]).toMatch(/scene/);
     const bad = await call('status', { guide: 'nope' });
     expect(bad.isError).toBe(true);
-    expect(bad.texts[0]).toMatch(/main, recreate/);
+    expect(bad.texts[0]).toMatch(/main, print-products, recreate/);
     const res = (await client.listResources()).resources;
     expect(res.map((r) => r.uri)).toEqual(expect.arrayContaining(['chandelier://skill/main', 'chandelier://skill/recreate']));
     const r = await client.readResource({ uri: 'chandelier://skill/recreate' });
@@ -171,7 +171,7 @@ describe('server', () => {
 
   it('run_script recipes: list (no Illustrator needed) and a clear error for an unknown one', async () => {
     const r = await call('run_script', { recipe: 'list' });
-    expect(r.json.recipes.map((x: any) => x.name)).toEqual(['business-card', 'calendar-month', 'color-chips', 'labels-sheet', 'style-guide']);
+    expect(r.json.recipes.map((x: any) => x.name)).toEqual(['business-card', 'calendar-month', 'color-chips', 'labels-sheet', 'print-product', 'style-guide']);
     expect(r.json.recipes.every((x: any) => x.does && x.args.startsWith('{'))).toBe(true);
     const bad = await call('run_script', { recipe: '../etc' });
     expect(bad.isError).toBe(true);

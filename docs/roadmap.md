@@ -69,6 +69,15 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   on a title and a contact line — real text lines
 - [ ] ⏳ P6 gate: recreate suite owner verdicts (live-scene and the benchmarks.md table done for 0.7.0)
 
+### Print products (owner, 2026-12-03)
+
+- [x] ✅ Requirements and set-up for print products: guide `print-products` (general rules; trim, bleed, safe, ppi and
+  notes for 28 products in four groups) and the `print-product` recipe (artboards, Print guides layer, folds, spine,
+  wire-o, hanger, grommets, hidden base, `CutContour` die line incl. contour around the art, 1:10 above 5 779 mm);
+  unit test keeps guide and recipe equal; `test/live-print-products.mjs` passes (Illustrator 29.1.0, macOS 27.2)
+- [ ] ⏳ More products when asked: perfect-bound covers with a spine from the page count, door hangers, table tents,
+  packaging dielines (boxes), presentation folders
+
 ### 0.8 — fewer visible defects (proposed 2026-12-02; released as 0.8.0, 2026-12-03)
 
 Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.81 ✅), anchors ≤ 8 000 (7 399 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 583 ✅; 1 820 all);

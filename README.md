@@ -164,6 +164,10 @@ Then ask your agent for something (see [what you can ask](#what-you-can-ask)).
   PDF/X-4 export with exact trim and bleed boxes and output intents (FOGRA39, GRACoL…), spread traps, colour
   conversion. `preflight` checks what matters (RGB in CMYK, missing fonts, overset text, hairlines, low-res images,
   white overprint…), skips non-printing layers, and can check brand rules (allowed colours, fonts, sizes; contrast).
+- **Print products, set up right.** Requirements for 28 products — business cards, postcards, flyers, letterhead,
+  booklets, tri- and bi-folds, posters, roll-ups, banners, calendars, stickers, sticker sheets, roll labels: trim, bleed,
+  safe area, ppi, folds, page counts — and one call that sets each up: named artboards, non-printing guides (safe area,
+  folds, spine, wire-o zone, grommets, hidden base) and a `CutContour` die line, a contour around the art if wanted.
 - **Production runs.** `data_merge` fills a template from CSV or JSON (`{{name}}` in any text, swapped photos,
   colours, optional parts) into one artboard per row, n-up sheets, or one PDF/PNG per row. `batch {files}` runs the
   same steps over a folder and saves copies. `swatches {recolor}` snaps every colour to a brand palette, also from an
@@ -185,6 +189,8 @@ Then ask your agent for something (see [what you can ask](#what-you-can-ask)).
 > paragraph styles, and export a PDF/X-4.
 
 > Make a 2027 wall calendar: 12 A4 landscape pages, Monday first, ISO week numbers, weekends in red.
+
+> Set up a 16-page A5 booklet and a die-cut round sticker for our logo, ready for the print shop.
 
 > Preflight the open document, fix every error, and tell me what you changed.
 

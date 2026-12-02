@@ -21,13 +21,16 @@ The server's own instructions carry the conventions; this skill is how to use th
 ## The short build loop (~8 calls to Illustrator)
 
 1. `documents new` — size, `units`, `color: "cmyk"` for print, `bleed` (3 mm is common), `artboards`,
-   `artboard_names`, `title`.
+   `artboard_names`, `title`. **A print product** (business card, flyer, booklet, tri-fold, poster, roll-up, banner,
+   calendar, sticker, label): read [print-products.md](print-products.md) (`status {guide: "print-products"}`) for its
+   trim, bleed, safe area and ppi, then `run_script {recipe: "print-product", args: [{product}]}` sets up its artboards,
+   guides, folds and die line.
 2. **One batch of design tokens:** `swatches add` one **global** swatch per colour role; `styles create` one
    **paragraph style per text role**. A designer must be able to restyle the file by changing one swatch or style.
 3. **One batch of content:** `create_text` / `create_shape` / `create_path` with `items: [...]`, or
    `create_text {grid}` for tables and calendars; every text gets its `paragraph_style`; per-step `artboard: k` for
-   other pages. Or a ready **recipe** (`run_script {recipe: "list"}`: calendar month, labels sheet, business card, style
-   guide, colour chips), or **one `run_script` builder** (`file` + `args`) when logic is easier in code; start it with
+   other pages. Or a ready **recipe** (`run_script {recipe: "list"}`: print product, calendar month, labels sheet, business
+   card, style guide, colour chips), or **one `run_script` builder** (`file` + `args`) when logic is easier in code; start it with
    `AIA.fresh("Layer")` so a re-run replaces instead of adding. `run_script {recipe: "help"}` lists every `AIA.*` helper
    with the options it takes — no need to read the runtime's source.
 4. **One check call:** `preview {reference?, more: [other artboards], preflight: true}`. Fix what it shows (one
