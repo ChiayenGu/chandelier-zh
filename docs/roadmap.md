@@ -75,6 +75,11 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   notes for 28 products in four groups) and the `print-product` recipe (artboards, Print guides layer, folds, spine,
   wire-o, hanger, grommets, hidden base, `CutContour` die line incl. contour around the art, 1:10 above 5 779 mm);
   unit test keeps guide and recipe equal; `test/live-print-products.mjs` passes (Illustrator 29.1.0, macOS 27.2)
+- [ ] 🔄 Field test with fresh agents (guide from `status {guide}`, briefs in git-ignored `tmp/print-field/briefs.md`,
+  one labelled document per case): A booklet ✅ 1.7 min · 8 calls, found bugs #34 (PDF preview offset) and #35
+  (export key in the guide), both fixed; B contour sticker ✅ 1.3 min · 11 calls (one detour: recoloured a compound
+  path with raw ExtendScript instead of `modify_items`). Left: C roll-up, D tri-fold (paused by the owner 2026-12-03),
+  then the owner's verdicts
 - [ ] ⏳ More products when asked: perfect-bound covers with a spine from the page count, door hangers, table tents,
   packaging dielines (boxes), presentation folders
 
