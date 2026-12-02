@@ -191,3 +191,91 @@ export function defects(file, render, ref) {
   const r = blobDefects(render, ref);
   return { ...g, ...r, total: g.kinks + g.spurs + g.specks + g.slivers + r.blobs };
 }
+
+/** Error patches by cause (2026-12-02, roadmap 0.8 step 1). Each blob (as blobDefects finds them) gets one cause, tried
+ * in this order:
+ *   input     on half its pixels or more the JPEG input (3 × 3 mean) shows what we drew and misses the clean original:
+ *             we followed the input faithfully (a blurred edge, between both, counts for neither)
+ *   missing   the clean original shows a colour the render has nowhere within 3 px (a thin line, a small part lost)
+ *   extra     the render shows a colour the clean original has nowhere within 3 px (a shape that should not be there)
+ *   junction  three or more colours of the clean original meet in or round it (a wedge at a three-way junction)
+ *   edge      the right colours shifted across one edge, the patch at most 4 px thick (an edge 1–2 px off)
+ *   bulge     the same, thicker (a curve that cuts a corner or bulges out)
+ *   ink       the rest: the right shape, a wrong colour
+ * Returns per cause { n, area } and the largest patches with their box. */
+export function blobCauses(render, ref, input) {
+  const { w, h } = render, n = w * h;
+  const off = (a, i, b, j) => Math.abs(a[i] - b[j]) > 32 || Math.abs(a[i + 1] - b[j + 1]) > 32 || Math.abs(a[i + 2] - b[j + 2]) > 32;
+  const bad = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (off(render.rgb, i * 3, ref.rgb, i * 3)) bad[i] = 1;
+  const core = new Uint8Array(n), keep = new Uint8Array(n);
+  for (let y = 0; y + 1 < h; y++) for (let x = 0; x + 1 < w; x++) { const i = y * w + x; if (bad[i] && bad[i + 1] && bad[i + w] && bad[i + w + 1]) core[i] = 1; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (core[i] || (x && core[i - 1]) || (y && core[i - w]) || (x && y && core[i - w - 1])) keep[i] = 1; }
+  // input, smoothed 3 × 3 (JPEG noise is not the point)
+  let jm = null;
+  if (input) {
+    jm = new Float32Array(n * 3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let s0 = 0, s1 = 0, s2 = 0, c = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const k = (yy * w + xx) * 3; s0 += input.rgb[k]; s1 += input.rgb[k + 1]; s2 += input.rgb[k + 2]; c++; }
+      const k = (y * w + x) * 3; jm[k] = s0 / c; jm[k + 1] = s1 / c; jm[k + 2] = s2 / c;
+    }
+  }
+  /** does img have a colour within 32 of (other, i) within r px of pixel p */
+  const near = (img, other, p, r = 3) => {
+    const x0 = p % w, y0 = (p / w) | 0, i = p * 3;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const x = x0 + dx, y = y0 + dy;
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      if (!off(img.rgb, (y * w + x) * 3, other.rgb, i)) return true;
+    }
+    return false;
+  };
+  const kinds = ['input', 'missing', 'extra', 'junction', 'edge', 'bulge', 'ink'], out = {};
+  for (const k of kinds) out[k] = { n: 0, area: 0 };
+  const list = [], stack = [], seen = new Uint8Array(n);
+  for (let s = 0; s < n; s++) {
+    if (keep[s] !== 1 || seen[s]) continue;
+    const px = [];
+    seen[s] = 1; stack.push(s);
+    while (stack.length) {
+      const i = stack.pop(), x = i % w;
+      px.push(i);
+      for (const j of [x ? i - 1 : -1, x + 1 < w ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && keep[j] === 1 && !seen[j]) { seen[j] = 1; stack.push(j); }
+    }
+    if (px.length < 6) continue;
+    let kind;
+    const share = (f) => px.filter(f).length / px.length;
+    // the input shows what we drew, not what the clean original has (a blurred edge, between both, counts for neither)
+    const jOff = (i, img) => Math.abs(jm[i * 3] - img.rgb[i * 3]) > 32 || Math.abs(jm[i * 3 + 1] - img.rgb[i * 3 + 1]) > 32 || Math.abs(jm[i * 3 + 2] - img.rgb[i * 3 + 2]) > 32;
+    if (jm && share((i) => jOff(i, ref) && !jOff(i, render)) >= 0.5) kind = 'input';
+    else if (share((i) => !near(render, ref, i)) >= 0.3) kind = 'missing';
+    else if (share((i) => !near(ref, render, i)) >= 0.3) kind = 'extra';
+    else {
+      // colours of the clean original in and 2 px round the patch: clusters (32 per channel) with ≥ 5 % of its flat pixels
+      const inSet = new Set(px), ring = new Set();
+      for (const i of px) { const x0 = i % w, y0 = (i / w) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = x0 + dx, y = y0 + dy; if (x >= 0 && y >= 0 && x < w && y < h) ring.add(y * w + x); } }
+      // flat pixels only (all four neighbours within 16): an anti-aliased edge's mix is not a third colour
+      const flat = (i) => { const x = i % w; for (const j of [x ? i - 1 : -1, x + 1 < w ? i + 1 : -1, i - w, i + w]) { if (j < 0 || j >= n) continue; for (let c = 0; c < 3; c++) if (Math.abs(ref.rgb[j * 3 + c] - ref.rgb[i * 3 + c]) > 16) return false; } return true; };
+      const cl = [];
+      for (const i of ring) {
+        if (!flat(i)) continue;
+        const k = i * 3; let c = cl.find((q) => Math.abs(q.r - ref.rgb[k]) <= 32 && Math.abs(q.g - ref.rgb[k + 1]) <= 32 && Math.abs(q.b - ref.rgb[k + 2]) <= 32);
+        if (!c) cl.push((c = { r: ref.rgb[k], g: ref.rgb[k + 1], b: ref.rgb[k + 2], n: 0 }));
+        c.n++;
+      }
+      const nFlat = cl.reduce((a, q) => a + q.n, 0), colours = cl.filter((q) => q.n >= Math.max(3, nFlat * 0.05)).length;
+      // thickness: 4-neighbour erosions until nothing is left
+      let cur = inSet, t = 0;
+      while (cur.size) { const nx = new Set(); for (const i of cur) { const x = i % w; if (x && cur.has(i - 1) && x + 1 < w && cur.has(i + 1) && cur.has(i - w) && cur.has(i + w)) nx.add(i); } cur = nx; t++; }
+      // the render shows what the clean original shows close by (a shift), or another colour where both are flat
+      const shifted = share((i) => near(ref, render, i, 2)) >= 0.7;
+      kind = colours >= 3 ? 'junction' : shifted ? (2 * t <= 4 ? 'edge' : 'bulge') : 'ink';
+    }
+    out[kind].n++; out[kind].area += px.length;
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (const i of px) { const x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    list.push({ kind, area: px.length, box: [x0, y0, x1 - x0 + 1, y1 - y0 + 1] });
+  }
+  return { causes: out, largest: list.sort((a, b) => b.area - a.area).slice(0, 12) };
+}

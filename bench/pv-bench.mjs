@@ -8,6 +8,7 @@
 //
 //   node bench/pv-bench.mjs [ids…] [--colors 16] [--detail normal] [--out dir] [--no-models] [--threads n]   scene analyze → SVG (no Illustrator)
 //   node bench/pv-bench.mjs --svg <dir> [ids…]     score <dir>/<id>.svg (e.g. Illustrator exports of scene builds)
+//   … --causes                                    also sort the error patches by cause, ours and PerfectVector's
 //   node bench/pv-bench.mjs --check                score their SVGs (perfectvector, vtracer-tuned, vtracer)
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { decodeImage } from '../dist/image.js';
@@ -15,19 +16,21 @@ import { analyze } from '../dist/scene/analyze.js';
 import { sceneSvg } from '../dist/scene/svg.js';
 import { setThreads } from '../dist/scene/pool.js';
 import { renderSvg, match, svgStats } from './pv-svg.mjs';
-import { defects } from './pv-defects.mjs';
+import { defects, blobCauses } from './pv-defects.mjs';
 
 const root = 'tmp/perfectvector', args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : d; };
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? (args.splice(i, 1), true) : false; };
 const colorsArg = opt('--colors'), colors = +(colorsArg ?? 16), detail = opt('--detail', 'normal'), svgDir = opt('--svg'), check = flag('--check'), noModels = flag('--no-models');
-const outDir = opt('--out', `${root}/out/scene`), threadsArg = opt('--threads');
+const outDir = opt('--out', `${root}/out/scene`), threadsArg = opt('--threads'), causesOn = flag('--causes');
 if (threadsArg) setThreads(+threadsArg);
 if (!existsSync(`${root}/dl/figures.json`)) { console.error('no data: run bench/pv-fetch.sh first'); process.exit(1); }
 const fig = JSON.parse(readFileSync(`${root}/dl/figures.json`, 'utf8'));
 const ids = args.length ? args : fig.samples.map((s) => s.id);
 const clean = (id) => decodeImage(readFileSync(`${root}/bench/${id}/clean.png`));
-const score = (file, ref) => { const r = renderSvg(file, ref.w); return { ...svgStats(file), match: match(r, ref), def: defects(file, r, ref) }; };
+const score = (file, ref, id) => { const r = renderSvg(file, ref.w); return { ...svgStats(file), match: match(r, ref), def: defects(file, r, ref), ...(causesOn ? { causes: blobCauses(r, ref, decodeImage(readFileSync(`${root}/bench/${id}/input.jpg`))) } : {}) }; };
+const causeKinds = ['input', 'missing', 'extra', 'junction', 'edge', 'bulge', 'ink'], causeTot = {}, causePv = {}, causeRows = [];
+for (const k of causeKinds) { causeTot[k] = { n: 0, area: 0 }; causePv[k] = { n: 0, area: 0 }; }
 const pvDef = new Map(); // PerfectVector's own SVG, same defect counts (cached per run)
 const pvDefects = (id, ref) => { if (!pvDef.has(id)) { const f = `${root}/bench/${id}/perfectvector.svg`; pvDef.set(id, defects(f, renderSvg(f, ref.w), ref)); } return pvDef.get(id); };
 const f2 = (v) => v.toFixed(2);
@@ -61,8 +64,13 @@ for (const id of ids) {
     file = `${outDir}/${id}.svg`;
     writeFileSync(file, sceneSvg(s));
   }
-  const r = score(file, ref);
+  const r = score(file, ref, id);
   const pd = pvDefects(id, ref);
+  if (r.causes) {
+    const f = `${root}/bench/${id}/perfectvector.svg`, pc = blobCauses(renderSvg(f, ref.w), ref, decodeImage(readFileSync(`${root}/bench/${id}/input.jpg`))).causes;
+    for (const k of causeKinds) { causeTot[k].n += r.causes.causes[k].n; causeTot[k].area += r.causes.causes[k].area; causePv[k].n += pc[k].n; causePv[k].area += pc[k].area; }
+    causeRows.push(`${id.padEnd(17)} ${causeKinds.map((k) => `${k} ${r.causes.causes[k].n}/${r.causes.causes[k].area}`).join(' · ')}\n${' '.repeat(18)}largest: ${r.causes.largest.slice(0, 6).map((b) => `${b.kind} ${b.area}@${b.box.join(',')}`).join('  ')}`);
+  }
   for (const x of [...kinds, 'total']) { dt[x] += r.def[x]; dp[x] += pd[x]; }
   tot.a += r.anchors; tot.pa += pv.anchors; tot.e += r.elements; tot.pe += pv.elements; tot.c += r.fillColors; tot.pc += pv.fillColors; tot.m += r.match; tot.pm += pv.matchPercent;
   console.log(`${id.padEnd(17)} ${String(r.anchors).padStart(7)} ${String(pv.anchors).padStart(5)}  ${String(r.elements).padStart(5)} ${String(pv.elements).padStart(4)}  ${String(r.fillColors).padStart(5)} ${String(pv.fillColors).padStart(3)}  ${f2(r.match).padStart(6)} ${f2(pv.matchPercent).padStart(6)}  ${String(r.def.total).padStart(7)} ${String(pd.total).padStart(4)}${ms}`);
@@ -70,4 +78,10 @@ for (const id of ids) {
 const k = ids.length;
 console.log(`${'total / mean'.padEnd(17)} ${String(tot.a).padStart(7)} ${String(tot.pa).padStart(5)}  ${String(tot.e).padStart(5)} ${String(tot.pe).padStart(4)}  ${String(tot.c).padStart(5)} ${String(tot.pc).padStart(3)}  ${f2(tot.m / k).padStart(6)} ${f2(tot.pm / k).padStart(6)}  ${String(dt.total).padStart(7)} ${String(dp.total).padStart(4)}`);
 console.log(`defects ${kinds.map((x) => `${x} ${dt[x]}/${dp[x]}`).join(' · ')} (ours/PV; bench/pv-defects.mjs)`);
+if (causesOn) {
+  console.log('\nerror patches by cause (count/pixels; bench/pv-defects.mjs blobCauses):');
+  for (const row of causeRows) console.log(row);
+  console.log(`${'total'.padEnd(17)} ${causeKinds.map((k) => `${k} ${causeTot[k].n}/${causeTot[k].area}`).join(' · ')}`);
+  console.log(`${'PerfectVector'.padEnd(17)} ${causeKinds.map((k) => `${k} ${causePv[k].n}/${causePv[k].area}`).join(' · ')}`);
+}
 if (!svgDir) console.log(`SVGs: ${outDir}/`);

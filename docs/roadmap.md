@@ -72,6 +72,21 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   follows the badge's circle); curved text and boxing by default stay open (the default is the owner's call)
 - [ ] ⏳ P6 gate: recreate suite owner verdicts (live-scene and the benchmarks.md table done for 0.7.0)
 
+### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
+
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.23), anchors ≤ 8 000 (8 214), defects ≤ 1 800 (2 918);
+recreate suite est_rmse equal or better; the owner's look at a live build.
+
+- [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
+- [x] ✅ Step 1: error patches sorted by cause (`pv-bench --causes`): edge 1 183 patches / 16 704 px (PerfectVector
+  108 / 1 114), missing 422 / 18 442 (63 / 2 139), extra 67 / 3 118, bulge 51 / 3 042, junction 49 / 2 512, input
+  133 / 2 069, ink 43 / 1 832 ([perfectvector.md](research/perfectvector.md))
+- [ ] ⏳ Missing: thin lines kept and rejoined (lemon: 21 906 px too light vs PerfectVector's 10 058), light bands
+  inside soft shading (the still-life pot rim)
+- [ ] ⏳ Edge: stretches 1–3 px off; thin strokes, where both edges fall inside the sub-pixel search
+- [ ] ⏳ Extra, bulge, junction: shape fits (the bakery pin's top edge, the fox wedge at the cream fur)
+- [ ] ⏳ Anchors back under 8 000 where these add them
+
 ### From open-source tracers (2026-11-30)
 
 Potrace, VTracer, Vecto 0.4.2 and AutoTrace, read against the current fitter. `scene` already shares each boundary,

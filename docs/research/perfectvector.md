@@ -686,3 +686,31 @@ Live check (2026-12-02, Illustrator 29.1.0, macOS 27.2, Node 22.23.3; MCP server
 `node test/live-scene.mjs` passes; fox built with `scene analyze` + `scene build` (defaults, 2 calls), SVG export,
 `pv-bench --svg`: 1 113 anchors, 98.21 %, 390 defects — offline 1 119, 98.21 %, 395
 (`tmp/perfectvector/out/pv-bench-live-1202.ai`, artboard labelled).
+
+### 2026-12-02 · Error patches by cause (0.8 step 1)
+
+`node bench/pv-bench.mjs --causes` gives each error patch (the defect count's blobs) one cause — `blobCauses` in
+`bench/pv-defects.mjs`, tried in order: **input** (on half its pixels the JPEG input shows what we drew and misses the
+clean original), **missing** (the original shows a colour the render has nowhere within 3 px), **extra** (the
+reverse), **junction** (three or more flat colours meet there), **edge** (the right colours shifted across one edge,
+≤ 4 px thick), **bulge** (the same, thicker), **ink** (the rest). Two first versions were wrong and fixed: "input" as
+"the JPEG misses the clean original" took every blurred edge (1 537 patches, PerfectVector 156); "junction" counted an
+anti-aliased edge's mix as a third colour (now flat pixels only). Count / pixels, 8 images, SVGs of the 2026-12-02 build:
+
+| cause | ours | PerfectVector | where ours sit |
+|---|---:|---:|---|
+| edge | 1 183 / 16 704 | 108 / 1 114 | lemon 568, still life 207, bakery 167, fox 132 |
+| missing | 422 / 18 442 | 63 / 2 139 | still life 9 692 px (a pot rim's light band and the shading inside it), lemon 3 552, bakery 2 388, fox 2 045 |
+| extra | 67 / 3 118 | 12 / 175 | bakery 2 412 (the rolling pin's top edge ~2 px high over 336 px) |
+| bulge | 51 / 3 042 | 1 / 106 | still life, bakery, weather |
+| junction | 49 / 2 512 | 2 / 439 | fox 857 (one wedge of 457 px where the outline meets the cream fur) |
+| input | 133 / 2 069 | 41 / 373 | lighthouse 654 (thin lines the JPEG blurred out) |
+| ink | 43 / 1 832 | 4 / 113 | bakery, fox |
+
+Lemon line art: 21 906 pixels too light and 14 478 too dark (luma off by more than 32); PerfectVector 10 058 and
+11 296 — our surplus is hatch lines lost or thinned. Whole-image darkness ours / clean: lemon 0.976, fox 0.989,
+others within 0.1 %.
+
+Order for 0.8 (by pixels, then by how many images): **missing** (thin lines kept and rejoined, light bands inside
+soft shading), **edge** (stretches 1–3 px off; thin strokes, where both edges are inside the sub-pixel search), then
+**extra / bulge / junction** (shape fits: the pin, the fox wedge).
