@@ -771,3 +771,23 @@ on four, better on four (08 0.071 → 0.066), 09 0.042 → 0.043. Analyze time u
 
 Lemon: its "edge" patches (591) did not move — its sub-pixel points were already within 0.18 px. They are hairlines
 1–2 px beside a thicker line whose white gap is absorbed: the thin-line problem of step 2, not edge placement.
+
+### 2026-12-02 · 0.8 step 4 (shape fits): two dark inks become one — taken
+
+The largest non-edge patches after step 3 were not shape fits. The fox wedge (junction, 298 px at 708,205) and the
+bakery "extra" (138 px at 604,417) are both one dark colour split into two inks: the fox outline into two dark browns,
+the badge's navy into two navies. The two inks' shapes are stacked apart, and the lower ink shows through as a wedge
+along the outline. `sameInks` folds inks whose interiors are under ΔE 5. ΔE 76 overstates differences in the darks,
+and these pairs are 6–8 apart. Now two inks whose interiors are both under L 25 fold up to ΔE 8.
+
+| dark fold | match | anchors | defects | bakery | fox |
+|---|---:|---:|---:|---|---|
+| none (before) | 98.37 % | 8 074 | 2 666 | 98.10 · 1 148 · 10 inks | 98.45 · 1 112 · 11 |
+| ΔE 6, L < 25 | | | | 98.25 · 840 · 9 | 98.45 · 1 112 · 11 |
+| ΔE 7, L < 20 | | | | 98.25 · 840 · 9 | 98.48 · 946 · 10 |
+| **ΔE 8, L < 25 (kept)** | **98.39 %** | **7 600** | **2 535** | 98.25 · 840 · 9 | 98.48 · 946 · 10 |
+| ΔE 10, L < 25 / L < 30 | 98.39 % | 7 600 | | same | same |
+
+The other six images are unchanged (no second dark ink). Error patches: extra 3 118 → 1 428 px since step 2. Recreate
+suite est_rmse unchanged on all nine (09: 395 → 394 segments). Kinks 772 → 687, spurs 42 → 20. Anchors are under
+the 0.8 target (8 000) for the first time. What is left in shape fits is small (bulge 30 patches, junction 39).

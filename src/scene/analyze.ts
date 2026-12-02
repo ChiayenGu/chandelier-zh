@@ -350,7 +350,10 @@ export function sameInks(s: Scene, minInner: number): number {
   for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
     if (!acc[i][3] || !acc[j][3]) continue;
     const d = de76(acc[i][0] / acc[i][3], acc[i][1] / acc[i][3], acc[i][2] / acc[i][3], acc[j][0] / acc[j][3], acc[j][1] / acc[j][3], acc[j][2] / acc[j][3]);
-    if (d < 5) pairs.push([d, i, j]);
+    // two dark inks (both interiors L < 25) up to ΔE 8: ΔE 76 overstates differences in the darks, and a fox outline or
+    // a badge's navy split in two left wedges of the other ink stacked apart (0.8 step 4, 2026-12-02)
+    const dark = acc[i][0] / acc[i][3] < 25 && acc[j][0] / acc[j][3] < 25;
+    if (d < 5 || (dark && d < 8)) pairs.push([d, i, j]);
   }
   pairs.sort((x, y) => x[0] - y[0]);
   let n = 0;

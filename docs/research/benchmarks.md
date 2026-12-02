@@ -936,6 +936,7 @@ Their 8 public images (JPEG q45 inputs, clean originals; `bench/pv-fetch.sh`), s
 | + pieces of parts as one joined outline (0.7.0) — 2026-11-29 | 8 324 | 70 | 98.04 % |
 | + defect count; junctions off the grid, run rule, joined cubics, double-line gaps — 2026-12-02 | 8 214 | 69 | 98.23 % |
 | + wider sub-pixel search (±4.5 px, cap 3) — 2026-12-02 | 8 074 | 69 | 98.37 % |
+| + two dark inks fold up to ΔE 8 — 2026-12-02 | 7 600 | 67 | 98.39 % |
 | PerfectVector (their figures, 2026-11-17) | 7 751 | 65 | 99.13 % |
 | VTracer tuned (their figures) | 10 207 | 419 | 96.7 % |
 

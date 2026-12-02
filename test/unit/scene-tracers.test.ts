@@ -125,3 +125,14 @@ describe('text lines hint', () => {
     expect(h).toBeLessThan(26);
   });
 });
+
+describe('sameInks: two dark inks', () => {
+  it('two dark browns ΔE ~7 apart (the quantizer keeps them apart) become one ink; a dark and a mid tone stay two', () => {
+    const P1: Params = { image: 'x.png', colors: 16, minDe: 6, detail: 'normal', maxPx: 1000 };
+    const DARK1: RGB = [40, 22, 12], DARK2: RGB = [55, 30, 18], MID: RGB = [120, 70, 40];
+    const s = analyze(paint(300, 200, [rect(20, 20, 120, 160, DARK1), rect(160, 20, 120, 75, DARK2), rect(160, 105, 120, 75, MID)], { bg: BG, ss: 2 }), P1, { dir: '/dev/null', path: 'x' });
+    const ink = (x: number, y: number) => s.meta[s.seg.map[y * s.work.w + x]].colour;
+    expect(ink(80, 100)).toBe(ink(220, 50));
+    expect(ink(220, 140)).not.toBe(ink(80, 100));
+  });
+});
