@@ -70,14 +70,14 @@ describe('F36 split rN in x y w h', () => {
 describe('F17 refine on a noisy edge', () => {
   it('an edge whose tighter fit does not come closer keeps its tolerance and is reported', () => {
     // heavy noise and a low-quality JPEG round trip: several edges "miss" by ~2 px that a tighter fit can't remove
-    // (noise 30 since 0.8 step 8: at 25 the disc's fringe ring now dissolves and its edge comes out clean)
-    const im = paint(300, 200, [below((x) => 100 + 30 * Math.sin(x / 30), [217, 130, 43]), ellipse(220, 50, 30, 30, [40, 90, 170])], { bg: BG, noise: 30, jpeg: 30 });
+    // (noise 30 since 0.8 step 8, 35 since step 13: each time the segmentation got cleaner and the edges came out clean)
+    const im = paint(300, 200, [below((x) => 100 + 30 * Math.sin(x / 30), [217, 130, 43]), ellipse(220, 50, 30, 30, [40, 90, 170])], { bg: BG, noise: 35, jpeg: 30 });
     const s = analyze(im, P, { dir: '/tmp', path: 'x' });
     const rep = refine(s, measure(s, s.render));
     const kept = rep.left.filter((x) => /tolerance kept/.test(x.why));
     expect(kept.length).toBeGreaterThan(0);
     for (const x of kept) { const [, a, b] = x.why.match(/edge r(\d+)\|r(\d+)/)!; expect(s.edgeTol?.[`${Math.min(+a, +b)},${Math.max(+a, +b)}`]).toBeUndefined(); }
-  });
+  }, 40_000); // a full refine of a noisy image: ~7 s alone, past 15 s on a loaded machine
 });
 
 describe('F22 ramp stops where Illustrator puts its default gradient span', () => {

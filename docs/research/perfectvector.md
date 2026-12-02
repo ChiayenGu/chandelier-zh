@@ -1106,3 +1106,34 @@ one to whichever kept region touched them first — the yellow round it. Taken, 
 Bakery 98.69 → 98.77 %, defects 161 → 139, 5 inks (one 98 px near-black strip in a channel left); its stem line is
 back in navy but for its lowest third (still yellow). Still life +85 anchors, +0.01 %. Recreate suite: all nine as
 before step 11. Unit test: a 3.4 px navy line in the yellow is the navy's ink, not one of its own (fails without).
+
+### 2026-12-02 · 0.8 step 13: broken lines — a stem in pieces went to the cream
+
+The thin-lines item (rejoin dashes, an automatic stroke). Measured first:
+
+- **Automatic stroke — measured, not taken.** Every region 1.5–8 px wide, 4 × as long as wide, whose centreline
+  stroke covers its pixels at IoU ≥ 0.85 (0.75 / 0.9 measured) drawn as a stroke without an edit: it picks one
+  region on the lemon and none that the shape models don't already draw as strokes elsewhere; at a 1 px minimum it
+  turned the lighthouse's JPEG fringe into an orange hairline (+0.05 %, but a visible line that isn't there). No
+  gain: the benchmark's constant-width bands are already the models' `stroke` and `band`.
+- **The lemon's gaps — none left to rejoin.** Its largest missing patch is now 25 px; line edges, not dashes.
+- **The still life's stems — the lever.** Its largest misses (265, 157, 99 px) were dark-green stems 4–6 px wide
+  with cream through them. JPEG splits a stem into pieces of three dark greens under 3 px; each piece rightly
+  dissolves toward a larger green it is near (`dissolveThin`, ΔE < 2 × minDe), but its pixels then went one by one
+  to whichever kept region touched them first — the cream on both sides. Each piece now goes whole to the green it
+  was near (the step 12 mechanism, chained through pieces that dissolve too; the chain's end must stay near the
+  first target's colour, or both dark within ΔL 12).
+- On the way, a 4 px navy strip beside the bakery's navy took on a saturated blue (`#091761`) from pieces given to
+  it: a dark strip 3–5 px wide now joins a dark shape 20 × its size it touches along 25 % of its outline.
+
+| | anchors | match | defects | own path on top | fills |
+|---|---:|---:|---:|---:|---:|
+| step 12 | 7 609 | 98.75 % | 1 917 | 1 673 | 62 |
+| + near-colour pieces go whole | 7 305 | 98.81 % | 1 780 | 1 543 | 62 |
+| + dark strips 3–5 px beside a 20 × larger dark shape | **7 290** | **98.81 %** | **1 772** | **1 535** | **61** |
+
+Still life 97.17 → 97.45 %, 4 015 → 3 707 anchors, defects 784 → 691; bakery 98.77 → 98.92 %, defects 139 → 98;
+fox 99.15 → 99.12 %, wordmark 99.35 → 99.33 %. Recreate suite better on six of nine: 01 0.066 → 0.065, 02 0.082 →
+0.081, 05 0.033 → 0.032, 06 0.040 → 0.038, 08 0.053 → 0.049, 09 0.040 → 0.038; three equal. Unit tests: a 5 px stem
+of three dark greens in 10 px pieces at JPEG 30 keeps all its rows (19 went to the cream before); F17's fixture
+noise 30 → 35 (cleaner segmentation again) and a 40 s limit (7 s alone, over 15 s at load 21).

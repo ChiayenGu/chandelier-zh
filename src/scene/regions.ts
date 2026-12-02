@@ -192,13 +192,18 @@ export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?:
     // dissolved, it went to the black round it (lemon line art, 2026-12-02). That neighbour is larger (ties: the lower id): an
     // outline cut by JPEG noise into thin pieces of several dark inks dissolved piece into piece until none was left,
     // and the BFS below gave it all to the fur round it (fox, 2026-12-02: a 477 px piece of outline gone)
-    if (width < 3 && nb.some((q) => { const d = de76(r.L, r.a, r.b, q.L, q.a, q.b); return (q.area > r.area || (q.area === r.area && q.id < r.id)) && share(q) >= 0.05 && (d < 2 * minDe || (d < 3 * minDe && between2(q))); })) { dissolve[r.id] = 1; n++; continue; }
+    const nearTo = width < 3 ? nb.find((q) => { const d = de76(r.L, r.a, r.b, q.L, q.a, q.b); return (q.area > r.area || (q.area === r.area && q.id < r.id)) && share(q) >= 0.05 && (d < 2 * minDe || (d < 3 * minDe && between2(q))); }) : undefined;
+    // given whole to that neighbour (chained through dissolving pieces): pixel by pixel, a stem cut by JPEG into pieces
+    // of three dark greens went to the cream round it (still life, 0.8 step 13)
+    if (nearTo) { dissolve[r.id] = 1; whole[r.id] = nearTo.id; n++; continue; }
     // a thin dark strip of a larger dark shape's lightness, its hue drifted (JPEG chroma blur reaches ~2 px past an edge,
     // and in the dark a little chroma is a large ΔE): part of that shape. 0.8 step 11 (2026-12-02): the bakery's
     // teal and olive strips along the navy (ΔL 0–10, ΔE 18–38), the owner's "pixel artifacts"; a strip of a strip-only
     // ink at any contact (a navy channel under 3 px between two grains came out near-black)
     const lone = loneInk.has(r.group) && width < 5;
-    const darkTo = (width < 3 || lone) && r.L < DARK_L ? [...nb].sort((p, q) => +(fringeInk.has(p.group) || loneInk.has(p.group)) - +(fringeInk.has(q.group) || loneInk.has(q.group))).find((q) => q.L < DARK_L && Math.abs(q.L - r.L) < DARK_DL && (q.area > r.area || (q.area === r.area && q.id < r.id)) && (share(q) >= DARK_SHARE || fringeInk.has(r.group) || lone || q.area > 20 * r.area)) : undefined;
+    // (3–5 px: only beside a dark shape 20 × larger along DARK_SHARE of its outline — a 4 px navy strip drifted to a
+    // saturated blue beside the bakery's navy, 0.8 step 13)
+    const darkTo = width < 5 && r.L < DARK_L ? [...nb].sort((p, q) => +(fringeInk.has(p.group) || loneInk.has(p.group)) - +(fringeInk.has(q.group) || loneInk.has(q.group))).find((q) => q.L < DARK_L && Math.abs(q.L - r.L) < DARK_DL && (q.area > r.area || (q.area === r.area && q.id < r.id)) && (width < 3 || lone ? share(q) >= DARK_SHARE || fringeInk.has(r.group) || lone || q.area > 20 * r.area : q.area > 20 * r.area && share(q) >= DARK_SHARE)) : undefined;
     if (darkTo) { dissolve[r.id] = 1; whole[r.id] = darkTo.id; n++; continue; }
     // a JPEG fringe at full resolution is 2–3 px wide: a mixture that thin is a rim, not a stroke
     if (nb.length < 2 || width >= 3.5) continue;
@@ -234,8 +239,12 @@ export function dissolveThin(seg: Segmentation, lab: Lab, tol: number, centres?:
   const to = new Int32Array(regions.length).fill(-1);
   for (let k = 0; k < regions.length; k++) {
     let t = whole[k];
+    const first = t;
     for (let hop = 0; t >= 0 && dissolve[t] && hop < 8; hop++) t = whole[t];
-    if (t >= 0 && !dissolve[t]) to[k] = t;
+    // a chain of near-colour hops can drift: its end stays near the first target's colour (or both dark and alike)
+    const a = regions[first], b = t >= 0 ? regions[t] : undefined;
+    const near = !!b && (de76(a.L, a.a, a.b, b.L, b.a, b.b) < 3 * minDe || (a.L < DARK_L && b.L < DARK_L && Math.abs(a.L - b.L) < DARK_DL));
+    if (t >= 0 && !dissolve[t] && near) to[k] = t;
   }
   for (let i = 0; i < w * h; i++) if (map[i] >= 0 && dissolve[map[i]] && to[map[i]] >= 0) map[i] = to[map[i]];
   // multi-source BFS from the pixels that touch a kept region

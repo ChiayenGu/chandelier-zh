@@ -265,3 +265,15 @@ describe('JPEG fringe strips along a dark ground (0.8 step 11, bakery)', () => {
     for (const y of [180, 220, 250]) expect(s.meta[s.seg.map[y * s.work.w + 200]].colour).toBe(s.meta[navy].colour);
   });
 });
+
+describe('a stem cut by JPEG into pieces of several dark greens (0.8 step 13, still life)', () => {
+  it('stays whole: each piece goes to the green it is near as a whole, not pixel by pixel to the cream round it', () => {
+    const CREAM: RGB = [250, 243, 221], G1: RGB = [47, 79, 41], G2: RGB = [36, 70, 50], G3: RGB = [58, 88, 38];
+    const parts = Array.from({ length: 12 }, (_, k) => rect(198, 60 + k * 10, 5, 10, [G1, G2, G3][k % 3]));
+    const img = paint(400, 400, [rect(50, 200, 300, 150, G1), ...parts], { bg: CREAM, ss: 4, jpeg: 30 });
+    const s = analyze(img, { ...P0, maxPx: 400 }, { dir: '/dev/null', path: 'x' });
+    let lost = 0;
+    for (let y = 62; y < 178; y++) if (s.seg.regions[s.seg.map[y * s.work.w + 200]].L > 60) lost++;
+    expect(lost).toBe(0);
+  });
+});

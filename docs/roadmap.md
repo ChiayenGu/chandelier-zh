@@ -74,7 +74,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; release on hold, owner)
 
-Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.75 ✅), anchors ≤ 8 000 (7 609 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 673 ✅; 1 917 all);
+Targets on the 8-image benchmark: match ≥ 98.6 % (now 98.81 ✅), anchors ≤ 8 000 (7 290 ✅), defects ≤ 1 800 counting only joints where their own path shows (1 535 ✅; 1 772 all);
 recreate suite est_rmse equal or better; the owner's look at a live build.
 
 - [x] ✅ Live check of the 2026-12-02 build (no release): `live-scene` passes, the fox built live scores as offline
@@ -125,6 +125,8 @@ recreate suite est_rmse equal or better; the owner's look at a live build.
 - [x] ✅ Step 12, the bakery stem's navy line (2026-12-02): a strip nearly one side's colour goes to that side whole (it
   had been flooded by the yellow round it); lone dark inks and much larger dark shapes take dark strips at any
   contact — bakery 98.77 %, defects 139; benchmark 98.75 %, 7 609 anchors, own-path defects 1 673
+- [x] ✅ Step 13, broken lines (2026-12-02): near-colour pieces go whole to their neighbour — still life 97.17 →
+  97.45 %, bakery 98.92 %; benchmark 98.81 %, 7 290 anchors, own-path defects 1 535; suite better on six of nine
 - [x] ✅ Owner (2026-12-02): "lemon missed part of branch" — the step 10 line rule kept a light speck inside the black; fixed (the kept line must be darker than its ground), lemon 97.16 %
 - [ ] ⏳ The lemon's kept lines lose their faint tapered tails (grey, quantized to paper): a stroke-width model
 - [x] ✅ The owner's look at the live build of the step 10 code (artboards 16–23 of `tmp/perfectvector/out/pv-bench-live-step9.ai`; live = offline): "better but not ideal" (2026-12-02)
@@ -148,10 +150,11 @@ Results of all six (2026-12-02): [vectorizers.md § Results](research/vectorizer
   (extremes already cut most S-bends; it adds anchors)
 - [x] ❌ Resolve a 2×2 checker before the boundary walk: measured 0–7 checkers per image after segmentation, so nothing
   to resolve; the spurs had other causes
-- [ ] 🔄 Rejoin a broken thin line, then the existing `stroke` model with no hand edit (dashes and specks, defect 4;
-  the automatic stroke for a constant-width band, F18). 2026-12-02: a double line's white gap is no longer dissolved
-  into the black round it (`dissolveThin`: the near-colour neighbour must run along 5 % of its outline) — specks
-  95 → 34, anchors −513. Rejoining dashes and the automatic stroke: open
+- [x] ✅ Rejoin a broken thin line, then the existing `stroke` model with no hand edit (dashes and specks, defect 4;
+  F18). 2026-12-02: a double line's white gap no longer dissolves into the black (specks 95 → 34); 0.8 step 13: the
+  still life's stems cut by JPEG into pieces of three greens stay whole (pieces go whole to the green they are near)
+  — match 98.75 → 98.81 %, anchors −319. An automatic stroke measured, not taken: the benchmark's constant-width
+  bands are already the models' `stroke` / `band` ([perfectvector.md](research/perfectvector.md))
 - [x] ✅ Join two neighbouring cubics when one stays inside tolerance (2026-12-02, `fitcurve.ts` `mergeJoints`):
   anchors 8 936 → 8 727, match −0.02; extremes keep their anchors
 
