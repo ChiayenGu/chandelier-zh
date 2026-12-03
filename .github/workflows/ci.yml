@@ -1,5 +1,18 @@
 name: ci
-on: [push, pull_request]
+# One run per commit: main only ever fast-forwards to a develop commit that already passed, and a release tag is
+# tested by release.yml. Running the same commit on develop + main + tag queued three macOS jobs at once; GitHub's
+# arm64 macOS capacity then left one unassigned and cancelled it after 15 min ("not acquired by Runner"), which
+# made CI look red (2026-12-03 investigation).
+on:
+  push:
+    branches-ignore: [main]
+    tags-ignore: ['**']
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  # a newer push to the same branch replaces the run still waiting for a machine
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
@@ -7,6 +20,7 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
