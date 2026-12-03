@@ -15,7 +15,7 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
   2026-12-03, [benchmarks § 2i](research/benchmarks.md)): every case where the scene was tried took more calls (09,
   05, 07), only 09 (illustration) gained; layout cases skip it and are fastest. The guide now sends small flat logos
   from small JPEGs to construction (recreate-scene § 5.0)
-- [ ] 🔄 Suite pairs on the F38 build (2026-11-28, [benchmarks § 2i](research/benchmarks.md)): all runs done (07 v2, 01 Run 4, 02 Run 2 on 2026-12-03); owner verdicts left
+- [x] ✅ Suite pairs on the F38 build (2026-11-28, [benchmarks § 2i](research/benchmarks.md)): all runs done (07 v2, 01 Run 4, 02 Run 2 on 2026-12-03: owner, all three perfect)
   ([recreate-testing.md](recreate-testing.md))
 - [ ] ⏳ Recreate suite: case 03 waits for a better reference; the owner adds a logo, an illustration, a poster and a
   label (cases live in the git-ignored `tmp/recreate-suite/`)
