@@ -67,6 +67,10 @@ describe('server', () => {
     expect(main.texts[0]).toMatch(/^# Working in Adobe Illustrator with Chandelier/); // front matter stripped
     expect(main.texts[0]).toMatch(/status \{guide: "recreate-scene"\}/); // how to follow its links
     expect((await call('status', { guide: 'recreate-scene' })).texts[0]).toMatch(/scene/);
+    // a name agents guess: the only section it starts, or with .md (field test C, 2026-12-03)
+    expect((await call('status', { guide: 'print' })).texts[0]).toMatch(/Chandelier guide "print-products"/);
+    expect((await call('status', { guide: 'recreate.md' })).texts[0]).toMatch(/Chandelier guide "recreate"/);
+    expect((await call('status', { guide: 'recreate-s' })).isError).toBe(true); // scene or shading: ambiguous
     const bad = await call('status', { guide: 'nope' });
     expect(bad.isError).toBe(true);
     expect(bad.texts[0]).toMatch(/main, print-products, recreate/);

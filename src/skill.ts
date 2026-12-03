@@ -15,9 +15,20 @@ export function guideNames(): string[] {
   return ['main', ...rest];
 }
 
+/** The section a name means: exact, without ".md", or the only section that starts with it ("print" → print-products). */
+function resolveGuide(asked: string): string | null {
+  const names = guideNames();
+  const n = asked.trim().toLowerCase().replace(/\.md$/, '');
+  if (n === 'skill') return 'main';
+  if (names.includes(n)) return n;
+  const hits = n ? names.filter((x) => x.startsWith(n)) : [];
+  return hits.length === 1 ? hits[0] : null;
+}
+
 /** One section's text without front matter, with a note on how to fetch the files it links to; null if unknown. */
-export function guideText(name: string): string | null {
-  if (!DIR || !guideNames().includes(name)) return null;
+export function guideText(asked: string): string | null {
+  const name = DIR ? resolveGuide(asked) : null;
+  if (!DIR || !name) return null;
   const raw = readFileSync(join(DIR, name === 'main' ? 'SKILL.md' : name + '.md'), 'utf8');
   const body = raw.replace(/^---\n[\s\S]*?\n---\n+/, '');
   return `${body.trimEnd()}\n\n(Chandelier guide "${name}". A linked file such as recreate-scene.md is status {guide: "recreate-scene"}; sections: ${guideNames().join(', ')}.)`;

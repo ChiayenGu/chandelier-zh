@@ -78,8 +78,9 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
 - [ ] 🔄 Field test with fresh agents (guide from `status {guide}`, briefs in git-ignored `tmp/print-field/briefs.md`,
   one labelled document per case): A booklet ✅ 1.7 min · 8 calls, found bugs #34 (PDF preview offset) and #35
   (export key in the guide), both fixed; B contour sticker ✅ 1.3 min · 11 calls (one detour: recoloured a compound
-  path with raw ExtendScript instead of `modify_items`). Left: C roll-up, D tri-fold (paused by the owner 2026-12-03),
-  then the owner's verdicts
+  path with raw ExtendScript instead of `modify_items`); C roll-up ✅ 1.6 min · 10 calls (2 failed: guessed the guide
+  name "print", now resolved to the only section it starts; Illustrator was not running, owner started it), base and
+  rail zones empty, PDF/X-4 860 × 2010 mm, preflight 0/0. Left: D tri-fold, then the owner's verdicts
 - [ ] ⏳ More products when asked: perfect-bound covers with a spine from the page count, door hangers, table tents,
   packaging dielines (boxes), presentation folders
 
