@@ -94,6 +94,31 @@ await call('preview', { image: pdf }, { check: (v) => {
   assert(v.page_size[0] === 91 && v.background !== '#ffffff' && !v.content_box, 'bleed PDF preview fills the page ' + JSON.stringify({ bg: v.background, cb: v.content_box }));
 } });
 
+// door hanger: outline + hole on CutContour, front and back
+await fresh(100, 210, 3, 'aia-pp-hanger');
+await rp({ product: 'door-hanger' }, (v) => assert(v.result.artboards === 2 && v.result.cut_paths === 4, 'hanger: 2 sides, outline + hole each ' + JSON.stringify(v.result)));
+await call('find_items', { name: 'CutContour hole' }, { check: (v) => assert(v.total === 2 && Math.abs(v.items[0].box[2] - 34) < 0.1 && Math.abs(v.items[0].box[1] - 23) < 0.1, 'hole 34 mm, centre 40 from the top ' + JSON.stringify(v.items?.[0])) });
+await call('export', { format: 'png', path: join(dir, 'hanger.png'), artboards: [0] });
+await close();
+
+// table tent: one artboard, a fold across the middle
+await fresh(105, 296, 3, 'aia-pp-tent');
+await rp({ product: 'table-tent-a6' }, (v) => assert(v.result.artboards === 1 && v.result.panels === 2 && /upside down/.test(v.result.note), 'tent ' + JSON.stringify(v.result)));
+await call('find_items', { name: 'Fold' }, { check: (v) => assert(v.total === 1 && Math.abs(v.items[0].box[1] - 148) < 0.1, 'fold at 148 mm ' + JSON.stringify(v.items?.[0])) });
+await close();
+
+// perfect-bound cover: 2 x page + spine from pages and paper, odd pages rounded, explicit spine wins
+await fresh(148, 210, 3, 'aia-pp-cover');
+await rp({ product: 'cover-perfect-a5', pages: 119 }, (v) => {
+  assert(v.result.spine_mm === 6 && v.result.pages === 120 && v.result.cover_mm[0] === 302, 'cover 148 + 6 + 148 ' + JSON.stringify(v.result));
+  assert((v.warnings ?? []).some((w) => /rounded up to 120/.test(w)) && (v.warnings ?? []).some((w) => /ask the printer/.test(w)), 'cover warnings ' + JSON.stringify(v.warnings));
+});
+await call('document_info', {}, { check: (v) => assert(Math.abs(v.artboards[0].rect[2] - 302) < 0.01, 'artboard 302 mm wide ' + JSON.stringify(v.artboards[0])) });
+await call('find_items', { name: 'Spine*' }, { check: (v) => assert(v.total === 2, 'two spine folds ' + v.total) });
+await call('export', { format: 'png', path: join(dir, 'cover.png'), artboards: [0] });
+await rp({ product: 'cover-perfect-a5', pages: 40, spine: 3.2 }, (v) => assert(v.result.spine_mm === 3.2 && (v.warnings ?? []).some((w) => /too thin for text/.test(w)), 'given spine, thin warning ' + JSON.stringify(v)));
+await close();
+
 // field test D detours: a variable font shows in preflight (before the export warns), a missing font names installed ones
 await fresh(100, 50, 3, 'aia-pp-fonts');
 const vf = await call('run_script', { code: `var L = Math.min(app.textFonts.length, 3000);

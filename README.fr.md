@@ -143,9 +143,9 @@ Node, liste d'outils réduite, journal de débogage, compilation depuis les sour
   (FOGRA39, GRACoL…), défonce/grossi, conversion de couleur. `preflight` vérifie l'essentiel (RVB dans du CMJN, polices
   manquantes, texte en excès, filets trop fins, images basse résolution, blanc en surimpression…) et peut contrôler des
   règles de marque.
-- **Imprimés bien préparés.** Exigences pour 28 produits — cartes de visite, cartes postales, flyers, papier
+- **Imprimés bien préparés.** Exigences pour 34 produits — cartes de visite, cartes postales, flyers, papier
   à en-tête, brochures, dépliants trois et deux volets, affiches, roll-ups, bâches, calendriers, autocollants, planches
-  d'autocollants, étiquettes en rouleau : format, fond perdu, zone de sécurité, ppi, plis, nombre de pages — et un appel
+  d'autocollants, étiquettes en rouleau, accroche-portes, chevalets de table, couvertures dos carré collé : format, fond perdu, zone de sécurité, ppi, plis, nombre de pages — et un appel
   qui prépare tout : plans de travail nommés, repères non imprimables (zone de sécurité, plis, dos, zone wire-o,
   œillets, base masquée) et un tracé de découpe `CutContour`, au besoin en contour autour du visuel.
 - **Production en série.** `data_merge` remplit un gabarit depuis un CSV ou un JSON (`{{name}}` dans n'importe quel

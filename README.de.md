@@ -141,9 +141,9 @@ Node-Version, kleinere Werkzeugliste, Debug-Log, Build aus dem Quellcode: [Setup
   Zeichenformate, PDF/X-4-Export mit exaktem Endformat- und Anschnittrahmen und Output-Intents (FOGRA39, GRACoL…),
   Überfüllung, Farbkonvertierung. `preflight` prüft, was zählt (RGB in CMYK, fehlende Schriften, Übersatz, Haarlinien,
   niedrig aufgelöste Bilder, überdruckendes Weiß…), und kann Markenregeln prüfen.
-- **Drucksachen richtig angelegt.** Vorgaben für 28 Produkte — Visitenkarten, Postkarten, Flyer, Briefbogen,
+- **Drucksachen richtig angelegt.** Vorgaben für 34 Produkte — Visitenkarten, Postkarten, Flyer, Briefbogen,
   Broschüren, Wickel- und Einbruchfalzflyer, Plakate, Roll-ups, Banner, Kalender, Aufkleber, Aufkleberbögen,
-  Rollenetiketten: Endformat, Anschnitt, Sicherheitsabstand, ppi, Falze, Seitenzahl — und ein Aufruf, der alles anlegt:
+  Rollenetiketten, Türhänger, Tischaufsteller, Umschläge für Klebebindung: Endformat, Anschnitt, Sicherheitsabstand, ppi, Falze, Seitenzahl — und ein Aufruf, der alles anlegt:
   benannte Zeichenflächen, nicht druckende Hilfslinien (Sicherheitsabstand, Falze, Bund, Wire-O-Zone, Ösen,
   verdeckter Fuß) und eine `CutContour`-Stanzlinie, auf Wunsch als Kontur um das Motiv.
 - **Serienproduktion.** `data_merge` füllt eine Vorlage aus CSV oder JSON (`{{name}}` in jedem Text, getauschte Fotos,

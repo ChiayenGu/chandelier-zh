@@ -45,9 +45,18 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
 | `flyer-us-letter` | 215.9 × 279.4 | 3.175 | 6.35 | 300 | 8.5 × 11 in |
 | `letterhead-a4` | 210 × 297 | 3 | 12 | 300 | One side; office printers can't print near the edge, keep 12 mm for what is typed later |
 | `envelope-dl` | 220 × 110 | 0 | 10 | 300 | Printed on made envelopes: no bleed; keep off the flap and the window |
+| `door-hanger` | 100 × 210 | 3 | 5 | 300 | Front, Back; die-cut: rounded corners 3, hole Ø 34 centred 40 from the top |
+| `door-hanger-us` | 88.9 × 279.4 | 3.175 | 6.35 | 300 | 3.5 × 11 in; hole Ø 34 centred 44 from the top |
+| `table-tent-a6` | 105 × 296 | 3 | 5 | 300 | Two A6 panels on one sheet, folded across the middle into an A-frame |
+| `table-tent-dl` | 99 × 420 | 3 | 5 | 300 | Two DL panels (99 × 210) |
 
 Thin paper cards (≥ 350 g/m²) take no fine white text on dark grounds under 8 pt. Spot UV, foil or emboss: a
 separate spot layer per finish, 100 % of a spot swatch named as the printer asks, set to overprint.
+
+- **Door hangers:** the `CutContour` holds the outline and the hole; nothing important within 5 mm of the hole (the
+  recipe marks the zone). Hole and slit sizes vary: use the printer's die if they have one (`hole`, `hole_top` in mm).
+- **Table tents:** one sheet, two panels, folded across the middle; the top panel is printed upside down (rotate its
+  art 180°) so both faces read upright on the table. Keep text off the fold.
 
 ## Booklets and brochures
 
@@ -59,10 +68,17 @@ separate spot layer per finish, 100 % of a spot swatch named as the printer asks
 | `trifold-a4` | 297 × 210 | 3 | 5 | 300 | Roll fold to DL; outside 97 · 100 · 100, inside 100 · 100 · 97 |
 | `trifold-us-letter` | 279.4 × 215.9 | 3.175 | 6.35 | 300 | Outside 92.075 · 93.6625 · 93.6625, inside 93.6625 · 93.6625 · 92.075 |
 | `bifold-a4` | 297 × 210 | 3 | 5 | 300 | Folds to A5; outside Back · Front, inside left · right |
+| `cover-perfect-a5` | 148 × 210 | 3 | 5 | 300 | Perfect-bound cover: back · spine · front on one artboard; spine = pages ÷ 2 × paper (default 96 pages, 0.1 mm a leaf → 4.8) |
+| `cover-perfect-a4` | 210 × 297 | 3 | 5 | 300 | Same; trim is one page |
 
 - **Saddle stitch:** single pages in reading order (page 1 = cover, a right-hand page); the page count is a multiple
   of 4 (the recipe rounds up and says so). Over 32 pages ask about creep. Thicker booklets are perfect bound: spine
   width from the printer (pages × paper thickness), cover as one spread with the spine.
+- **Perfect-bound covers:** `{product: "cover-perfect-a5", pages: 120, paper: 0.1}` builds back · spine · front at
+  2 × page + spine and draws the spine folds, a 6 mm hinge on each side (glue score: no text) and a spine safe area
+  from 5 mm up; `spine: 7.2` sets the printer's exact width. Spine text reads top to bottom (English) — ask the
+  printer; under ~5 mm keep the spine plain. Inner pages are a separate PDF of single pages in reading order (any
+  even count; `documents new` with that many artboards).
 - **Folded leaflets:** the panel that folds in is 2–3 mm narrower so it doesn't buckle; the outside's right panel is
   the front. Keep text off the folds (safe area per panel). Heavy paper (≥ 170 g/m²) needs creasing — the printer's
   job, but no fine lines along a fold.
@@ -91,6 +107,13 @@ separate spot layer per finish, 100 % of a spot swatch named as the printer asks
 - **Calendars:** keep the wire-o zone clear (holes punch through it); dates start below it. Weekends and holidays in
   a colour, ISO week numbers if asked (`calendar-month` recipe builds a month grid). Pages in order: cover, then the
   months.
+
+## Boxes, folders and other die-cut shapes
+
+Packaging (folding boxes, sleeves) and presentation folders are cut with the printer's own die: ask for its dieline
+(PDF/AI), `place` it, release it to paths and move its cut lines onto a `CutContour` layer (crease lines on a
+`Crease` spot layer, both overprint), then build the art on Artwork with 3 mm bleed past every cut edge. Don't draw
+a box die yourself: glue flaps, tuck locks and board thickness are the printer's numbers.
 
 ## Stickers and labels
 

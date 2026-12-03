@@ -168,8 +168,8 @@ Then ask your agent for something (see [what you can ask](#what-you-can-ask)).
   PDF/X-4 export with exact trim and bleed boxes and output intents (FOGRA39, GRACoL…), spread traps, colour
   conversion. `preflight` checks what matters (RGB in CMYK, missing fonts, overset text, hairlines, low-res images,
   white overprint…), skips non-printing layers, and can check brand rules (allowed colours, fonts, sizes; contrast).
-- **Print products, set up right.** Requirements for 28 products — business cards, postcards, flyers, letterhead,
-  booklets, tri- and bi-folds, posters, roll-ups, banners, calendars, stickers, sticker sheets, roll labels: trim, bleed,
+- **Print products, set up right.** Requirements for 34 products — business cards, postcards, flyers, letterhead,
+  booklets, tri- and bi-folds, posters, roll-ups, banners, calendars, stickers, sticker sheets, roll labels, door hangers, table tents, perfect-bound covers: trim, bleed,
   safe area, ppi, folds, page counts — and one call that sets each up: named artboards, non-printing guides (safe area,
   folds, spine, wire-o zone, grommets, hidden base) and a `CutContour` die line, a contour around the art if wanted.
 - **Production runs.** `data_merge` fills a template from CSV or JSON (`{{name}}` in any text, swapped photos,

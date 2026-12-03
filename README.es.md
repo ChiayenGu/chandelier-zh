@@ -141,9 +141,9 @@ lista de herramientas reducida, registro de depuración, compilar desde el códi
   de párrafo y carácter, exportación PDF/X-4 con cajas de corte y sangrado exactas e intents de salida (FOGRA39,
   GRACoL…), reventados, conversión de color. `preflight` comprueba lo importante (RGB en CMYK, fuentes ausentes, texto
   desbordado, líneas finas, imágenes de baja resolución, blanco en sobreimpresión…) y puede verificar reglas de marca.
-- **Productos de imprenta bien preparados.** Requisitos de 28 productos — tarjetas de visita, postales, flyers, papel
+- **Productos de imprenta bien preparados.** Requisitos de 34 productos — tarjetas de visita, postales, flyers, papel
   membretado, folletos, trípticos y dípticos, pósteres, roll-ups, lonas, calendarios, pegatinas, hojas de pegatinas,
-  etiquetas en rollo: formato, sangrado, zona segura, ppi, pliegues, número de páginas — y una llamada que lo prepara:
+  etiquetas en rollo, colgadores de puerta, displays de mesa, cubiertas para encuadernación rústica: formato, sangrado, zona segura, ppi, pliegues, número de páginas — y una llamada que lo prepara:
   mesas de trabajo con nombre, guías no imprimibles (zona segura, pliegues, lomo, zona wire-o, ojales, base oculta) y
   una línea de troquel `CutContour`, también siguiendo el contorno del arte.
 - **Producción en serie.** `data_merge` rellena una plantilla desde CSV o JSON (`{{name}}` en cualquier texto, fotos y

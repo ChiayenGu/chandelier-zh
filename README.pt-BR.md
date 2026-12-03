@@ -140,9 +140,9 @@ menor de ferramentas, log de depuração, build a partir do código: [Setup note
   parágrafo e caractere, exportação PDF/X-4 com caixas de corte e sangria exatas e output intents (FOGRA39, GRACoL…),
   trapping, conversão de cor. `preflight` verifica o que importa (RGB em CMYK, fontes faltando, texto estourado, linhas
   finíssimas, imagens em baixa resolução, branco em sobreimpressão…) e pode checar regras de marca.
-- **Produtos gráficos preparados do jeito certo.** Requisitos de 28 produtos — cartões de visita, postais, flyers,
+- **Produtos gráficos preparados do jeito certo.** Requisitos de 34 produtos — cartões de visita, postais, flyers,
   papel timbrado, livretos, folders de três e duas dobras, pôsteres, banners roll-up, lonas, calendários, adesivos,
-  cartelas de adesivos, etiquetas em rolo: formato, sangria, área de segurança, ppi, dobras, número de páginas — e uma
+  cartelas de adesivos, etiquetas em rolo, tags de porta, displays de mesa, capas para lombada quadrada: formato, sangria, área de segurança, ppi, dobras, número de páginas — e uma
   chamada que prepara tudo: pranchetas nomeadas, guias que não imprimem (área de segurança, dobras, lombada, área do
   wire-o, ilhoses, base oculta) e uma linha de corte `CutContour`, também seguindo o contorno da arte.
 - **Produção em série.** `data_merge` preenche um modelo a partir de CSV ou JSON (`{{name}}` em qualquer texto, fotos e

@@ -84,8 +84,11 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   100/100/97 in the right order, text off the folds, found bug #36 (a PDF export held only the active artboard,
   fixed) and two detours, both fixed: a missing font's error now names installed families to pick from, and
   preflight warns `variable_font` before the export does. Owner's verdict on all four: approved (2026-12-03)
-- [ ] ⏳ More products when asked: perfect-bound covers with a spine from the page count, door hangers, table tents,
-  packaging dielines (boxes), presentation folders
+- [x] ✅ More products (2026-12-03): perfect-bound covers (`cover-perfect-a5|a4`: back · spine · front, spine from
+  pages × paper or the printer's width, hinges), door hangers (`door-hanger`, `-us`: outline and hole on CutContour),
+  table tents (`table-tent-a6|dl`: fold across the middle, top panel upside down); boxes and presentation folders:
+  the guide says to place the printer's own die (glue flaps, locks and board thickness are theirs), no generator.
+  Live `test/live-print-products.mjs`
 
 ### 0.8 — fewer visible defects (proposed 2026-12-02; released as 0.8.0, 2026-12-03)
 

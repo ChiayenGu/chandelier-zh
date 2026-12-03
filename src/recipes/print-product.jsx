@@ -1,5 +1,5 @@
 // recipe: print-product - sets up a print product in the active document: artboards (pages, sides, panels) at trim size and named, non-printing guides (safe area, bleed, folds, spine gutter, wire-o zone, hanger, grommets, hidden zones) and a CutContour die line for stickers and labels; returns the specs to export with
-// args: {product: "list" | "business-card-eu" | "booklet-a5" | "trifold-a4" | "sticker" | "banner" | ... (product:"list" names all), w, h (mm, custom trim), bleed, safe (mm), pages (booklet, multiple of 4), months: 12, cover: true (calendar), shape: "rect"|"rounded"|"circle"|"ellipse"|"contour" (sticker), radius (mm), art (ref of the art for shape "contour"), offset: 2 (mm, contour cut outside the art), sheet: [210, 297] (mm, sticker-sheet), item: [50, 50] (mm), gap (mm), margin (mm), gap_mm: 20 (between artboards)}
+// args: {product: "list" | "business-card-eu" | "booklet-a5" | "trifold-a4" | "sticker" | "banner" | ... (product:"list" names all), w, h (mm, custom trim), bleed, safe (mm), pages (booklet, multiple of 4), months: 12, cover: true (calendar), shape: "rect"|"rounded"|"circle"|"ellipse"|"contour" (sticker), radius (mm), art (ref of the art for shape "contour"), offset: 2 (mm, contour cut outside the art), sheet: [210, 297] (mm, sticker-sheet), item: [50, 50] (mm), gap (mm), margin (mm), gap_mm: 20 (between artboards), paper: 0.1 (mm per leaf, perfect-bound cover spine), spine (mm, overrides), hole: 34 (mm, door hanger), hole_top: 40 (mm, its centre from the top)}
 var o = arguments[0] || {};
 // BEGIN PRODUCTS (mm; test/unit/print-products.test.ts checks this table against plugin/skills/illustrator/print-products.md)
 var PRODUCTS = {
@@ -32,7 +32,13 @@ var PRODUCTS = {
   'calendar-desk': { kind: 'calendar', trim: [210, 148], bleed: 3, safe: 5, keep: 10, hanger: false, ppi: 300 },
   'sticker': { kind: 'sticker', trim: [70, 70], bleed: 2, safe: 3, shape: 'rounded', radius: 3, ppi: 300 },
   'sticker-sheet': { kind: 'sheet', trim: [210, 297], item: [50, 50], gap: 6, margin: 10, bleed: 2, safe: 2, shape: 'rounded', radius: 3, ppi: 300 },
-  'roll-label': { kind: 'sticker', trim: [100, 50], bleed: 2, safe: 2, shape: 'rounded', radius: 3, ppi: 300 }
+  'roll-label': { kind: 'sticker', trim: [100, 50], bleed: 2, safe: 2, shape: 'rounded', radius: 3, ppi: 300 },
+  'door-hanger': { kind: 'hanger', trim: [100, 210], bleed: 3, safe: 5, hole: 34, hole_top: 40, radius: 3, ppi: 300 },
+  'door-hanger-us': { kind: 'hanger', trim: [88.9, 279.4], bleed: 3.175, safe: 6.35, hole: 34, hole_top: 44, radius: 3.175, ppi: 300 },
+  'table-tent-a6': { kind: 'tent', trim: [105, 296], bleed: 3, safe: 5, panels: 2, ppi: 300 },
+  'table-tent-dl': { kind: 'tent', trim: [99, 420], bleed: 3, safe: 5, panels: 2, ppi: 300 },
+  'cover-perfect-a5': { kind: 'cover', trim: [148, 210], bleed: 3, safe: 5, pages: 96, paper: 0.1, hinge: 6, ppi: 300 },
+  'cover-perfect-a4': { kind: 'cover', trim: [210, 297], bleed: 3, safe: 5, pages: 96, paper: 0.1, hinge: 6, ppi: 300 }
 };
 // END PRODUCTS
 var names = [], k0;
@@ -49,6 +55,14 @@ if (o.h) S.trim = [S.trim[0], o.h];
 var doc = AIA.doc(), U = AIA.u(1);
 function mm(v) { return AIA.mm(v) / U; } // mm -> session units
 var W = S.trim[0], H = S.trim[1];
+// perfect-bound cover: back + spine + front on one artboard; the spine from the page count and the paper
+var spine = 0;
+var oddPages = false;
+if (S.kind === 'cover') {
+  if (S.pages % 2) { oddPages = true; S.pages += 1; }
+  spine = S.spine ? S.spine : Math.round(S.pages / 2 * S.paper * 100) / 100;
+  W = 2 * S.trim[0] + spine;
+}
 // Illustrator's largest artboard is 5779 mm: bigger products are built at 1:10
 var scale = (W > 5779 || H > 5779) ? 10 : 1;
 function sm(v) { return mm(v / scale); }
@@ -72,7 +86,14 @@ else if (S.kind === 'calendar') {
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   if (S.cover !== false) abNames.push('Cover');
   for (var mo = 0; mo < (S.months || 12); mo++) abNames.push(MONTHS[mo % 12]);
-} else if (S.kind === 'flat' && S.sides === 2) abNames = ['Front', 'Back'];
+} else if (S.kind === 'cover') {
+  abNames = ['Cover (back, spine, front)'];
+  if (oddPages) warnings.push('Pages come in pairs (a leaf has two): rounded up to ' + S.pages + '.');
+  if (!S.spine) warnings.push('Spine ' + spine + ' mm from ' + S.pages + ' pages at ' + S.paper + ' mm a leaf: ask the printer for the exact spine width (paper and glue) and pass it as spine.');
+  if (spine < 5) warnings.push('A ' + spine + ' mm spine is too thin for text: keep the spine plain, or saddle stitch under ~48 pages.');
+} else if (S.kind === 'hanger') abNames = ['Front', 'Back'];
+else if (S.kind === 'tent') abNames = ['Outside'];
+else if (S.kind === 'flat' && S.sides === 2) abNames = ['Front', 'Back'];
 else abNames = [o.product];
 
 var cols = S.kind === 'booklet' ? 4 : (S.kind === 'calendar' ? 4 : 2);
@@ -96,6 +117,7 @@ var SAFE = 'cmyk(100,0,0,0)', BLEED = 'cmyk(0,100,100,0)', FOLD = 'cmyk(0,100,0,
 function dashed(x, y, w, h, color, name) {
   return AIA.rect(x, y, w, h, { parent: G, stroke: color, sw: 0.5, dash: [4, 2], name: name });
 }
+function hline(y, x1, x2, color, name) { return AIA.line(x1, y, x2, y, { parent: G, stroke: color, sw: 0.5, dash: [6, 3], name: name }); }
 function vline(x, y1, y2, color, name) { return AIA.line(x, y1, x, y2, { parent: G, stroke: color, sw: 0.5, dash: [6, 3], name: name }); }
 
 var cutCount = 0, CUT = null, cutLayer = null;
@@ -157,6 +179,26 @@ for (a = 0; a < abNames.length; a++) {
         AIA.ellipse(ins - d / 2, gy - d / 2, d, d, { parent: G, stroke: FOLD, sw: 0.5, name: 'Grommet' });
         AIA.ellipse(w - ins - d / 2, gy - d / 2, d, d, { parent: G, stroke: FOLD, sw: 0.5, name: 'Grommet' });
       }
+    } else if (S.kind === 'cover') {
+      var pgw = sm(S.trim[0]), sp = sm(spine), hg = sm(S.hinge || 0);
+      vline(pgw, -b, h + b, FOLD, 'Spine (back side)');
+      vline(pgw + sp, -b, h + b, FOLD, 'Spine (front side)');
+      dashed(s, s, pgw - s - hg, h - 2 * s, SAFE, 'Safe area back cover');
+      dashed(pgw + sp + hg, s, pgw - s - hg, h - 2 * s, SAFE, 'Safe area front cover');
+      if (hg > 0) { dashed(pgw - hg, 0, hg, h, ZONE, 'Hinge ' + S.hinge + ' mm (glue score, no text)'); dashed(pgw + sp, 0, hg, h, ZONE, 'Hinge ' + S.hinge + ' mm (glue score, no text)'); }
+      if (spine >= 5) dashed(pgw + sm(1), s, sp - sm(2), h - 2 * s, SAFE, 'Safe area spine (1 mm in from each fold)');
+    } else if (S.kind === 'hanger') {
+      var hd = sm(S.hole), hy = sm(S.hole_top);
+      cutShape(0, 0, w, h, 'rounded', S.radius || 0, 'CutContour');
+      cutShape(w / 2 - hd / 2, hy - hd / 2, hd, hd, 'circle', 0, 'CutContour hole');
+      dashed(s, hy + hd / 2 + s, w - 2 * s, h - hy - hd / 2 - 2 * s, SAFE, 'Safe area (below the hole)');
+      dashed(w / 2 - hd / 2 - s, hy - hd / 2 - s, hd + 2 * s, hd + 2 * s, ZONE, 'Keep clear around the hole');
+    } else if (S.kind === 'tent') {
+      var ph = h / S.panels;
+      for (var tp = 0; tp < S.panels; tp++) {
+        dashed(s, tp * ph + s, w - 2 * s, ph - 2 * s, SAFE, 'Safe area panel ' + (tp + 1) + (tp === 0 ? ' (upside down: rotate its art 180)' : ''));
+        if (tp > 0) hline(tp * ph, -b, w + b, FOLD, 'Fold');
+      }
     } else if (S.kind === 'sticker') {
       if (S.shape === 'contour') {
         if (!o.art) throw new Error('shape "contour" needs art: a ref of the sticker art as one path or compound path (unite a copy first with path_ops).');
@@ -207,4 +249,6 @@ if (cutCount) res.cut_paths = cutCount;
 if (S.stickers) { res.stickers = S.stickers; res.grid = S.grid; }
 if (S.kind === 'booklet') res.pages = abNames.length;
 if (S.kind === 'fold') res.panels_mm = { outside: S.outside, inside: S.inside };
+if (S.kind === 'cover') { res.spine_mm = spine; res.pages = S.pages; res.cover_mm = [W, H]; }
+if (S.kind === 'tent') { res.panels = S.panels; res.note = 'The top panel reads upside down on the sheet: rotate its art 180 degrees.'; }
 return res;
