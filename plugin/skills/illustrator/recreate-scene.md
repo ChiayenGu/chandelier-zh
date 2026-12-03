@@ -16,7 +16,9 @@ identical, people can't tell it from the original"; a flat illustration built wh
 bands ramped — the best run, while runs that hand-drew its shaded shapes were "really bad"; an emblem where the
 constructed version had cleaner circles with half the calls (the scene's best part was the globe). Photos of real
 objects: the scene for the flat substrate at most; curved shaded bands by § 5a–5c and § 7 (the best photo run used
-no scene). Layout jobs (calendars, cards, panels) don't need it.
+no scene). Layout jobs (calendars, cards, panels) don't need it. **A small flat-colour logo from a small JPEG**
+(the mark under ~250 px), even with a curved part: construct it (§ 4) — the scene traces the JPEG's noise (a
+business-card logo: blotchy bands, a lost bar, a wrong corner; deleted and constructed, 2026-12-03).
 
 1. **Analyze.** `scene {action: "analyze", image, map: [TL, TR, BR, BL]}` for a photographed face (corners from
    `preview {image, grid}`; `bilinear: true` for a tapered face; on a box with rounded or wrapped edges put each side

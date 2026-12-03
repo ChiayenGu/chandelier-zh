@@ -12,12 +12,19 @@ Part of the recreate method — the core (every job) is [recreate.md](recreate.m
   - **Measure each large text on its own:** two headings that look alike can differ (one cap height gave 59 pt for
     both; they needed 61 and 54 pt).
   - **Check a display line's width too:** compare the box `create_text` returns with the measured width of the line;
-    at the right cap height a title came out ~10 % narrow — fix with the font, `horizontal_scale` or tracking.
+    at the right cap height a title came out ~10 % narrow — fix with the font, `horizontal_scale` or tracking. The
+    same for small bold headings (a mini-month title took two rounds) and for **tracked lowercase**: fix its size and
+    tracking together from the measured width (x-height ÷ 0.5 overestimated a tracked light title: 10 → 9.2 pt).
 - Fonts match fuzzily (`fonts {query}` when unsure). A missing font: the closest installed one, then match widths with
   `horizontal_scale` so lines break where the reference breaks. Body copy goes in area text.
 - **Choosing the font:** set the same line in 4–6 candidate fonts in one batch, compare the returned box widths with the
   measured width and look at one render. The x-height : cap-height ratio narrows the family (0.75 → Tahoma/Verdana).
-  A JPEG screenshot makes type look heavier than it is: don't pick the weight from the blur.
+  A JPEG screenshot changes how heavy type looks — heavier, or lighter and looser for small bold caps: don't pick the
+  weight or tracking from the blur; check widths.
+- **Fonts of a rendered mockup** are often DejaVu (Linux renderers): DejaVu Sans → Verdana, DejaVu Serif → PT Serif
+  at ~112 % `horizontal_scale` (DejaVu is wide).
+- **A metallic or gradient wordmark:** a gradient fill on live text is refused (quirk C33): outline the wordmark and
+  fill the outlines, or keep live text in a solid colour.
 - A geometric lowercase **wordmark** (circles or ellipses and stems) is faster to construct than to match with fonts:
   measure counters and stems in one zoom, unite the positive shapes, `minus_front` the counters and an arch's cutter.
 - **Non-Latin text** (Cyrillic, Greek…): the fuzzy font match doesn't check the script — look at the text in a

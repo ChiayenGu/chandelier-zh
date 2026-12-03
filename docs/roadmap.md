@@ -11,10 +11,11 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 ## Open
 
 ### Recreation quality and cost (from milestone 0.6)
-- [ ] 🔄 `scene` runs use more calls than the manual method on flat art (F23): 0.6.1 took edits the runs made by hand
-  (F52, F25, F39, hints under 0.05 %); measure in the next suite run, and whether the 2026-11-27 changes (grainy ramp
-  hints F29, short curved edges F32, curvature-matched joints) help on real jobs
-- [ ] 🔄 Suite pairs on the F38 build (2026-11-28, [benchmarks § 2i](research/benchmarks.md)): done 09 and 05 (manual + scene), 07 manual; left 07 scene, 01 and 02 (scene); owner verdicts
+- [x] ✅ `scene` runs use more calls than the manual method on flat art (F23): measured on the suite (finished
+  2026-12-03, [benchmarks § 2i](research/benchmarks.md)): every case where the scene was tried took more calls (09,
+  05, 07), only 09 (illustration) gained; layout cases skip it and are fastest. The guide now sends small flat logos
+  from small JPEGs to construction (recreate-scene § 5.0)
+- [ ] 🔄 Suite pairs on the F38 build (2026-11-28, [benchmarks § 2i](research/benchmarks.md)): all runs done (07 v2, 01 Run 4, 02 Run 2 on 2026-12-03); owner verdicts left
   ([recreate-testing.md](recreate-testing.md))
 - [ ] ⏳ Recreate suite: case 03 waits for a better reference; the owner adds a logo, an illustration, a poster and a
   label (cases live in the git-ignored `tmp/recreate-suite/`)

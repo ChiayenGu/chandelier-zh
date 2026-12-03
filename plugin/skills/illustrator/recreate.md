@@ -42,12 +42,13 @@ Skip what already exists (a document, a reference artboard): reuse it.
 - `preview {image, grid: true}` (no Python/PIL/Swift/sips): pixel size, ppi, `content_box` (the page in a scan or
   photo). `region` zooms a part (up to 8×), `sample` reads colours, `page` renders a PDF or .ai page.
 - **Measure in few calls:** one `preview {image, region: [[…], […]], sample: [[x, y], …]}` gives up to 6 zooms and
-  24 colour samples at once; plan the parts to look at, then ask for them together.
+  24 colour samples at once; plan the parts to look at, then ask for them together. Make the
+  **first** call without `region`: only that one returns the whole image's `content_box`.
 - **Reading a zoomed preview:** grid labels are **image px**; a position you read off the shown picture is
   `region.x + shown px ÷ zoom` (the reply gives `zoom`). For exact points use a small region (high zoom) around the
   point, or `sample` (its `at` is image px), instead of estimating from a wide view.
 - Decide what is **print artwork** and what is **the photo or mockup**: perspective, folds and creases, curls, side
-  faces, rings and bindings, shadows, highlights, reflections, paper texture, the table. Recreate only the artwork,
+  faces, rings and bindings (and their punched holes), page curls and dog-ears, shadows, highlights, reflections, paper texture, the table. Recreate only the artwork,
   flat and at its real size; say what you left out. Creases and folds (a faint line crossing other edges without
   changing them, a shaded flap, a curl) and curved light or dark wedges on a bent board are not artwork.
 - Several items in one image (a row of boxes, front and back, a set of labels): recreate the one asked for; crop it
@@ -56,6 +57,10 @@ Skip what already exists (a document, a reference artboard): reuse it.
   - Use the dieline or the given size if there is one: **the given size is the truth.** Otherwise the outline of the
     face seen nearly head-on *is* the shape (a tapered box front is a real trapezoid: keep it; a rounded label keeps
     its corners). The box is the shape's bounding box.
+  - **A screenshot of an artboard may show the bleed:** compare `content_box`'s aspect with the trim's and with
+    trim + bleed (a 90 × 50 card read 1.74 = 94 × 54, its bleed box); the trim then sits `bleed ÷ S` px inside it.
+  - **Given size, flat file a little off** (aspect within ~2 %): scale x and y separately (`scale: [sx, sy]`); type
+    size from the mean of the two, leading from sy.
   - **No given size:** one uniform scale, `S = artwork width in units ÷ that width in px`, the same for x and y;
     the artboard is the box at that scale.
   - **Given size, and the photographed face's aspect differs** (the photo is foreshortened, or the object is seen at
@@ -98,6 +103,9 @@ Skip what already exists (a document, a reference artboard): reuse it.
   photo's shade is lighting, not ink.
 - **Match hue and saturation, not only lightness** (channel ratios, substrate included). A photographed or printed
   colour is duller than the ink's pure colour; when in doubt, go greyer.
+- **Gradient or flat:** sample both ends of a suspected gradient; ΔE < 3 between them is a flat fill.
+- **Black text in a JPEG** looks grey from anti-aliasing: it is K100 (rich black only for large areas), not a tint
+  (K90 rendered visibly greyer than the reference).
 - Flat files and screenshots: sample and use the colour as is (convert to CMYK for print). Photos: calibrate with a
   1:1 render (`preview {width}` = the crop's width) and samples at the same points of both images; expect one round
   (multiply in CMYK doesn't map simply onto RGB ratios: amber orange needed cmyk(0,48,100,0), more yellow than guessed).
@@ -106,7 +114,8 @@ Skip what already exists (a document, a reference artboard): reuse it.
 
 1. **Whole page:** `preview {reference, reference_crop: the face's pixel box}` → rmse, `content_box`, `differences`
    (shifted — with the shift and items —, missing, extra, changed).
-2. **Close-up at full size:** `preview {region, max_px: 1400}` over the busy parts and **every corner and side**. The
+2. **Close-up at full size:** `preview {region, max_px: 1400}` over the busy parts and the **corners and edges of every part** (on a plain background the page corners
+   are empty: look at the logo's, the grid's, the panel's). The
    page view hides what matters: wrong letters, misaligned baselines, pointed tips, hairline slivers, loops, kinks,
    contour bands. `preview {region, reference, reference_crop}` compares one part side by side with its own rmse.
 - **Count** in each close-up of the reference and your render: lines of text, grid rows, bands, icons. One missing is
@@ -119,7 +128,8 @@ Skip what already exists (a document, a reference artboard): reuse it.
   bug that darkens where the photo is dark *lowers* rmse. Use it as a trend between rounds with the same crop **and the same render size** (keep `max_px` fixed: one artboard
   gave 0.153 at 1024 px and 0.134 at 400 px); decide
   tone questions by samples and profiles at fixed points (`preview {reference, sample: [[x, y], …]}` gives both
-  colours and their ΔE at each point, in session units). `content_box` gives a `note` instead of a shift when the
+  colours and their ΔE at each point, in session units; with a `region`, only points inside it — others come back
+  `outside: true`). `content_box` gives a `note` instead of a shift when the
   two boxes differ in shape (a side face in the photo).
 - **A tapered face mapped onto a rectangle:** the reference crop is the face's bounding box, your art fills the
   artboard, so the shapes can't line up and rmse stays high (`content_box` only notes that the shapes differ). Compare
@@ -131,6 +141,6 @@ Skip what already exists (a document, a reference artboard): reuse it.
 ## 9. Finish
 
 Name every shape and layer by role ("Background", "Logo", "Wave 2 (deep)", "Body copy"), put the cut or panel outline on
-a non-printing "Dieline" layer, clip artwork that runs off the page to the bleed, `preflight`, save, leave the
+a non-printing "Dieline" layer, clip artwork that runs off the page to the bleed (no document bleed and told to change nothing else: say so), `preflight`, save, leave the
 document open, and report what differs from the reference and why (photo effects left out, placeholders, guessed
 hidden parts, fonts substituted).

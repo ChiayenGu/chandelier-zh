@@ -878,9 +878,16 @@ notifications.
 | 05 | v3 | manual | **4.3 min** | **29** / 154 k | 0.082 ([40.5,29.3,1206.5,1005.4]) | — | mark from profile tracks + fit, constructed wordmark, Tahoma; v1 (2026-11-26) took 6.1 min / 53 |
 | 05 | v4 | scene | 6.3 min | 49 / 190 k | 0.086 ([39,29,1209,1008]) | the mark from a crop (`colors: 2`, 12 regions): lumpy edges from the small JPEG, blue ink wrong (#416898 vs #006db6: F53, fixed after the run); deleted and redrawn from profile tracks | scene part not kept |
 | 07 | v1 | manual | 4.6 min | 23 / 133 k | 0.133 ([38,34,765,425]) | — | screenshot shows the 2 mm bleed (aspect 94 × 54); icons from 24-unit icon paths; swoosh gradient kept flat |
+| 07 | v2 | scene listed (develop after 0.8.0, 2026-12-03) | 7.4 min | 36 / 173 k | 0.137 ([38,34,766,426]) | one analyze of the logo (182 regions, soft-shading bands, rough edges on the 837 px JPEG), 2 edits, 1 build — deleted; logo constructed from measured points (Catmull-Rom → `d`) | close to v1; awaiting owner |
+| 01 | Run 4 | scene listed, not used (2026-12-03) | **3.1 min** | **20** (10 Illustrator) / 126 k | 0.076 ([36,8,1139,1273]) | — (layout job: § 5.0 says no scene) | one `run_script` builder re-run with new args per round; all dates, weeks and mini months right; awaiting owner (Run 1: perfect) |
+| 02 | Run 2 | scene listed, not used (2026-12-03) | 4.7 min | 26 (13 Illustrator) / 164 k | 0.116 ([20,25,2360,1280]) | — (layout) | brand mark from primitives with two metal gradients, wordmark outlined (gradient on live text refused, C33), body copy in PT Serif for the render's DejaVu; looks like Run 1; awaiting owner |
 
-F23 reading so far: manual used fewer calls than `scene` on 09 (29 vs 57) and 05 (29 vs 49) and less time on 05;
-`scene` gave the better rmse on 09 only. Still to run: 07 v2 scene, 01 scene, 02 scene.
+F23 reading (series finished 2026-12-03, Illustrator 29.1, macOS 27.2, Node 22.23): manual used fewer calls than
+`scene` on every case where the scene was tried — 09 (29 vs 57), 05 (29 vs 49), 07 (23 vs 36, the scene logo thrown
+away) — and `scene` gave the better rmse on 09 only. On the layout cases (01, 02) the agents read § 5.0 and left the
+scene alone: 3.1 and 4.7 min, the fastest runs of their cases. So `scene` costs calls whenever it is tried on small
+flat marks from JPEGs; it pays only on illustration (09). Guide change after the series: § 5.0 sends small flat logos
+from small JPEGs to construction (recreate.md table and recreate-scene.md).
 
 ## 2j. Token use across versions, same tasks — 2026-11-27
 
