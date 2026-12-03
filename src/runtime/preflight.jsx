@@ -4,7 +4,7 @@
 (function (A) {
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
-    small_text: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
+    small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -114,6 +114,15 @@
       installed[name] = ok;
       return ok;
     }
+    // a variable-font instance: PDFs name it after the default instance (quirk B10), so say so before the export
+    var variable = {};
+    function fontVariable(f, name) {
+      if (variable.hasOwnProperty(name)) return variable[name];
+      var v = false;
+      try { var av = f.axisVector; v = !!(av && av.length); } catch (e) {}
+      variable[name] = v;
+      return v;
+    }
     function inks(c) {
       if (!c) return;
       var t = c.typename;
@@ -211,7 +220,7 @@
         for (k = 0; k < n; k++) {
           var ca = tr[k].characterAttributes, fname;
           try { fname = ca.textFont.name; } catch (e) { fname = '?'; }
-          if (!fonts[fname]) { fonts[fname] = true; if (!fontOk(fname)) hit('missing_font', it, fname); if (tok && tok.fonts && !tok.fonts[fname]) off('font ' + fname); }
+          if (!fonts[fname]) { fonts[fname] = true; if (!fontOk(fname)) hit('missing_font', it, fname); else { try { if (fontVariable(ca.textFont, fname)) hit('variable_font', it, fname); } catch (e) {} } if (tok && tok.fonts && !tok.fonts[fname]) off('font ' + fname); }
           if (tok && tok.sizes) { var sok = false; for (var sq = 0; sq < tok.sizes.length; sq++) if (Math.abs(tok.sizes[sq] - ca.size) < 0.01) sok = true; if (!sok) off('size ' + (Math.round(ca.size * 100) / 100) + ' pt'); }
           if (!(ca.size === 12 && /^MyriadPro-Regular$/.test(fname))) allDefault = false;
           if (minText && ca.size < minText && (small === null || ca.size < small)) small = ca.size;

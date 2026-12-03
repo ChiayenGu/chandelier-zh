@@ -94,5 +94,16 @@ await call('preview', { image: pdf }, { check: (v) => {
   assert(v.page_size[0] === 91 && v.background !== '#ffffff' && !v.content_box, 'bleed PDF preview fills the page ' + JSON.stringify({ bg: v.background, cb: v.content_box }));
 } });
 
+// field test D detours: a variable font shows in preflight (before the export warns), a missing font names installed ones
+await fresh(100, 50, 3, 'aia-pp-fonts');
+const vf = await call('run_script', { code: `var L = Math.min(app.textFonts.length, 3000);
+  for (var i = 0; i < L; i++) { var f = app.textFonts[i]; try { var av = f.axisVector; if (av && av.length) { AIA.text('Variable', {x: 10, y: 20, font: f.name, size: 14}); return f.name; } } catch (e) {} }
+  return null;` });
+if (JSON.parse(vf.content[0].text).result) {
+  await call('preflight', {}, { check: (v) => assert(v.checks.variable_font && v.summary.warnings >= 1, 'variable font warned ' + JSON.stringify(v.summary)) });
+} else console.log('skip: no variable font installed');
+await call('run_script', { code: `AIA.font('Zzqx Imaginary Sans Bold'); return 1;` }, { expectError: true, check: (v) => assert(/Installed families to choose from: \S/.test(v.error), 'missing font names installed families ' + v.error) });
+await close();
+
 console.log('renders:', dir);
 process.exit((await done()) ? 1 : 0);

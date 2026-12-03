@@ -1,6 +1,6 @@
 # Bug list
 
-Last updated: 2026-12-03 (bugs #1–#26, #28–#36 fixed or closed; none open but #27 on its branch) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
+Last updated: 2026-12-03 (bugs #1–#26, #28–#37 fixed or closed; none open but #27 on its branch) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
 Severity: 🔴 breaks a job · 🟠 wrong result with a workaround · 🟡 annoyance / limitation
 
 Chandelier's own bugs and gaps, to fix later. **Illustrator's** quirks (crashes on certain API calls, renumbered
@@ -29,6 +29,7 @@ Recent fixes found during work (older ones are in the [changelog](../CHANGELOG.m
 
 | Fixed | Bug | Where it is recorded |
 |-------|-----|----------------------|
+| 2026-12-03 | #37 🟡 (print-products field test, tri-fold) two detours: a font that isn't installed (no family like it) failed with no alternatives, so the agent spent 3 `fonts` calls choosing; a variable font was flagged only by the export warning, after the save, costing a rebuild and a second export. The error now names common installed families; `preflight` warns `variable_font` at the check step | live `test/live-print-products.mjs` (variable font warned when one is installed; missing font names families) |
 | 2026-12-03 | #36 🟠 (print-products field test, tri-fold) `export` of a PDF without `artboards` held only the active artboard: a two-sided leaflet exported as one page, PDF/X and preflight fine, so nothing flagged it. A PDF now holds every artboard unless `artboards` is given (other formats: still the active one) | live `test/live-print-products.mjs` (tri-fold PDF has both sides); `test/live-lib.mjs` lets `preview {image}` pass the guard (it reads a file, not the active document) |
 | 2026-12-03 | #34 🟠 (print-products field test, booklet) `preview {image}` of a PDF with bleed showed it 3 mm off — a white strip on two edges, 3 mm cut on the others, a wrong `content_box`: Illustrator opens a PDF page with its artboard at 0,0 but the art at the MediaBox origin (8.5 pt with bleed). The render now shifts by the page's MediaBox origin | live `test/live-print-products.mjs` (fails without the fix) |
 | 2026-12-03 | #35 🟡 the `print-products` guide and the `print-product` recipe's reply wrote `pdf_preset` inside `export` items; the key there is `preset` (`pdf_preset` is `documents save_as`'s) — an agent copying it got "Unrecognized key" | live `test/live-print-products.mjs` exports with the documented key |

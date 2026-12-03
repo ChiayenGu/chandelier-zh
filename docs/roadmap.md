@@ -82,8 +82,8 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   name "print", now resolved to the only section it starts; Illustrator was not running, owner started it), base and
   rail zones empty, PDF/X-4 860 × 2010 mm, preflight 0/0; D tri-fold ✅ 2.2 min · 17 calls, panels 97/100/100 and
   100/100/97 in the right order, text off the folds, found bug #36 (a PDF export held only the active artboard,
-  fixed) and two detours (font not installed; a variable font swapped after the export warning). Left: the owner's
-  verdicts
+  fixed) and two detours, both fixed: a missing font's error now names installed families to pick from, and
+  preflight warns `variable_font` before the export does. Left: the owner's verdicts
 - [ ] ⏳ More products when asked: perfect-bound covers with a spine from the page count, door hangers, table tents,
   packaging dielines (boxes), presentation folders
 

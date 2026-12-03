@@ -477,6 +477,17 @@ $.global.AIA = (function () {
 
   // -- fonts (fuzzy: "Arial Bold" -> Arial-BoldMT) -------------------------------
   var fontCache = {};
+  // no family like the one asked: name common installed ones, so the next call can pick without a fonts call
+  var COMMON = ['Helvetica Neue', 'Arial', 'Inter', 'Roboto', 'Open Sans', 'Montserrat', 'Poppins', 'Lato', 'Source Sans 3',
+    'Source Sans Pro', 'Myriad Pro', 'Futura', 'Avenir Next', 'Gill Sans', 'Georgia', 'PT Serif', 'Times New Roman',
+    'Minion Pro', 'Merriweather', 'Playfair Display', 'Garamond'];
+  function commonFamilies() {
+    var fams = {}, out = [], i;
+    for (i = 0; i < app.textFonts.length; i++) fams[String(app.textFonts[i].family)] = true;
+    for (i = 0; i < COMMON.length; i++) if (fams[COMMON[i]]) out.push(COMMON[i]);
+    if (!out.length) for (var f in fams) { if (out.length >= 12) break; out.push(f); }
+    return out;
+  }
   A.font = function (name) {
     if (fontCache[name]) return fontCache[name];
     var f = null;
@@ -498,7 +509,7 @@ $.global.AIA = (function () {
       }
       if (!f) f = famRegular !== null ? famRegular : prefix;
     }
-    if (!f) throw new Error('Font not found: "' + name + '".' + (close.length ? ' Installed with that name: ' + close.join(', ') + '.' : '') + ' Try the PostScript name, e.g. "Arial-BoldMT", or fonts {query}.');
+    if (!f) throw new Error('Font not found: "' + name + '".' + (close.length ? ' Installed with that name: ' + close.join(', ') + '.' : (' Installed families to choose from: ' + commonFamilies().join(', ') + '.')) + ' Try the PostScript name, e.g. "Arial-BoldMT", or fonts {query}.');
     fontCache[name] = f;
     return f;
   };
