@@ -75,7 +75,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   notes for 28 products in four groups) and the `print-product` recipe (artboards, Print guides layer, folds, spine,
   wire-o, hanger, grommets, hidden base, `CutContour` die line incl. contour around the art, 1:10 above 5 779 mm);
   unit test keeps guide and recipe equal; `test/live-print-products.mjs` passes (Illustrator 29.1.0, macOS 27.2)
-- [ ] 🔄 Field test with fresh agents (guide from `status {guide}`, briefs in git-ignored `tmp/print-field/briefs.md`,
+- [x] ✅ Field test with fresh agents (guide from `status {guide}`, briefs in git-ignored `tmp/print-field/briefs.md`,
   one labelled document per case): A booklet ✅ 1.7 min · 8 calls, found bugs #34 (PDF preview offset) and #35
   (export key in the guide), both fixed; B contour sticker ✅ 1.3 min · 11 calls (one detour: recoloured a compound
   path with raw ExtendScript instead of `modify_items`); C roll-up ✅ 1.6 min · 10 calls (2 failed: guessed the guide
@@ -83,7 +83,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   rail zones empty, PDF/X-4 860 × 2010 mm, preflight 0/0; D tri-fold ✅ 2.2 min · 17 calls, panels 97/100/100 and
   100/100/97 in the right order, text off the folds, found bug #36 (a PDF export held only the active artboard,
   fixed) and two detours, both fixed: a missing font's error now names installed families to pick from, and
-  preflight warns `variable_font` before the export does. Left: the owner's verdicts
+  preflight warns `variable_font` before the export does. Owner's verdict on all four: approved (2026-12-03)
 - [ ] ⏳ More products when asked: perfect-bound covers with a spine from the page count, door hangers, table tents,
   packaging dielines (boxes), presentation folders
 
