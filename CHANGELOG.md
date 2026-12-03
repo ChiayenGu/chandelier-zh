@@ -346,3 +346,4 @@ One row per change, oldest first, kept since the project started (2026-11-22). N
 | 2026-12-03 | recreate.md § 0 points a new print-product document to the print-products guide (suite 07: SKILL.md did, recreate.md never did) |
 | 2026-12-03 | **Release 0.8.2** (#39, #40, recreate guide fixes from the suite). Checks: unit, ES3 lint, typecheck, plugin validate; published by `release.yml` on tag `v0.8.2` |
 | 2026-12-03 | `release.yml`: a "Wait for npm" step before the MCP Registry (the registry validates the npm package; on v0.8.2 it ran seconds after the trusted publish, before npm served 0.8.2, and was refused with 400) |
+| 2026-12-03 | 0.8.2 published by `release.yml` on tag `v0.8.2`: npm through trusted publishing with provenance (first time), GitHub release with `chandelier-0.8.2.mcpb`, GitHub Packages; the MCP Registry step failed (npm not serving 0.8.2 yet) and passed on a re-run (0.8.2 isLatest), then `main` moved to the tag |
