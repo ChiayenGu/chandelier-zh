@@ -11,6 +11,7 @@ import { export_tool } from './export.js';
 import { fillPattern } from '../data.js';
 
 interface StepResult { ok: boolean; data?: unknown; error?: string; line?: number; where?: string }
+const READ_STEPS = new Set(['get_items', 'find_items', 'get_tree', 'document_info', 'fonts', 'preflight']);
 interface BatchData { completed: number; total: number; failed_step?: number; rolled_back?: number; results: StepResult[] }
 
 export const batch: ToolDef = {
@@ -18,7 +19,7 @@ export const batch: ToolDef = {
   description: `Run many tool steps in ONE call. steps: [{tool, args, artboard?}] (artboard: the step's coordinates start at its top-left); any tool except status, configure, preview, export, batch.
 "@n" = the items of step n (0-based) wherever a ref is accepted, e.g. {tool:"selection", args:{action:"set", refs:"@0"}}.
 stop_on_error (default true). rollback: on a failure delete what the batch created (not raw run_script API items) and close an empty new document.
-results: "all" (default) | "errors" (failures + counts). steps_file: a JSON file with the steps instead.
+results: "all" (default) | "errors" (failures, read steps' data + counts). steps_file: a JSON file with the steps instead.
 files: run the steps on each file (paths, folders, globs "jobs/*.ai"): open → steps → save → export → close; save "copy" (default, into out_dir) | "in_place" | "none"; export [{format, path with {name}, …}]; open files are skipped; dry_run:true → report only.`,
   shape: {
     steps: z.array(z.object({ tool: z.string(), args: z.record(z.string(), z.any()).optional(), artboard: z.number().min(0).optional() })).min(1).max(1000).optional(),
@@ -74,7 +75,8 @@ files: run the steps on each file (paths, folders, globs "jobs/*.ai"): open → 
     const d = env.data!;
     d.results.forEach((r, i) => { if (r.ok) { tools.get(a.steps[i].tool)?.after?.(r.data, parsed[i], ctx); r.data = project(a.steps[i].tool, r.data, parsed[i], ctx.settings); } });
     let out: unknown = d;
-    if (a.results === 'errors') out = { ...d, results: d.results.map((r, i) => (r.ok ? null : { step: i, ...r })).filter(Boolean) };
+    // errors mode: failures, and what read steps were asked for (a get_items check in a build batch, field test 07)
+    if (a.results === 'errors') out = { ...d, results: d.results.map((r, i) => (!r.ok || READ_STEPS.has(a.steps[i].tool) ? { step: i, ...r } : null)).filter(Boolean) };
     const content: { type: 'text'; text: string }[] = [{ type: 'text', text: ctx.unclipped ? J(out) : clip(J(out)) }];
     if (env.warnings?.length) content.push({ type: 'text', text: 'warnings: ' + J(env.warnings) });
     return { content, isError: d.failed_step !== undefined };

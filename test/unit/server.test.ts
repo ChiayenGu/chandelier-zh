@@ -133,14 +133,14 @@ describe('server', () => {
     expect(r.json.results[2].ok).toBe(false);
   });
 
-  it('batch with stop_on_error:false runs every step; results:"errors" shows only failures', async () => {
+  it('batch with stop_on_error:false runs every step; results:"errors" shows failures and read steps', async () => {
     const r = await call('batch', { stop_on_error: false, results: 'errors', steps: [
       { tool: 'run_script', args: { code: 'null.f();' } },
       { tool: 'run_script', args: { code: 'return 2;' } },
+      { tool: 'document_info', args: {} },
     ] });
-    expect(r.json.completed).toBe(2);
-    expect(r.json.results).toHaveLength(1);
-    expect(r.json.results[0].step).toBe(0);
+    expect(r.json.completed).toBe(3);
+    expect(r.json.results.map((x: any) => x.step)).toEqual([0, 2]); // a read step keeps its data (field test 07)
   });
 
   it('batch validates steps before touching Illustrator', async () => {
