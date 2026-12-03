@@ -45,6 +45,8 @@ await fresh(297, 210, 3, 'aia-pp-trifold');
 await rp({ product: 'trifold-a4' }, (v) => assert(v.result.artboards === 2 && v.result.panels_mm.outside.join() === '97,100,100', 'tri-fold ' + JSON.stringify(v.result)));
 await call('find_items', { name: 'Fold' }, { check: (v) => assert(v.total === 4, 'four folds ' + v.total) });
 await call('export', { format: 'png', path: join(dir, 'trifold.png'), artboards: [0] });
+// bug #36 (field test D): a PDF without artboards holds every artboard (both sides), not just the active one
+await call('export', { format: 'pdf', path: join(dir, 'trifold.pdf') }, { check: (v) => assert(v.files.length === 1 && v.files[0].artboards.length === 2, 'tri-fold PDF has both sides ' + JSON.stringify(v.files)) });
 await close();
 
 // calendar: cover + 12 months, wire-o zone and hanger

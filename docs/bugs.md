@@ -1,6 +1,6 @@
 # Bug list
 
-Last updated: 2026-12-03 (bugs #1–#26, #28–#35 fixed or closed; none open but #27 on its branch) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
+Last updated: 2026-12-03 (bugs #1–#26, #28–#36 fixed or closed; none open but #27 on its branch) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
 Severity: 🔴 breaks a job · 🟠 wrong result with a workaround · 🟡 annoyance / limitation
 
 Chandelier's own bugs and gaps, to fix later. **Illustrator's** quirks (crashes on certain API calls, renumbered
@@ -29,6 +29,7 @@ Recent fixes found during work (older ones are in the [changelog](../CHANGELOG.m
 
 | Fixed | Bug | Where it is recorded |
 |-------|-----|----------------------|
+| 2026-12-03 | #36 🟠 (print-products field test, tri-fold) `export` of a PDF without `artboards` held only the active artboard: a two-sided leaflet exported as one page, PDF/X and preflight fine, so nothing flagged it. A PDF now holds every artboard unless `artboards` is given (other formats: still the active one) | live `test/live-print-products.mjs` (tri-fold PDF has both sides); `test/live-lib.mjs` lets `preview {image}` pass the guard (it reads a file, not the active document) |
 | 2026-12-03 | #34 🟠 (print-products field test, booklet) `preview {image}` of a PDF with bleed showed it 3 mm off — a white strip on two edges, 3 mm cut on the others, a wrong `content_box`: Illustrator opens a PDF page with its artboard at 0,0 but the art at the MediaBox origin (8.5 pt with bleed). The render now shifts by the page's MediaBox origin | live `test/live-print-products.mjs` (fails without the fix) |
 | 2026-12-03 | #35 🟡 the `print-products` guide and the `print-product` recipe's reply wrote `pdf_preset` inside `export` items; the key there is `preset` (`pdf_preset` is `documents save_as`'s) — an agent copying it got "Unrecognized key" | live `test/live-print-products.mjs` exports with the documented key |
 | 2026-12-01 | #33 follow-up: the two crash reports arrived (user's machine, Illustrator 29.1.0, macOS 27.2.1, Chandelier 0.7.0 and 0.7.0 or 0.7.1). Both were in the agent's `run_script` code (the frames match `A.dispatch` → `A.cmd.script` → the compiled body), hours into one Illustrator session: a property **write** in a loop and a property **read** in a loop, neither the style-attribute read the 0.7.1 guard refuses. Illustrator's own fault, written up as [quirk C35](research/illustrator-quirks.md) (macOS twin of C30). Mitigated: `run_script` refuses a document with unsaved changes that the session did not make (`unsaved_ok: true` overrides; batch steps are not checked), `status` reports `session {hours, calls}` (kept across runtime reloads), and past 4 h or 1 000 calls replies suggest saving and `status {restart}` | unit `long-session.test.ts`, `server.test.ts`; not checked live |

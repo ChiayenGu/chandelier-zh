@@ -42,7 +42,7 @@ const safe = (s: string) => s.replace(/[\/\\:*?"<>|]+/g, '_').trim() || 'artboar
 export const export_tool: ToolDef = {
   name: 'export',
   description: `Export the active document (left unchanged).
-format: pdf | png | jpg | svg | webp. artboards: [indices] | "all" (default active). refs: just these items (png).
+format: pdf | png | jpg | svg | webp. artboards: [indices] | "all" (default: all for pdf, else active). refs: just these items (png).
 path: a file or a folder (several outputs: <document or stem>-<artboard>.<ext>). variants: [{name, show:[layers], hide}] → one export each (<stem>-<name>).
 Screen assets (png, refs): each:true → a file per item by name; scales:[1,2,3] → name@2x.png….
 PDF: preset (default "[PDF/X-4:2008]" or any installed), pages "one_file" | "per_artboard", bleed: "document" (default) | number | [l, t, r, b] session units → TrimBox = artboard, BleedBox = page; output_intent: CMYK profile name ("FOGRA39", "GRACoL") or .icc path. Warns about variable fonts.
@@ -66,6 +66,8 @@ Returns {files:[{path, artboards, bytes, pages?, pdfx?, output_intent?, boxes?}]
   },
   async run(a, ctx) {
     const { T, rt, tmp, settings } = ctx;
+    // A PDF is the print file: every artboard (pages of a booklet, both sides of a leaflet) unless asked (bug #36)
+    if (a.artboards === undefined && a.format === 'pdf' && !a.refs) a = { ...a, artboards: 'all' };
     const target = resolve(a.path);
     const ext = EXT[a.format];
     const warnings: string[] = [];
