@@ -32,7 +32,8 @@ artwork** (light, folds and perspective drawn as if they were print).
 
 Skip what already exists (a document, a reference artboard): reuse it.
 
-- `documents new` at the artwork's real size (units mm or in, bleed). Name layers by role.
+- `documents new` at the artwork's real size (units mm or in, bleed). Name layers by role. A print product (card,
+  flyer, booklet, sticker…) in a new document: trim, bleed and safe area from `status {guide: "print-products"}`.
 - Put **the reference on its own artboard left of the work**, at the same scale and aligned to it, on a locked,
   non-printing layer "Reference": `artboards {add, rect}` + `place {path, x, y, w, layer}` + `layers {update,
   locked}`. The user compares side by side in Illustrator; previews and exports never show it.
