@@ -113,7 +113,7 @@ export const run_script: ToolDef = {
   description: `Run ExtendScript in Illustrator on the active document in ONE call: a whole design in one script, details in small ones.
 Give "code" (a function BODY: use \`return\` to get a value back as JSON; Illustrator objects come back as {type, uuid, name, box}) or "file" (a UTF-8 .jsx file with the same body; "args" are arguments[0..]). Non-ASCII text is safe in both.
 ExtendScript is ES3: var only, no let/const/arrow functions/template strings, no Array.indexOf/map/forEach, no JSON object (use AIA.json / AIA.parse).
-Reading a style's attributes crashes Illustrator (refused): read text ranges. Refused on a document with unsaved changes not made in this session (a crash would lose them): the user saves first, or unsaved_ok:true once they accept the risk.
+Reading a style's attributes crashes Illustrator (refused): read text ranges. Refused on a document with unsaved changes that this session did not create, open or save (a crash would lose them): the user saves first, or unsaved_ok:true once they accept the risk.
 Errors return the message and the line number in your code. retries:n re-runs on MRAP or a "RETRY" result.
 recipe: a built-in builder instead of code, options in args[0] (recipe:"list" names them; "help": every AIA helper with its options).
 ${HELPERS}`,

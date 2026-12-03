@@ -22,6 +22,14 @@ describe('run_script unsaved guard (runtime)', () => {
     expect(dispatch({ cmd: 'script', args: { code: 'return 3', guard: true, own: [] } })).toMatchObject({ ok: true, data: 3 });
   });
 
+  it('runs on a document the session opened or saved, then changed (bug #38)', () => {
+    const { A, dispatch, doc } = loadRuntime();
+    (doc as any).saved = false;
+    expect(dispatch({ cmd: 'script', args: { code: 'return 1', guard: true, own: [] } }).ok).toBe(false);
+    A.savedSeen.Fake = true; // what documents open / save / save_as record
+    expect(dispatch({ cmd: 'script', args: { code: 'return 1', guard: true, own: [] } })).toMatchObject({ ok: true, data: 1 });
+  });
+
   it('counts the session in every envelope and keeps it across a runtime reload', () => {
     const { A, ctx, dispatch } = loadRuntime();
     dispatch({ cmd: 'ping' });

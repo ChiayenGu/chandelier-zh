@@ -89,6 +89,12 @@ await call('create_shape', { items: [{ x: -3, y: -3, w: 91, h: 61, fill: 'cmyk(0
 const pdf = join(dir, 'bleed.pdf');
 await call('documents', { action: 'save', path: join(dir, 'bleed.ai'), export: [{ format: 'pdf', preset: '[PDF/X-4:2008]', path: pdf }] });
 await close();
+// bug #38: a document this session opened and then changed is the session's: run_script works on it (still refused
+// for a document the user opened: unit/long-session)
+await call('documents', { action: 'open', path: join(dir, 'bleed.ai') });
+await call('create_shape', { items: [{ x: 10, y: 10, w: 5, h: 5, fill: 'gray(50)', stroke: 'none' }] });
+await call('run_script', { code: 'return AIA.doc().saved;' }, { check: (v) => assert(v.result === false, 'run_script on an opened, changed document ' + JSON.stringify(v)) });
+await close();
 await call('preview', { image: pdf }, { check: (v) => {
   // filled edge to edge: the background is the fill (no white margin) and nothing else stands out
   assert(v.page_size[0] === 91 && v.background !== '#ffffff' && !v.content_box, 'bleed PDF preview fills the page ' + JSON.stringify({ bg: v.background, cb: v.content_box }));

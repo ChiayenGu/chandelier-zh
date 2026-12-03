@@ -683,6 +683,9 @@ $.global.AIA = (function () {
     if (a.guard) unsavedGuard(a.own || []);
     return A.compile(a.code).apply(null, a.args || []);
   };
+  // Documents this session opened or saved (documents open / save / save_as): their unsaved changes since came from
+  // the session's own calls, so run_script may work on them (bug #38). A document the user opened stays guarded.
+  A.savedSeen = A.savedSeen || {};
   // run_script on a document with unsaved changes that this server did not create: refused, since a crash inside
   // the script loses them (bug #33: the user's edits were gone). Thrown as a plain object: no line number to report.
   function unsavedGuard(own) {
@@ -690,6 +693,7 @@ $.global.AIA = (function () {
     var d = app.activeDocument, i;
     if (d.saved !== false) return; // a boolean in Illustrator
     for (i = 0; i < own.length; i++) if (own[i] === d.name) return;
+    if (A.savedSeen[d.name]) return; // opened or saved by this session: the changes since are its own
     throw { message: '"' + d.name + '" has unsaved changes and was not made in this session: a script that crashes Illustrator would lose them (bug #33). Ask the user to save it (or documents save, if they agree), then run again; or pass unsaved_ok: true once the user accepts the risk.' };
   }
 
@@ -1231,7 +1235,9 @@ $.global.AIA = (function () {
   A.cmd.documents = function (a) {
     var f = DOC[a.action];
     if (!f) throw new Error('Unknown documents action "' + a.action + '".');
-    return f(a);
+    var r = f(a);
+    if (a.action === 'open' || a.action === 'save' || a.action === 'save_as') { try { A.savedSeen[app.activeDocument.name] = true; } catch (e) {} }
+    return r;
   };
 
   // -- document_info: compact summary + preflight-lite --------------------------
