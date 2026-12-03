@@ -68,7 +68,7 @@ plan: [perfectvector.md](research/perfectvector.md); data `bench/pv-fetch.sh`, s
   real jobs box text for live text. The summary hint `text? "text x y w h"` (2026-12-02) checked on the recreate
   suite: it fires on the four text-heavy cases (wall and desk calendars, packaging, business card), its first boxes
   on a title and a contact line — real text lines
-- [ ] ⏳ P6 gate: recreate suite owner verdicts (live-scene and the benchmarks.md table done for 0.7.0)
+- [x] ✅ P6 gate: recreate suite owner verdicts — owner: good (2026-12-03), on the 05 and 09 runs without one (labels and benchmarks § 2i)
 
 ### Print products (owner, 2026-12-03)
 
