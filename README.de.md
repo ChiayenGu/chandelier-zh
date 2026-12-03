@@ -229,11 +229,11 @@ Entscheidungen: [plan](docs/plan.md).
 <a id="status"></a>
 ## Status
 
-Aktuelle Version: **0.8.0** (2026-12-03) für macOS und Windows — npm, MCP Registry, Claude-Code-Plugin und
+Aktuelle Version: **0.8.1** (2026-12-03) für macOS und Windows — npm, MCP Registry, Claude-Code-Plugin und
 Claude-Desktop-Paket. Neu in 0.8.0: saubereres Nachzeichnen mit `scene` — JPEG-Saumstreifen und verstreute dunkle Farben
 gehen in ihren Nachbarn auf, dünne Linien und Stiele bleiben ganz, kleine Punkte (Löcher, Glanzlichter) behalten ihre
 Größe. PerfectVector-Benchmark: Ankerpunkte 8 324 → 7 399, Übereinstimmung 98,04 → 98,81 %. Außerdem: Vorgaben und Einrichtung für 28 Drucksachen
-(Rezept `print-product`).
+(Rezept `print-product`). 0.8.1 behebt, was ein Praxistest der Druckprodukte gefunden hat: der PDF-Export enthält alle Zeichenflächen, und `preflight` warnt vor variablen Schriften.
 
 Alle Versionen: [CHANGELOG](CHANGELOG.md); was als Nächstes kommt: [roadmap](docs/roadmap.md); alle Dokumente
 (Englisch): [docs](docs/README.md).

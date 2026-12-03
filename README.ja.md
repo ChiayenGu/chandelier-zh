@@ -219,10 +219,10 @@ Illustrator が必要です。
 <a id="status"></a>
 ## ステータス
 
-現在のリリース：**0.8.0**（2026-12-03）、macOS と Windows — npm、MCP Registry、Claude Code プラグイン、Claude Desktop
+現在のリリース：**0.8.1**（2026-12-03）、macOS と Windows — npm、MCP Registry、Claude Code プラグイン、Claude Desktop
 バンドル。0.8.0 の新機能：`scene` のトレースがよりきれいに。JPEG のにじみの帯や散らばった暗色は隣の領域に溶け込み、
 細い線や茎は途切れず、小さな点（穴、ハイライト）は元の大きさで残ります。PerfectVector ベンチマーク：アンカー
-8 324 → 7 399、一致率 98.04 → 98.81 %。さらに、28 種類の印刷物の仕様とセットアップ（`print-product` レシピ）。
+8 324 → 7 399、一致率 98.04 → 98.81 %。さらに、28 種類の印刷物の仕様とセットアップ（`print-product` レシピ）。0.8.1 は印刷物の実地テストで見つかった問題の修正：PDF 書き出しはすべてのアートボードを含み、`preflight` は可変フォントを警告します。
 
 全リリース：[CHANGELOG](CHANGELOG.md)、今後の予定：[roadmap](docs/roadmap.md)、全ドキュメント（英語）：[docs](docs/README.md)。
 
