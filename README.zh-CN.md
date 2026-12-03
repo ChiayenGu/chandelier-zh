@@ -207,7 +207,7 @@ Illustrator 内的面板，让你和智能体并肩处理同一个文档。macOS
 
 当前版本：**0.8.1**（2026-12-03），支持 macOS 和 Windows — npm、MCP Registry、Claude Code 插件和 Claude Desktop 包。
 0.8.0 新增：更干净的 `scene` 描摹——JPEG 边缘的杂色条和零散深色并入相邻区域，细线和茎干保持完整，小点（孔、高光）
-保持原有大小。PerfectVector 基准：锚点 8 324 → 7 399，匹配 98.04 → 98.81 %。另外新增：28 种印刷品的规格与设置（`print-product` 配方）。0.8.1 修复了印刷品实测中发现的问题：PDF 导出包含所有画板，`preflight` 会提示可变字体。
+保持原有大小。PerfectVector 基准：锚点 8 324 → 7 399，匹配 98.04 → 98.81 %。另外新增：28 种印刷品的规格与设置（`print-product` 配方）。0.8.1 新增六种印刷品（门把挂牌、桌牌、胶装封面，共 34 种），并修复了实测中发现的问题：PDF 导出包含所有画板，`preflight` 会提示可变字体。
 
 所有版本：[CHANGELOG](CHANGELOG.md)；后续计划：[roadmap](docs/roadmap.md)；全部文档（英文）：[docs](docs/README.md)。
 

@@ -231,7 +231,7 @@ Versão atual: **0.8.1** (2026-12-03) no macOS e no Windows — npm, MCP Registr
 Claude Desktop. Novidades da 0.8.0: vetorização `scene` mais limpa — faixas de halo JPEG e tintas escuras soltas se
 fundem às vizinhas, linhas finas e caules ficam inteiros e pontos pequenos (furos, brilhos) mantêm o tamanho. Benchmark
 do PerfectVector: âncoras 8 324 → 7 399, correspondência 98,04 → 98,81 %. E ainda: requisitos e preparação de 28 produtos gráficos
-(receita `print-product`). A 0.8.1 corrige o que um teste de campo de produtos gráficos encontrou: a exportação PDF inclui todas as pranchetas e o `preflight` avisa sobre fontes variáveis.
+(receita `print-product`). A 0.8.1 traz seis produtos novos (tags de porta, displays de mesa, capas para lombada quadrada; 34 no total) e corrige o que um teste de campo encontrou: a exportação PDF inclui todas as pranchetas e o `preflight` avisa sobre fontes variáveis.
 
 Todas as versões: [CHANGELOG](CHANGELOG.md); próximos passos: [roadmap](docs/roadmap.md); toda a documentação (em
 inglês): [docs](docs/README.md).
