@@ -51,10 +51,13 @@ claude --dangerously-load-development-channels server:<name>  # with CHANDELIER_
   (tick or remove the roadmap item, add a row at the end of the development log in `CHANGELOG.md`, keep tool tables
   in `docs/plan.md` true). A release adds a row to the releases table in `CHANGELOG.md` and in the README's status.
 - **Release order.** Bump every manifest (package.json, `src/version.ts`, plugin.json, marketplace.json, server.json,
-  the panel manifest) and the exact version in `plugin/launch.mjs` (unit test `release-meta`); the owner publishes to
- npm **before** `main` is pushed, since the plugin on `main` starts that exact version; then tag, GitHub release
- with the `.mcpb` (publishing it runs `.github/workflows/github-packages.yml`: `@acidka/chandelier-mcp` on GitHub
- Packages), and `mcp-publisher publish`.
+  the panel manifest) and the exact version in `plugin/launch.mjs` (unit test `release-meta`), push `develop`, then
+ push the tag `vX.Y.Z` on the release commit: `.github/workflows/release.yml` checks the tag against the manifests,
+ tests, publishes to npm (trusted publishing, no token), creates the GitHub release with the `.mcpb` (notes:
+ `scripts/release-notes.mjs`, the CHANGELOG row), publishes GitHub Packages and the MCP Registry, and only then
+ fast-forwards `main` to the tag — npm has the version **before** `main` does, since the plugin on `main` starts that
+ exact version. By hand (fallback): the owner publishes to npm, then push `main`, tag, GitHub release with the `.mcpb`
+ (that runs `github-packages.yml`), `mcp-publisher publish`.
 - **The README is the project's face.** When status, numbers, tools or install steps change, update it too; every
   number in it comes from `docs/research/benchmarks.md`.
   Its translations (`README.<lang>.md`: uk, zh-CN, ja, ko, es, pt-BR, de, fr) follow it in the same commit: intro,

@@ -1,0 +1,62 @@
+name: release
+# Push a tag vX.Y.Z on the release commit (develop) → npm, GitHub release with the .mcpb, GitHub Packages,
+# MCP Registry, then main moves up to the tag. The order keeps the rule that npm has the version before main does
+# (the plugin on main starts exactly that version). One-time set-up: npmjs.com → chandelier-mcp → Settings →
+# Trusted publishers → GitHub Actions, repository acidka/chandelier, workflow release.yml (no token needed).
+on:
+  push:
+    tags: ['v*.*.*']
+jobs:
+  release:
+    runs-on: macos-latest
+    permissions:
+      contents: write   # GitHub release, move main
+      packages: write   # GitHub Packages
+      id-token: write   # npm trusted publishing + provenance, MCP Registry login
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, registry-url: 'https://registry.npmjs.org' }
+      - name: Tag matches every manifest
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          test "$(node -p "require('./package.json').version")" = "$v"
+          grep -q "VERSION = '$v'" src/version.ts
+          grep -q "chandelier-mcp@$v'" plugin/launch.mjs
+          test "$(node -p "require('./server.json').version")" = "$v"
+          node scripts/release-notes.mjs "$v" > "$RUNNER_TEMP/notes.md"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run lint:jsx
+      - run: npm test
+      # trusted publishing needs npm >= 11.5
+      - run: npm install -g npm@latest
+      - name: npm
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if npm view "chandelier-mcp@$v" version >/dev/null 2>&1; then echo "chandelier-mcp@$v already on npm"; else npm publish --provenance --access public --ignore-scripts; fi
+      - name: Claude Desktop bundle
+        run: npm run build:mcpb
+      - name: GitHub release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" "build/chandelier-$v.mcpb" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+      # a release made with the workflow token starts no other workflow: GitHub Packages is published here
+      - name: GitHub Packages
+        run: |
+          npm pkg set name=@acidka/chandelier-mcp
+          npm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
+          npm publish --ignore-scripts --registry https://npm.pkg.github.com || echo "::warning::GitHub Packages publish failed (already there?)"
+          git checkout -- package.json
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: MCP Registry
+        run: |
+          curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_darwin_arm64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+      - name: main follows the tag (fast-forward only)
+        run: git push origin "$GITHUB_SHA:refs/heads/main"
