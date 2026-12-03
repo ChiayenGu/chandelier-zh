@@ -228,11 +228,11 @@ por llamada), y el panel envía al servidor lo que seleccionas y escribes. Arqui
 <a id="status"></a>
 ## Estado
 
-Versión actual: **0.8.1** (2026-12-03) en macOS y Windows — npm, MCP Registry, plugin de Claude Code y paquete de
+Versión actual: **0.8.2** (2026-12-03) en macOS y Windows — npm, MCP Registry, plugin de Claude Code y paquete de
 Claude Desktop. Novedades de 0.8.0: un calco `scene` más limpio — las franjas de halo JPEG y las tintas oscuras sueltas
 se funden con sus vecinas, las líneas finas y los tallos quedan enteros y los puntos pequeños (agujeros, brillos)
 conservan su tamaño. Benchmark de PerfectVector: anclas 8 324 → 7 399, coincidencia 98,04 → 98,81 %. Además: requisitos y preparación de 28 productos de imprenta
-(receta `print-product`). La 0.8.1 añade seis productos (colgadores de puerta, displays de mesa, cubiertas para encuadernación rústica; 34 en total) y corrige lo hallado en una prueba de campo: la exportación PDF incluye todas las mesas de trabajo y `preflight` avisa de las fuentes variables.
+(receta `print-product`). La 0.8.1 añade seis productos (colgadores de puerta, displays de mesa, cubiertas para encuadernación rústica; 34 en total) y corrige lo hallado en una prueba de campo: la exportación PDF incluye todas las mesas de trabajo y `preflight` avisa de las fuentes variables. La 0.8.2 corrige la comparación con la referencia y amplía la guía de recreación.
 
 Todas las versiones: [CHANGELOG](CHANGELOG.md); lo próximo: [roadmap](docs/roadmap.md); toda la documentación (en
 inglés): [docs](docs/README.md).

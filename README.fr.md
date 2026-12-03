@@ -234,11 +234,11 @@ runtime se recharge tout seul quand Illustrator redémarre. En mode panneau, les
 <a id="status"></a>
 ## État
 
-Version actuelle : **0.8.1** (2026-12-03) sur macOS et Windows — npm, MCP Registry, plugin Claude Code et paquet Claude
+Version actuelle : **0.8.2** (2026-12-03) sur macOS et Windows — npm, MCP Registry, plugin Claude Code et paquet Claude
 Desktop. Nouveau en 0.8.0 : une vectorisation `scene` plus propre — les franges des JPEG et les encres sombres isolées
 se fondent dans leurs voisines, les traits fins et les tiges restent entiers, les petits points (trous, reflets) gardent
 leur taille. Benchmark PerfectVector : points d'ancrage 8 324 → 7 399, pixels identiques 98,04 → 98,81 %. Et aussi : exigences et préparation de 28 imprimés
-(recette `print-product`). La 0.8.1 ajoute six produits (accroche-portes, chevalets de table, couvertures dos carré collé ; 34 en tout) et corrige ce qu'un test terrain a trouvé : l'export PDF contient tous les plans de travail et `preflight` signale les polices variables.
+(recette `print-product`). La 0.8.1 ajoute six produits (accroche-portes, chevalets de table, couvertures dos carré collé ; 34 en tout) et corrige ce qu'un test terrain a trouvé : l'export PDF contient tous les plans de travail et `preflight` signale les polices variables. La 0.8.2 corrige la comparaison avec la référence et complète le guide de reconstruction.
 
 Toutes les versions : [CHANGELOG](CHANGELOG.md) ; la suite : [roadmap](docs/roadmap.md) ; toute la documentation (en
 anglais) : [docs](docs/README.md).
