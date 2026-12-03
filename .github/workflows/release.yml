@@ -53,6 +53,12 @@ jobs:
           git checkout -- package.json
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # the registry checks the npm package: wait until npm serves the new version (it takes minutes after publish)
+      - name: Wait for npm
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          for i in $(seq 1 60); do npm view "chandelier-mcp@$v" version >/dev/null 2>&1 && exit 0; sleep 15; done
+          echo "::error::chandelier-mcp@$v not on npm after 15 min"; exit 1
       - name: MCP Registry
         run: |
           curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_darwin_arm64.tar.gz" | tar xz mcp-publisher
