@@ -294,6 +294,19 @@ export function diffRegions(ref: Img, prev: Img, max = 6): DiffRegion[] {
     }
     return n ? s / n : 0;
   };
+  // centre of ink (darkness-weighted) of both images in the window grown by the shift: does it move by (dx, dy)?
+  const centre = (G: Float32Array, x0: number, y0: number, x1: number, y1: number) => {
+    let sx = 0, sy = 0, sw = 0;
+    for (let y = Math.max(0, y0); y < Math.min(h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(w, x1); x++) { const d = 255 - G[y * w + x]; if (d > 30) { sx += x * d; sy += y * d; sw += d; } }
+    return sw ? [sx / sw, sy / sw] : null;
+  };
+  const inkMoved = (x0: number, y0: number, x1: number, y1: number, dx: number, dy: number) => {
+    const gx = Math.abs(dx), gy = Math.abs(dy);
+    const r = centre(A, x0 - gx, y0 - gy, x1 + gx, y1 + gy), p = centre(Bg, x0 - gx, y0 - gy, x1 + gx, y1 + gy);
+    if (!r || !p) return false;
+    const tol = (v: number) => Math.max(2, Math.abs(v) * 0.5);
+    return Math.abs(p[0] - r[0] - dx) <= tol(dx) && Math.abs(p[1] - r[1] - dy) <= tol(dy);
+  };
   const out: (DiffRegion & { weight: number })[] = [];
   for (const b of blobs) {
     if (b.n < 2) continue;
@@ -309,8 +322,10 @@ export function diffRegions(ref: Img, prev: Img, max = 6): DiffRegion[] {
     const cx = bx, cy = by;
     for (let dy = cy - st; dy <= cy + st; dy++) for (let dx = cx - st; dx <= cx + st; dx++) { const v = sad(x0, y0, x1, y1, dx, dy, 1); if (v < best) { best = v; bx = dx; by = dy; } }
     let kind: DiffRegion['kind'];
-    // a shift only when the content is on both sides in similar amounts (else moving the window off it also 'helps')
-    if ((bx || by) && best < base * 0.45 && iR > 0 && iP > 0 && Math.min(iR, iP) > Math.max(iR, iP) * 0.5) kind = 'shifted';
+    // a shift only when the content is on both sides in similar amounts (else moving the window off it also 'helps'),
+    // and when the content's centre of ink moved the same way: a part in place whose window also matches a
+    // neighbour (rules every few mm, a thicker or darker line) read as 'shifted [0, 4.11]' in suite case 01
+    if ((bx || by) && best < base * 0.45 && iR > 0 && iP > 0 && Math.min(iR, iP) > Math.max(iR, iP) * 0.5 && inkMoved(x0, y0, x1, y1, bx, by)) kind = 'shifted';
     else if (iR > 0 && iP < iR * 0.25) kind = 'missing';
     else if (iP > 0 && iR < iP * 0.25) kind = 'extra';
     else kind = 'changed';

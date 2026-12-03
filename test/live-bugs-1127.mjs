@@ -55,6 +55,13 @@ await call('preview', { artboard: 1, width: 400, reference: ref, sample: [[20, 2
   assert(paper?.de < 2, 'paper sample equal in both: ' + JSON.stringify(paper));
 } });
 
+// samples outside a compared region are read from one more render, not returned as outside (suite case 01)
+await call('preview', { artboard: 1, region: [100, 0, 100, 100], reference: ref, width: 200, sample: [[20, 20], [150, 50]] }, { check: (v) => {
+  const [moved, inside] = v.samples ?? [];
+  assert(!moved?.outside && moved?.reference !== '#ffffff' && moved?.preview === '#ffffff', 'sample outside the region: ' + JSON.stringify(moved));
+  assert(inside && !inside.outside, 'sample inside the region: ' + JSON.stringify(inside));
+} });
+
 // #20: grid and samples on a render
 await call('preview', { artboard: 1, width: 400, grid: true, sample: [[120, 20], [5, 90]] }, { check: (v) => {
   assert(typeof v.grid === 'number', '#20 grid step reported: ' + v.grid);

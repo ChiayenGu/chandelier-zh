@@ -84,7 +84,8 @@ image: a file instead (PNG/JPEG…; .pdf/.ai/.eps/.svg page via Illustrator, pag
   },
 };
 
-async function render(a: any, { rt, tmp }: Ctx): Promise<CallToolResult> {
+async function render(a: any, ctx: Ctx): Promise<CallToolResult> {
+  const { rt, tmp } = ctx;
   const id = ++n, file = join(tmp, `p${id}.png`);
   const reference = a.reference ? resolve(a.reference) : null;
   if (reference && !existsSync(reference)) return fail('reference not found: ' + reference);
@@ -161,12 +162,26 @@ async function render(a: any, { rt, tmp }: Ctx): Promise<CallToolResult> {
   if (a.sample?.length) {
     // the same points in both images (roadmap: every recreate run wrote its own sampling script): session units, ΔE76
     const fr = (img: typeof prev) => ({ img, ox: rx, oy: ry, k: img.w / rw });
-    stats.samples = (a.sample as number[][]).map((at) => {
+    const samples: Record<string, unknown>[] = (a.sample as number[][]).map((at) => {
       const p = sampleAt(fr(prev), at), q = sampleAt(fr(ref), at);
       if (p.outside || !p.rgb || !q.rgb) return { at, outside: true };
       const lp = rgbLab(p.rgb[0], p.rgb[1], p.rgb[2]), lq = rgbLab(q.rgb[0], q.rgb[1], q.rgb[2]);
       return { at, preview: p.hex, reference: q.hex, de: Math.round(Math.hypot(lp[0] - lq[0], lp[1] - lq[1], lp[2] - lq[2]) * 10) / 10 };
     });
+    // points outside a region (or refs) render: one more render around just them (suite case 01 lost a call to it)
+    const out = samples.map((x, i) => (x.outside && (a.region || a.refs) && !a._inner ? i : -1)).filter((i) => i >= 0);
+    if (out.length) {
+      const pts = out.map((i) => (a.sample as number[][])[i]);
+      const xs = pts.flatMap((q) => [q[0], q[0] + (q[2] ?? 0)]), ys = pts.flatMap((q) => [q[1], q[1] + (q[3] ?? 0)]);
+      const pad = Math.max(1, (Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys)) * 0.02);
+      const box = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + 2 * pad];
+      const sub = await render({ ...a, region: box, refs: undefined, sample: pts, max_px: 1400, save_to: undefined, _inner: true }, ctx);
+      try {
+        const got = JSON.parse((sub.content.find((c) => c.type === 'text') as { text: string }).text).samples as Record<string, unknown>[];
+        out.forEach((i, k) => { if (got?.[k]) samples[i] = got[k]; });
+      } catch { /* keep them marked outside */ }
+    }
+    stats.samples = samples;
   }
   const composite = encodePng(c.composite);
   if (a.save_to) {

@@ -128,8 +128,7 @@ Skip what already exists (a document, a reference artboard): reuse it.
   bug that darkens where the photo is dark *lowers* rmse. Use it as a trend between rounds with the same crop **and the same render size** (keep `max_px` fixed: one artboard
   gave 0.153 at 1024 px and 0.134 at 400 px); decide
   tone questions by samples and profiles at fixed points (`preview {reference, sample: [[x, y], …]}` gives both
-  colours and their ΔE at each point, in session units; with a `region`, only points inside it — others come back
-  `outside: true`). `content_box` gives a `note` instead of a shift when the
+  colours and their ΔE at each point, in session units, anywhere on the artboard — also outside a `region`). `content_box` gives a `note` instead of a shift when the
   two boxes differ in shape (a side face in the photo).
 - **A tapered face mapped onto a rectangle:** the reference crop is the face's bounding box, your art fills the
   artboard, so the shapes can't line up and rmse stays high (`content_box` only notes that the shapes differ). Compare

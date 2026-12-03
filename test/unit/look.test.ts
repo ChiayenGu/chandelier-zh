@@ -94,3 +94,21 @@ describe('ICC profiles and output intents', () => {
     expect(info.pages).toBe(1);
   });
 });
+
+describe('visual diff: no false shift', () => {
+  const W = 200, H = 100;
+  const page = (rects: [number, number, number, number, number][]): Img => {
+    const rgb = new Uint8Array(W * H * 3).fill(255);
+    for (const [x, y, w, h, v] of rects) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) rgb.fill(v, (j * W + i) * 3, (j * W + i) * 3 + 3);
+    return { w: W, h: H, rgb };
+  };
+  it('a block in place whose window also matches a neighbour is not "shifted" (suite case 01)', () => {
+    // two bars 6 px apart; in the preview the upper one is in place but lighter: moving the window onto the lower
+    // bar matches better than leaving it, yet nothing moved
+    const ref = page([[20, 40, 160, 3, 0], [20, 46, 160, 3, 0]]);
+    const prev = page([[20, 40, 160, 3, 150], [20, 46, 160, 3, 0]]);
+    for (const r of diffRegions(ref, prev)) expect(r.kind).not.toBe('shifted');
+    // a real move still is
+    expect(diffRegions(page([[40, 30, 30, 20, 0]]), page([[48, 34, 30, 20, 0]]))[0].kind).toBe('shifted');
+  });
+});
