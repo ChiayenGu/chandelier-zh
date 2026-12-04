@@ -115,6 +115,12 @@ await call('run_script', { recipe: 'nope' }, { expectError: true });
 await call('documents', { action: 'new', width: 297, height: 210, units: 'mm', title: 'aia-checks-recipes' });
 await call('run_script', { recipe: 'calendar-month', args: [{ year: 2027, month: 1, lang: 'uk', week_numbers: true, x: 10, y: 10, w: 180, h: 120 }] }, { check: (v) => assert(v.result.days === 31 && v.result.rows === 5 && v.result.styles.length === 4, 'January 2027: 31 days in 5 rows ' + JSON.stringify(v.result)) });
 await call('find_items', { name: 'Month' }, { check: (v) => assert(v.total === 1, 'month title') });
+// #41: a month in another colour gets its own title style; the same look shares it (before: one "Cal Title" recoloured every month)
+let janTitle = '';
+await call('run_script', { recipe: 'calendar-month', args: [{ year: 2027, month: 1, x: 10, y: 140, w: 120, h: 60 }] }, { check: (v) => { janTitle = v.result.styles[0]; assert(/^Cal Title [\d.]+pt$/.test(janTitle), 'default title style ' + janTitle); } });
+await call('run_script', { recipe: 'calendar-month', args: [{ year: 2027, month: 3, x: 140, y: 140, w: 120, h: 60 }] }, { check: (v) => assert(v.result.styles[0] === janTitle, 'same look, same style ' + v.result.styles[0]) });
+await call('run_script', { recipe: 'calendar-month', args: [{ year: 2027, month: 7, x: 140, y: 140, w: 120, h: 60, colors: { title: 'cmyk(0,50,100,0)' } }] }, { check: (v) => assert(v.result.styles[0] === janTitle + ' cmyk(0,50,100,0)', 'own colour, own style ' + v.result.styles[0]) });
+await call('run_script', { code: "var t = AIA.find('Calendar 2027-01'), c = null; for (var i = 0; i < t.textFrames.length; i++) if (t.textFrames[i].name === 'Month') c = t.textFrames[i].textRange.characterAttributes.fillColor; return Math.round(c.cyan);" }, { check: (v) => assert(v.result === 100, 'January title keeps its colour: C ' + v.result) });
 await call('run_script', { recipe: 'labels-sheet', args: [{ texts: ['Alpha', 'Beta\nTwo lines', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta'], cols: 3, rows: 2, x: 200, y: 10, label_w: 28, label_h: 18, gap_x: 2, gap_y: 2 }] }, { check: (v) => {
   assert(v.result.labels === 6, 'six labels placed'); assert((v.warnings ?? []).some((w) => /7 texts but 6 labels/.test(w)), 'overflow warned ' + JSON.stringify(v.warnings));
 } });

@@ -151,7 +151,7 @@ group and returns what it made.
 | Recipe | Builds |
 |--------|--------|
 | `print-product` | Sets up a print product (28: cards, postcards, flyers, letterhead, envelope, booklets, tri-/bi-folds, posters, roll-ups, banner, calendars, stickers, sticker sheet, roll label): artboards at trim size and named (front/back, pages ×4, outside/inside, months), a locked non-printing **Print guides** layer (safe area, bleed, folds, spine gutter, wire-o zone, hanger, grommets, hidden base), a `CutContour` spot die line (shape or a contour around the art), 1:10 above 5 779 mm; returns trim, bleed, safe, ppi and the export. Requirements per product: [print-products.md](../plugin/skills/illustrator/print-products.md) |
-| `calendar-month` | Month + year title, weekday row, date grid with weekends coloured, optional ISO week numbers; paragraph styles per role (`Cal Title`, `Cal Weekday`, `Cal Date`, `Cal Week`); `lang` en / uk, Monday or Sunday first |
+| `calendar-month` | Month + year title, weekday row, date grid with weekends coloured, optional ISO week numbers; paragraph styles per role, named by size and any non-default font or colour (`Cal Title 38pt`, `Cal Title 38pt Month 07`, `Cal Date 24.8pt` …): months with the same look share styles, a month in another colour gets its own; `lang` en / uk, Monday or Sunday first |
 | `labels-sheet` | A cols × rows grid of labels with centred or left text (`\n` = new line) and optional borders; warns when there are more texts than labels |
 | `business-card` | One card: colour band (left or top) running into the bleed, company, name, title, contact lines; 85 × 55 mm by default |
 | `color-chips` | Chips with name and colour values, from given colours or the document's global and spot swatches |

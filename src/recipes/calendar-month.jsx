@@ -1,4 +1,4 @@
-// recipe: calendar-month - one month block: month + year title, weekday row, date grid (weekends in their colour), optional ISO week numbers; paragraph styles per role
+// recipe: calendar-month - one month block: month + year title, weekday row, date grid (weekends in their colour), optional ISO week numbers; paragraph styles per role, named by what sets them apart ("Cal Title 40pt Month 07"), so months with other colours or sizes never restyle each other (#41)
 // args: {year, month: 1-12, x: 0, y: 0, w, h (session units; default the reference artboard), lang: "en"|"uk", week_start: "mon"|"sun", week_numbers: false, font: "Arial", bold_font: "Arial Bold", colors: {title, text, weekend, muted}, style_prefix: "Cal ", name}
 var o = arguments[0] || {};
 if (!o.year || !o.month || o.month < 1 || o.month > 12) throw new Error('calendar-month needs year and month (1-12).');
@@ -25,20 +25,35 @@ var titleH = h * 0.18, headH = h * 0.09, rowH = (h - titleH - headH) / rows;
 var wkW = wk ? w * 0.09 : 0, colW = (w - wkW) / 7;
 var pt = function (v) { return AIA.u(v); };
 var sTitle = Math.min(pt(titleH) * 0.62, pt(w) / 7), sHead = Math.min(pt(headH) * 0.45, pt(colW) * 0.32), sDate = Math.min(pt(rowH) * 0.5, pt(colW) * 0.5);
-AIA.pstyle(P + 'Title', { font: bold, size: sTitle, color: cTitle });
-AIA.pstyle(P + 'Weekday', { font: bold, size: sHead, color: cText, align: 'center' });
-AIA.pstyle(P + 'Date', { font: font, size: sDate, color: cText, align: 'center' });
-if (wk) AIA.pstyle(P + 'Week', { font: font, size: sDate * 0.6, color: cMuted, align: 'center' });
+// A style's name says what sets it apart (size; font and colour when not the defaults): the same look gives the same
+// name, so month after month share their styles, and a month in another colour or size gets its own style instead of
+// recolouring the months already built (#41; style attributes are never read back, B1).
+function sname(role, f, size, color, defF, defColor) {
+  var n = P + role + ' ' + Math.round(size * 10) / 10 + 'pt';
+  if (f !== defF) n += ' ' + f;
+  if (color !== defColor) n += ' ' + (color.indexOf('swatch:') === 0 ? color.substring(7) : color);
+  return n;
+}
+var S = {
+  title: sname('Title', bold, sTitle, cTitle, 'Arial Bold', 'cmyk(100,85,35,30)'),
+  weekday: sname('Weekday', bold, sHead, cText, 'Arial Bold', 'gray(100)'),
+  date: sname('Date', font, sDate, cText, 'Arial', 'gray(100)'),
+  week: sname('Week', font, sDate * 0.6, cMuted, 'Arial', 'gray(55)')
+};
+AIA.pstyle(S.title, { font: bold, size: sTitle, color: cTitle });
+AIA.pstyle(S.weekday, { font: bold, size: sHead, color: cText, align: 'center' });
+AIA.pstyle(S.date, { font: font, size: sDate, color: cText, align: 'center' });
+if (wk) AIA.pstyle(S.week, { font: font, size: sDate * 0.6, color: cMuted, align: 'center' });
 var g = AIA.group(o.name || ('Calendar ' + o.year + '-' + (o.month < 10 ? '0' : '') + o.month));
 var base = function (top, hh, size) { return top + hh * 0.5 + size * 0.35 / AIA.u(1); }; // baseline that centres digits in the cell
-AIA.text(L.months[o.month - 1], { x: x, y: y + titleH * 0.72, style: P + 'Title', parent: g, name: 'Month' });
-AIA.text(String(o.year), { x: x + w, y: y + titleH * 0.72, style: P + 'Title', align: 'right', parent: g, name: 'Year' });
+AIA.text(L.months[o.month - 1], { x: x, y: y + titleH * 0.72, style: S.title, parent: g, name: 'Month' });
+AIA.text(String(o.year), { x: x + w, y: y + titleH * 0.72, style: S.title, align: 'right', parent: g, name: 'Year' });
 AIA.line(x, y + titleH * 0.86, x + w, y + titleH * 0.86, { stroke: cTitle, sw: Math.max(0.5, sTitle * 0.04), parent: g, name: 'Title rule' });
 var hy = base(y + titleH, headH, sHead);
-if (wk) AIA.text(L.week, { x: x + wkW / 2, y: hy, style: P + 'Weekday', size: sHead * 0.75, color: cMuted, parent: g });
+if (wk) AIA.text(L.week, { x: x + wkW / 2, y: hy, style: S.weekday, size: sHead * 0.75, color: cMuted, parent: g });
 for (var i = 0; i < 7; i++) {
   var di = order[i], weekend = di >= 5;
-  AIA.text(L.days[di], { x: x + wkW + colW * (i + 0.5), y: hy, style: P + 'Weekday', color: weekend ? cWeekend : undefined, parent: g });
+  AIA.text(L.days[di], { x: x + wkW + colW * (i + 0.5), y: hy, style: S.weekday, color: weekend ? cWeekend : undefined, parent: g });
 }
 function isoWeek(d) {
   var t = new Date(d.getFullYear(), d.getMonth(), d.getDate()), dn = (t.getDay() + 6) % 7;
@@ -52,14 +67,14 @@ for (var r = 0; r < rows; r++) {
   if (r > 0) AIA.line(x, top, x + w, top, { stroke: cMuted, sw: 0.25, parent: g });
   if (wk) {
     var anyDay = Math.max(1, Math.min(days, r * 7 - lead + 1)); // a day of this row inside the month
-    AIA.text(String(isoWeek(new Date(o.year, o.month - 1, anyDay))), { x: x + wkW / 2, y: by, style: P + 'Week', parent: g });
+    AIA.text(String(isoWeek(new Date(o.year, o.month - 1, anyDay))), { x: x + wkW / 2, y: by, style: S.week, parent: g });
   }
   for (var col = 0; col < 7; col++) {
     var day = r * 7 + col - lead + 1;
     if (day < 1 || day > days) continue;
     var dIdx = order[col];
-    AIA.text(String(day), { x: x + wkW + colW * (col + 0.5), y: by, style: P + 'Date', color: dIdx >= 5 ? cWeekend : undefined, parent: g });
+    AIA.text(String(day), { x: x + wkW + colW * (col + 0.5), y: by, style: S.date, color: dIdx >= 5 ? cWeekend : undefined, parent: g });
     cells++;
   }
 }
-return { group: g.name, rows: rows, days: cells, styles: [P + 'Title', P + 'Weekday', P + 'Date'].concat(wk ? [P + 'Week'] : []) };
+return { group: g.name, rows: rows, days: cells, styles: [S.title, S.weekday, S.date].concat(wk ? [S.week] : []) };
