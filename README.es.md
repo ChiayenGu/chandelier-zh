@@ -45,6 +45,10 @@ tienes seleccionado.
 > *Chandelier* es *люстра* (lámpara de araña) en ucraniano, y «люстра» es como los diseñadores ucranianos llaman a
 > Illustrator. Un proyecto que cuelga sobre Illustrator y lo ilumina para los agentes de IA.
 
+<p align="center">
+  <img alt="Demo: Claude crea en Illustrator con Chandelier un calendario de pared 2027 de 12 páginas, lo revisa, corrige el color de los títulos y exporta un PDF/X-4" src="docs/assets/readme/demo-calendar.gif" width="100%">
+</p>
+
 <a id="why"></a>
 ## Por qué
 

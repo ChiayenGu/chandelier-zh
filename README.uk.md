@@ -44,6 +44,10 @@ Cursor та інші MCP-клієнти) працюють в **Adobe Illustrator
 > *Chandelier* українською — *люстра*, а «люстра» — так українські дизайнери називають Illustrator. Проєкт, що висить
 > над Illustrator і вмикає в ньому світло для ШІ-агентів.
 
+<p align="center">
+  <img alt="Демо: Claude будує 12-сторінковий настінний календар на 2027 рік в Illustrator через Chandelier, перевіряє його, виправляє кольори заголовків і експортує PDF/X-4" src="docs/assets/readme/demo-calendar.gif" width="100%">
+</p>
+
 <a id="why"></a>
 ## Навіщо
 

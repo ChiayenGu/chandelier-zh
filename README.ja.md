@@ -43,6 +43,10 @@
 > *Chandelier* はウクライナ語で *люстра*（シャンデリア）。ウクライナのデザイナーは Illustrator を「люстра」と呼び
 > ます。Illustrator の上に吊るされ、AI エージェントのために明かりを灯すプロジェクトです。
 
+<p align="center">
+  <img alt="デモ：Claude が Chandelier 経由で Illustrator に 12 ページの 2027 年壁掛けカレンダーを作成し、確認してタイトルの色を直し、PDF/X-4 を書き出す" src="docs/assets/readme/demo-calendar.gif" width="100%">
+</p>
+
 <a id="why"></a>
 ## なぜ Chandelier か
 

@@ -41,6 +41,10 @@ JPEG 插图的描摹更干净，在 PerfectVector 自己的基准上接近它（
 > *Chandelier* 在乌克兰语中是 *люстра*（吊灯），而乌克兰设计师把 Illustrator 叫作「люстра」。这是一个悬挂在
 > Illustrator 上方、为 AI 智能体点亮它的项目。
 
+<p align="center">
+  <img alt="演示：Claude 通过 Chandelier 在 Illustrator 中制作 12 页 2027 年挂历，自行检查、修正标题颜色并导出 PDF/X-4" src="docs/assets/readme/demo-calendar.gif" width="100%">
+</p>
+
 <a id="why"></a>
 ## 为什么
 

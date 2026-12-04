@@ -44,6 +44,10 @@ propre benchmark (98,81 % contre 99,13 % de pixels identiques, avec moins de poi
 > *Chandelier* se dit *люстра* (lustre) en ukrainien, et « люстра » est le surnom qu'ont les designers ukrainiens pour
 > Illustrator. Un projet suspendu au-dessus d'Illustrator, qui l'éclaire pour les agents d'IA.
 
+<p align="center">
+  <img alt="Démo : Claude crée dans Illustrator, via Chandelier, un calendrier mural 2027 de 12 pages, le vérifie, corrige la couleur des titres et exporte un PDF/X-4" src="docs/assets/readme/demo-calendar.gif" width="100%">
+</p>
+
 <a id="why"></a>
 ## Pourquoi
 

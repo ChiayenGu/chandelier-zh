@@ -42,6 +42,10 @@ PerfectVector 자체 벤치마크에서 그에 근접합니다(픽셀 일치 98.
 > *Chandelier*는 우크라이나어로 *люстра*(샹들리에)이고, 우크라이나 디자이너들은 Illustrator를 「люстра」라고
 > 부릅니다. Illustrator 위에 매달려 AI 에이전트를 위해 불을 밝히는 프로젝트입니다.
 
+<p align="center">
+  <img alt="데모: Claude가 Chandelier로 Illustrator에서 12페이지 2027년 벽걸이 달력을 만들고, 검토해 제목 색을 고친 뒤 PDF/X-4로 내보냄" src="docs/assets/readme/demo-calendar.gif" width="100%">
+</p>
+
 <a id="why"></a>
 ## 왜 Chandelier인가
 

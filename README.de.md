@@ -44,6 +44,10 @@ bearbeitbare Vektorformen (Farben, Flächen, glatte gemeinsame Kanten; Blätter 
 > *Chandelier* heißt auf Ukrainisch *люстра* (Kronleuchter), und «люстра» nennen ukrainische Designer Illustrator. Ein
 > Projekt, das über Illustrator hängt und es für KI-Agenten erleuchtet.
 
+<p align="center">
+  <img alt="Demo: Claude baut mit Chandelier in Illustrator einen 12-seitigen Wandkalender 2027, prüft ihn, korrigiert die Titelfarben und exportiert ein PDF/X-4" src="docs/assets/readme/demo-calendar.gif" width="100%">
+</p>
+
 <a id="why"></a>
 ## Warum
 

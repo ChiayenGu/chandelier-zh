@@ -40,6 +40,10 @@ the agent about what you have selected.
 > *Chandelier* is *люстра* in Ukrainian, and «люстра» is what Ukrainian designers call Illustrator. A project that
 > hangs over Illustrator and lights it up for AI agents.
 
+<p align="center">
+  <img alt="Demo: Claude builds a 12-page 2027 wall calendar in Illustrator through Chandelier, checks it, fixes the title colours and exports a PDF/X-4" src="docs/assets/readme/demo-calendar.gif" width="100%">
+</p>
+
 ## Why
 
 Driving Illustrator from an agent used to mean a choice: write ExtendScript files (fast, but blind and fiddly) or
