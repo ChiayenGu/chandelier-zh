@@ -39,6 +39,41 @@ export async function setBleedBoxes(file: string, b: Bleed): Promise<void> {
   writeFileSync(file, await doc.save({ useObjectStreams: false, updateFieldAppearances: false }));
 }
 
+/** Saddle-stitch printer spreads: reader pages 1..n (padded with blanks to a multiple of 4) placed two per sheet side
+ * in imposition order (n|1, 2|n-1, n-2|3, …). Each page is cut at its trim on the spine side and keeps its bleed on the
+ * outer sides; the sheet's TrimBox is the two trims, its BleedBox all of it. The catalog (PDF/X output intent) stays.
+ * No creep (the printer adds it for thick booklets). */
+export function saddleOrder(n: number): [number | null, number | null][] {
+  const N = Math.ceil(n / 4) * 4, at = (i: number) => (i <= n ? i : null), out: [number | null, number | null][] = [];
+  for (let i = 0; i < N / 2; i++) out.push(i % 2 === 0 ? [at(N - i), at(i + 1)] : [at(i + 1), at(N - i)]);
+  return out;
+}
+export async function imposeSaddle(file: string): Promise<{ pages: number; blanks: number; sheets: number }> {
+  const doc = await PDFDocument.load(readFileSync(file), { updateMetadata: false });
+  const pages = doc.getPages(), n = pages.length;
+  if (n < 2) throw new Error('saddle imposition needs at least 2 pages in one PDF (pages: "one_file").');
+  const t = pages[0].getTrimBox(), b = pages[0].getBleedBox();
+  const bl = t.x - b.x, br = b.x + b.width - (t.x + t.width), bb = t.y - b.y, bt = b.y + b.height - (t.y + t.height);
+  const W = bl + 2 * t.width + br, H = b.height;
+  const order = saddleOrder(n);
+  const boxOf = (p: (typeof pages)[number], side: 'L' | 'R') => {
+    const pt = p.getTrimBox(), pb = p.getBleedBox();
+    return side === 'L' ? { left: pb.x, bottom: pb.y, right: pt.x + pt.width, top: pb.y + pb.height }
+      : { left: pt.x, bottom: pb.y, right: pb.x + pb.width, top: pb.y + pb.height };
+  };
+  const sides: { L: number | null; R: number | null }[] = order.map(([L, R]) => ({ L, R }));
+  for (const s of sides) {
+    const sheet = doc.addPage([W, H]);
+    sheet.setTrimBox(bl, bb, 2 * t.width, t.height); sheet.setBleedBox(0, 0, W, H);
+    // an empty page (no Contents) can't be embedded: it stays blank
+    if (s.L && pages[s.L - 1].node.Contents()) { const p = pages[s.L - 1], e = await doc.embedPage(p, boxOf(p, 'L')); sheet.drawPage(e, { x: 0, y: 0 }); }
+    if (s.R && pages[s.R - 1].node.Contents()) { const p = pages[s.R - 1], e = await doc.embedPage(p, boxOf(p, 'R')); sheet.drawPage(e, { x: bl + t.width, y: 0 }); }
+  }
+  for (let i = 0; i < n; i++) doc.removePage(0);
+  writeFileSync(file, await doc.save({ useObjectStreams: false, updateFieldAppearances: false }));
+  return { pages: n, blanks: order.length * 2 - n, sheets: order.length / 2 };
+}
+
 /** Printer's marks outside the bleed (for printers who don't impose): trim marks and registration targets in the
  * Registration colour (Separation /All: every plate), a CMYK colour bar. MediaBox and CropBox grow around the BleedBox;
  * TrimBox and BleedBox stay. No page-info text: PDF/X wants every font embedded. */

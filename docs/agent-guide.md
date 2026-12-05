@@ -224,7 +224,10 @@ part of it, or an .icc path; an ambiguous name lists the candidates). The CMYK n
 tells the press what they were made for. `export {format: "pdf", marks: true}` adds printer's marks outside the
 bleed: trim marks and registration targets in the Registration colour (`/All`, every plate) and a CMYK colour bar;
 MediaBox and CropBox grow 30 pt around the BleedBox, TrimBox and BleedBox stay. Only when the printer asks (most
-impose and add their own); no page-info text (PDF/X needs embedded fonts).
+impose and add their own); no page-info text (PDF/X needs embedded fonts). `export {format: "pdf", impose: "saddle"}`
+turns a one-file booklet into printer spreads: sheet sides of two pages in saddle-stitch order (n|1, 2|n−1, …, padded
+with blanks to a multiple of 4), each page cut at its trim on the spine and keeping its bleed outside; the reply
+says `imposed {pages, blanks, sheets}`. No creep (the printer's job). With `marks` the marks go around the sheets.
 
 Visual diff: `preview {reference}` lists `differences` — `shifted` (with `shift` [dx, dy]: move the `items` by the
 opposite), `missing`, `extra`, `changed` — so fixes go straight to the right items.

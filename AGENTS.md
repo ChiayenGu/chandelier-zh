@@ -24,6 +24,7 @@ node test/live-trap.mjs           # trapping: preflight {trap}, black_knockout, 
 node test/live-print-checks.mjs   # print checks: ink_limit, special_plate + modify_items overprint, reversed, unsafe, tint, multi_ink, spot_duplicate, X-1a warning, image_profile, export marks (SHOW=1)
 node test/live-barcode.mjs         # barcode recipe: QR/EAN/UPC drawn, PNG export read back by Apple Vision; preflight barcode
 node test/live-plates.mjs          # preview {plate}: separations (overprint kept, spot as process), coverage (SHOW=1)
+node test/live-impose.mjs          # export {impose: "saddle", marks}: 8-page booklet → 4 sheet sides (SHOW=1)
 node test/live-production.mjs     # 0.3: data_merge, batch {files}, swatches recolor/import (temp files only)
 node test/live-print-products.mjs # print-product recipe: cards, booklet ×4, tri-fold, calendar, banner 1:10, contour sticker, sheet
 node test/live-restart.mjs        # quits (Windows: kills mid-call) + relaunches Illustrator (refuses if documents are open)

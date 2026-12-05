@@ -42,7 +42,8 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
   colour bar outside the bleed with pdf-lib; no page info (PDF/X fonts); unit + live
 - [x] ✅ Separations view (2026-12-05): `preview {plate}` (C/M/Y/K or all four; CMYK TIFF export split in Node,
   overprint kept; coverage per plate; spots shown as process, named); unit + live `test/live-plates.mjs`
-- [ ] ⏳ Low: imposition of saddle-stitched booklets (printer spreads)
+- [x] ✅ Saddle-stitch imposition (2026-12-05): `export {impose: "saddle"}` (printer spreads with pdf-lib: order,
+  blanks, cut at the spine, bleed outside; no creep); unit + live `test/live-impose.mjs`
 
 ### Trapping (owner, 2026-12-05) — high priority
 

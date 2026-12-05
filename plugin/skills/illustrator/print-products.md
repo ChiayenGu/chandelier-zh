@@ -124,7 +124,9 @@ separate spot layer per finish, 100 % of a spot swatch named as the printer asks
 
 - **Saddle stitch:** single pages in reading order (page 1 = cover, a right-hand page); the page count is a multiple
   of 4 (the recipe rounds up and says so). Over 32 pages ask about creep. Thicker booklets are perfect bound: spine
-  width from the printer (pages × paper thickness), cover as one spread with the spine.
+  width from the printer (pages × paper thickness), cover as one spread with the spine. Send single pages unless the
+  printer asks for printer spreads: then `export {format: "pdf", impose: "saddle"}` (sheet sides n|1, 2|n−1, …; blanks
+  padded; cut at the spine, bleed outside; no creep).
 - **Perfect-bound covers:** `{product: "cover-perfect-a5", pages: 120, paper: 0.1}` builds back · spine · front at
   2 × page + spine and draws the spine folds, a 6 mm hinge on each side (glue score: no text) and a spine safe area
   from 5 mm up; `spine: 7.2` sets the printer's exact width. Spine text reads top to bottom (English) — ask the
