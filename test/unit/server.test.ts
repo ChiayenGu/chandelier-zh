@@ -51,7 +51,7 @@ describe('server', () => {
   it('keeps the tool list small (every agent request re-reads it)', async () => {
     const tools = (await client.listTools()).tools;
     const json = JSON.stringify(tools);
-    expect(json.length).toBeLessThan(61_000); // 2026-12-01: limit 60 → 61 KB (owner) for run_script unsaved_ok + status guide; bugs #16-#26 (2026-11-27): 59.8 KB; 0.6 merge: scene (3.2 KB) + brief replies (D16) = 59.5 KB; 2026-11-22: 48.9 KB after slimming from 61.6 KB; 0.3: 53.6 KB; 0.4: 55.0 KB; 0.5.2: 54.1 KB after trimming 5 descriptions (lean profile: 15.4 KB, its own test); reply brief + fields: 55.8 → 56.1 KB; brief by default: 56.3 KB
+    expect(json.length).toBeLessThan(62_500); // 2026-12-05: limit 61 → 62.5 KB (owner) for the print checks (ink, plates, reversed, safe, tints); 2026-12-01: limit 60 → 61 KB (owner) for run_script unsaved_ok + status guide; bugs #16-#26 (2026-11-27): 59.8 KB; 0.6 merge: scene (3.2 KB) + brief replies (D16) = 59.5 KB; 2026-11-22: 48.9 KB after slimming from 61.6 KB; 0.3: 53.6 KB; 0.4: 55.0 KB; 0.5.2: 54.1 KB after trimming 5 descriptions (lean profile: 15.4 KB, its own test); reply brief + fields: 55.8 → 56.1 KB; brief by default: 56.3 KB
     expect(json).not.toContain('"$schema"');
     expect(json).not.toContain('9007199254740991');
     for (const name of ['create_text', 'create_shape', 'create_path', 'modify_items']) {

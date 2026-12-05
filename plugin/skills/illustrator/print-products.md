@@ -29,6 +29,21 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
   of the trim; no frames close to the trim (a 1 mm cutting tolerance shows them uneven).
 - **File:** PDF/X-4 (or PDF/X-1a if the printer asks) with the bleed included; one page per artboard, in order.
   Crop marks only when the printer wants them.
+- **Preflight limits:** before the export run `preflight {limits: {…}}` with the row for the printing process (the
+  printer's figures win). It reports `ink_limit` (C+M+Y+K above `ink`: darken with less CMY, e.g. rich black
+  `cmyk(60,40,40,100)` = 240 %).
+
+  | Process / paper | `ink` (%) |
+  |---|---|
+  | Sheet-fed offset, coated (FOGRA39) | 320 (default check: 300) |
+  | Sheet-fed offset, uncoated | 260 |
+  | Web offset (magazines) | 280 |
+  | Newsprint | 230 |
+  | Flexo (labels, packaging) | 280 |
+  | Digital (toner) | 280 |
+  | Large-format inkjet | 260 |
+  | Screen printing | 0 (off: separate inks) |
+
 - **Black and traps:** always run `path_ops {op: "black"}` (small 100 K text and lines overprint; keep-away under light
   items in rich black). Traps only after asking the printer "do you trap in the RIP?": most offset and digital
   printers do, or need none, and a file trapped twice prints thick edges. When they want the file trapped, use their

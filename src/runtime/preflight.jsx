@@ -5,7 +5,7 @@
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
     small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
-    trap: 'warning', black_knockout: 'warning', rich_black: 'warning',
+    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -57,6 +57,18 @@
     return null;
   }
   A.blackKind = blackKind;
+  // total ink (C+M+Y+K, %) of a process colour; a global process swatch counts at its tint; gradients: the highest
+  // stop; spot inks and RGB: null (their own plate / converted at export)
+  function tac(c) {
+    if (!c) return null;
+    var t = c.typename;
+    if (t === 'CMYKColor') return c.cyan + c.magenta + c.yellow + c.black;
+    if (t === 'GrayColor') return c.gray;
+    if (t === 'SpotColor') { try { if (c.spot.colorType === ColorModel.PROCESS) { var v = tac(c.spot.color); return v === null ? null : v * c.tint / 100; } } catch (e) {} return null; }
+    if (t === 'GradientColor') { var m = null; try { var st = c.gradient.gradientStops; for (var k = 0; k < st.length; k++) { var s = tac(st[k].color); if (s !== null && (m === null || s > m)) m = s; } } catch (e) {} return m; }
+    return null;
+  }
+  A.tac = tac;
   function contains(o, i) { return o[0] <= i[0] + 0.01 && o[1] >= i[1] - 0.01 && o[2] >= i[2] - 0.01 && o[3] <= i[3] + 0.01; }
   A.contrastRatio = function (c1, c2) { var a = lum(c1), b = lum(c2); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
 
@@ -67,6 +79,7 @@
     if (a.ignore) for (i = 0; i < a.ignore.length; i++) ignore[a.ignore[i]] = true;
     var linked = [], checks = {}, skipped = 0, plates = { C: 0, M: 0, Y: 0, K: 0 }, spotsUsed = {}, edgeItems = 0, live = 0;
     // contrast (RGB documents): items in walk order = top to bottom; texts and opaque filled shapes under them
+    var lim = a.limits || {}, inkMax = lim.ink === undefined ? 300 : lim.ink; // total ink; 0 = off
     var blacks = [], inked = [], doBlack = cmyk && !(ignore.black_knockout && ignore.rich_black);
     var order = 0, texts = [], grounds = [], doContrast = (!cmyk || a.contrast === true) && a.contrast !== false && !ignore.low_contrast;
     // brand tokens (0.2.1): colours (swatch names or colour specs; tints of an allowed swatch pass), fonts, text sizes
@@ -163,6 +176,7 @@
         if (tok && tok.colors && !colorOk(c)) off((k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c));
         if (cmyk && (c.typename === 'RGBColor' || c.typename === 'LabColor')) hit('rgb_in_cmyk', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c));
         if (c.typename === 'SpotColor') { try { if (c.spot.colorType === ColorModel.REGISTRATION) hit('registration_color', it, k < fills.length ? 'fill' : 'stroke'); } catch (e) {} }
+        if (cmyk && inkMax && !ignore.ink_limit) { var tv = tac(c); if (tv !== null && tv > inkMax + 0.5) hit('ink_limit', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c) + ' = ' + Math.round(tv) + ' % > ' + inkMax + ' %'); }
       }
       var opFill = isText ? p.overprintFill : p.fillOverprint, opStroke = isText ? p.overprintStroke : p.strokeOverprint;
       if ((opFill && fills.length) || (opStroke && strokes.length)) {

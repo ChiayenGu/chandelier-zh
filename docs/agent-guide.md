@@ -97,7 +97,8 @@ The `recreate_design` MCP prompt walks through these steps.
   every item with another colour, font or size comes back under `off_token` (tints of an allowed swatch pass).
   CMYK documents: `black_knockout` = 100 K text ≤ 24 pt or strokes ≤ 2 pt that knock out of colour below (a white
   halo when the plates shift: set them to overprint); `rich_black` = rich black on text < 12 pt or strokes < 1 pt.
-  `trap: true` adds `trap` (see Prepress).
+  `trap: true` adds `trap` (see Prepress). `ink_limit` = fills, strokes, text or gradient stops whose C+M+Y+K is above
+  `limits.ink` (default 300 %; 0 = off; per process in the `print-products` guide; images are not measured).
 - `preview` shows what prints: non-printing layers (e.g. a photo placeholder) are hidden while it renders.
 - `preview` the hardest artboards (most rows, longest title, the last one), not only the first.
 - **One check call:** `preview {artboard: 0, reference, more: [7, 11], preflight: true, info: true}` returns the

@@ -10,11 +10,13 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 
 ## Open
 
-### More print checks (proposed 2026-12-05, needs owner's priority)
+### More print checks (owner 2026-12-05: all five high ones, one by one, through the skill)
 
 What printers' preflight rejects beyond trapping: [research/print-requirements.md](research/print-requirements.md).
 
-- [ ] ❓ Total ink coverage: `preflight` `ink_limit` (C+M+Y+K over the paper's limit, from the output intent or given)
+- [x] ✅ Total ink coverage (2026-12-05): `preflight` `ink_limit` on fills, strokes, text, gradient stops and global
+  swatch tints above `limits.ink` (default 300 %, 0 = off); per-process table in the `print-products` guide; images
+  not measured (Illustrator can't read their pixels); live `test/live-print-checks.mjs`
 - [ ] ❓ Finishing plates: die line / white / varnish / foil spots are spot, 100 %, overprint, strokes for die lines
 - [ ] ❓ Reversed small text and thin lines on dark or multi-ink grounds (offset ≥ 7–8 pt / 0.3 pt, flexo more)
 - [ ] ❓ Safe area: text and logos within the safe margin of the trim or across folds (`print-product` guides)
