@@ -32,6 +32,111 @@
     for (var i = 0; i < items.length; i++) if (items[i].locked || A.layerOf(items[i]).locked || items[i].hidden) throw new Error('Item ' + (items[i].name || items[i].uuid) + ' is locked or hidden.');
   }
 
+  // -- trapping (quirk C36) ---------------------------------------------------------------------------------------
+  var TRAPS = 'Traps';
+  function overprints(it) {
+    try {
+      if (it.typename === 'PathItem') return it.filled && it.fillOverprint;
+      if (it.typename === 'CompoundPathItem') return it.pathItems.length > 0 && it.pathItems[0].filled && it.pathItems[0].fillOverprint;
+      if (it.typename === 'TextFrame') return it.textRanges.length > 0 && it.textRanges[0].characterAttributes.overprintFill;
+    } catch (e) {}
+    return false;
+  }
+  function gradientOrImage(it) {
+    var t = it.typename;
+    if (t === 'RasterItem' || t === 'PlacedItem' || t === 'MeshItem') return true;
+    var p = t === 'CompoundPathItem' ? (it.pathItems.length ? it.pathItems[0] : null) : (t === 'PathItem' ? it : null);
+    if (!p || !p.filled) return false;
+    var ft = p.fillColor.typename;
+    return ft === 'GradientColor' || ft === 'PatternColor';
+  }
+  // Runs Illustrator's Trap over the printing art in roots (items in any order; hidden items, hidden or non-printing
+  // layers and the Traps layer are left out), on a copy on a scratch layer. Returns {traps (overprinting paths on the
+  // scratch layer), bounds (of the art), sources (top-level items copied), leaves [{it, b, n}] (originals, top first),
+  // skipped (gradients/images), done() (removes the scratch layer and restores the selection)}.
+  A.trapRun = function (roots, o) {
+    var doc = A.doc(), i, want = {}, any = false;
+    for (i = 0; i < roots.length; i++) { try { want[roots[i].uuid] = true; any = true; } catch (e) {} }
+    var keepSel = doc.selection, keepActive = doc.activeLayer;
+    var tmp = doc.layers.add();
+    tmp.name = 'Chandelier trap scratch';
+    var g = tmp.groupItems.add(), sources = 0, bounds = null, leaves = [], order = 0, skipped = 0;
+    function grow(b) { bounds = bounds ? [Math.min(bounds[0], b[0]), Math.max(bounds[1], b[1]), Math.max(bounds[2], b[2]), Math.min(bounds[3], b[3])] : [b[0], b[1], b[2], b[3]]; }
+    function leavesOf(it) {
+      if (it.typename === 'GroupItem') { for (var k = 0; k < it.pageItems.length; k++) if (!it.pageItems[k].hidden) leavesOf(it.pageItems[k]); return; }
+      if (gradientOrImage(it)) skipped++;
+      leaves.push({ it: it, b: it.geometricBounds, n: order++ });
+    }
+    function take(it) {
+      if (it.hidden) return;
+      var b = it.geometricBounds;
+      grow(b);
+      leavesOf(it);
+      it.duplicate(g, ElementPlacement.PLACEATEND);
+      sources++;
+    }
+    function items(c) {
+      for (var k = 0; k < c.pageItems.length; k++) {
+        var it = c.pageItems[k];
+        if (want[it.uuid]) take(it);
+        else if (it.typename === 'GroupItem' && !it.hidden) items(it);
+      }
+    }
+    function layer(L) {
+      if (!L.visible || !L.printable || L.name === TRAPS || L === tmp) return;
+      // a layer named in roots (layer:X) gives all its items
+      items(L);
+      for (var k = 0; k < L.layers.length; k++) layer(L.layers[k]);
+    }
+    try {
+      if (any) for (i = 0; i < doc.layers.length; i++) layer(doc.layers[i]);
+      var traps = [];
+      if (sources) {
+        // the copy: no overprinting items (they don't knock out), strokes outlined (Trap only sees fill edges)
+        var drop = [], stroked = [];
+        A.walk(function (it) {
+          if (overprints(it)) { drop.push(it); return; }
+          if (it.typename === 'PathItem' && it.stroked && it.strokeWidth > 0 && !(it.parent && it.parent.typename === 'CompoundPathItem')) stroked.push(it);
+        }, g);
+        for (i = drop.length - 1; i >= 0; i--) { try { drop[i].remove(); } catch (e) {} }
+        if (stroked.length) {
+          doc.selection = null;
+          for (i = 0; i < stroked.length; i++) stroked[i].selected = true;
+          A.syncSelection();
+          app.executeMenuCommand('OffsetPath v22');
+        }
+        var data = 'I Command 12 R TrapThickness ' + o.width + ' R TrapTint ' + (o.tint === undefined ? 0.4 : o.tint) + (o.reverse ? ' B TrapReverse 1' : '') + ' ';
+        if (g.pageItems.length) {
+          g.applyEffect('<LiveEffect name="Adobe Pathfinder"><Dict data="' + data + '"/></LiveEffect>');
+          doc.selection = null; g.selected = true; A.syncSelection();
+          app.executeMenuCommand('expandStyle');
+          A.walk(function (it) { if ((it.typename === 'PathItem' || it.typename === 'CompoundPathItem') && overprints(it)) traps.push(it); }, tmp);
+          // a trap nested in a compound path is reported as the compound path
+          var seen = [], uniq = [];
+          for (i = 0; i < traps.length; i++) {
+            var t = traps[i];
+            if (t.typename === 'PathItem' && t.parent.typename === 'CompoundPathItem') t = t.parent;
+            var dup = false;
+            for (var q = 0; q < seen.length; q++) if (seen[q] === t) { dup = true; break; }
+            if (!dup) { seen.push(t); uniq.push(t); }
+          }
+          traps = uniq;
+        }
+      }
+    } catch (e) {
+      try { tmp.remove(); } catch (e2) {}
+      try { doc.activeLayer = keepActive; } catch (e3) {}
+      throw e;
+    }
+    return { traps: traps, bounds: bounds || [0, 0, 0, 0], sources: sources, leaves: leaves, skipped: skipped,
+      done: function () {
+        try { tmp.remove(); } catch (e) {}
+        try { doc.activeLayer = keepActive; } catch (e) {}
+        try { doc.selection = keepSel && keepSel.length ? keepSel : null; } catch (e) { try { doc.selection = null; } catch (e2) {} }
+      } };
+  };
+  A.TRAPS = TRAPS;
+
   A.cmd.path_ops = function (a) {
     var op = a.op, items = A.refs(a.refs), out = [], i, res;
     if (!items.length) throw new Error('No items for ' + A.json(a.refs) + '.');
@@ -79,7 +184,34 @@
         out.push(g);
       }
     } else if (op === 'trap') {
-      // spread trap (0.4): an overprinting stroke in the item's own fill colour; the stroke is centred on the path, so
+      // Illustrator's Trap on a copy (quirk C36): bands only where colours meet, spread or choke by lightness; process
+      // bridges, overprinting items, white and paper get none. Earlier traps of this scope are replaced.
+      var tw0 = a.distance === undefined ? 0.25 : A.u(a.distance);
+      var run = A.trapRun(items, { width: tw0, tint: a.tint });
+      var TL = A.findLayer(TRAPS), keepActive = A.doc().activeLayer;
+      if (!TL) { TL = A.doc().layers.add(); TL.name = TRAPS; }
+      TL.locked = false; TL.visible = true; TL.printable = true;
+      try { TL.zOrder(ZOrderMethod.BRINGTOFRONT); } catch (e) {}
+      var removed = 0;
+      for (i = TL.pageItems.length - 1; i >= 0; i--) {
+        var old = TL.pageItems[i];
+        if (A.intersects(old.geometricBounds, run.bounds)) { try { old.locked = false; } catch (e) {} old.remove(); removed++; }
+      }
+      for (i = 0; i < run.traps.length; i++) {
+        var tp = run.traps[i];
+        tp.move(TL, ElementPlacement.PLACEATEND);
+        tp.name = 'trap';
+        out.push(A.track(tp));
+      }
+      run.done();
+      try { if (keepActive !== TL) A.doc().activeLayer = keepActive; } catch (e) {}
+      A.doc().selection = null;
+      if (removed) A.warn(removed + ' earlier trap(s) in this area replaced.');
+      if (run.skipped) A.warn(run.skipped + ' item(s) with a gradient, pattern or image get no trap from Illustrator: trap_stroke them, or leave it to the printer.');
+      if (!out.length) A.warn('No traps needed: no abutting colours without a common ink (or they overprint).');
+      return out.length ? A.outList(out) : { count: 0, items: [] };
+    } else if (op === 'trap_stroke') {
+      // manual spread (0.4): an overprinting stroke in the item's own fill colour; the stroke is centred on the path, so
       // 2 x width puts "width" outside, into the colour below. Trap the lighter colour into the darker one.
       var tw = 2 * (a.distance === undefined ? 0.25 : A.u(a.distance)), skipped = 0;
       for (i = 0; i < items.length; i++) {

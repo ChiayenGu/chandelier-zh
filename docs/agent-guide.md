@@ -95,6 +95,9 @@ The `recreate_design` MCP prompt walks through these steps.
   listed; live text is one info line. `ignore` drops categories you accept. `contrast: true` runs the contrast check
   in CMYK documents too. For brand work give `tokens {colors: ["swatch:Navy", "cmyk(…)"], fonts: ["Arial"], sizes: [9, 12, 28]}`:
   every item with another colour, font or size comes back under `off_token` (tints of an allowed swatch pass).
+  CMYK documents: `black_knockout` = 100 K text ≤ 24 pt or strokes ≤ 2 pt that knock out of colour below (a white
+  halo when the plates shift: set them to overprint); `rich_black` = rich black on text < 12 pt or strokes < 1 pt.
+  `trap: true` adds `trap` (see Prepress).
 - `preview` shows what prints: non-printing layers (e.g. a photo placeholder) are hidden while it renders.
 - `preview` the hardest artboards (most rows, longest title, the last one), not only the first.
 - **One check call:** `preview {artboard: 0, reference, more: [7, 11], preflight: true, info: true}` returns the
@@ -170,8 +173,15 @@ smooth}` · `zigzag {size, ridges, smooth}` · `pucker_bloat {amount}` · `trans
 includes them. `clear: true` resets the appearance to the item's fill and stroke. `path_ops {op: "expand"}` turns
 them into plain art (needed by some print shops; raster effects become images).
 
-Prepress: `path_ops {op: "trap", refs, distance}` adds a spread trap (an overprinting stroke of each item's own fill:
-trap the lighter colour into the darker); `swatches {action: "convert", mode: "cmyk" | "rgb" | "gray", refs?}`
+Prepress: traps only when the printer asks for them (many trap in their RIP; trapping twice is wrong).
+`preflight {trap: true | width}` lists untrapped edges, one line per pair of items with spread or choke and the band
+count (it runs Illustrator's Trap on a scratch copy and removes it). `path_ops {op: "trap", refs, distance, tint}` runs
+Illustrator's Trap (quirk C36) on a copy of `refs` (e.g. "artboard:0") and puts overprinting bands on a top layer
+"Traps": only where inks meet, the lighter one spread or choked under the darker; process bridges (a shared ink),
+overprinting items, white and paper get none; text stays live; a re-run replaces the bands in that area; delete the
+layer to undo. `distance` = band width (default 0.25 pt), `tint` = share of the lighter ink in the band (0–1, default
+0.4). Gradients, patterns and images are left out (warning): `path_ops {op: "trap_stroke", refs, distance}` gives
+those a manual spread (an overprinting stroke of the item's own fill: trap the lighter colour into the darker); `swatches {action: "convert", mode: "cmyk" | "rgb" | "gray", refs?}`
 converts colours through the document's profiles (no refs: the whole document, and its colour mode for cmyk / rgb);
 `export {format: "pdf", output_intent: "FOGRA39"}` sets the PDF/X output intent to an installed CMYK profile (name or
 part of it, or an .icc path; an ambiguous name lists the candidates). The CMYK numbers are not converted: the intent

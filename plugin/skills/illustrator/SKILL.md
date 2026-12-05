@@ -91,7 +91,10 @@ constructed), [recreate-freeform.md](recreate-freeform.md) (free-form shapes by 
   — live and editable in Illustrator; `clear: true` removes them; `path_ops {op: "expand"}` bakes them. Effects
   can't be read back, so keep track of what you applied. Raster effects (shadows, glows, blur, feather) print at the
   document's raster resolution.
-- Traps: `path_ops {op: "trap", refs: <the lighter objects>, distance}` (trap width in session units; default 0.25 pt).
+- Traps (only when the printer asks for them: many trap in their RIP): `preflight {trap: true}` lists the edges that
+  need one; `path_ops {op: "trap", refs: "artboard:0", distance}` runs Illustrator's Trap on a copy and puts the bands
+  on layer "Traps" (spread or choke picked for you; a re-run replaces them; the art is not changed). Width: printer's
+  figure, else ~0.25 pt offset, 0.3–0.7 pt flexo. Gradients and images get none (`trap_stroke` them by hand).
 - `swatches {action: "convert", mode: "cmyk"}` turns an RGB document into CMYK; `mode: "gray"` for one-colour versions.
 - Press condition: `export {format: "pdf", output_intent: "FOGRA39"}` (or "GRACoL", "SWOP", an .icc path); the result
   lists the `output_intent` of each PDF.
@@ -99,8 +102,9 @@ constructed), [recreate-freeform.md](recreate-freeform.md) (free-form shapes by 
 ## Print checks
 
 - `preflight` must show **0 errors** (missing fonts, RGB in CMYK, overset text, broken links, white overprint).
-  Warnings worth a look: low-res images, hairlines, art at the edge without bleed, small text; in RGB documents,
-  low contrast.
+  Warnings worth a look: low-res images, hairlines, art at the edge without bleed, small text, `black_knockout`
+  (small 100 K text or strokes over colour: set them to overprint), `rich_black` (small text in rich black); in RGB
+  documents, low contrast.
 - `export {format: "pdf"}` makes PDF/X-4 with the document's bleed and returns the measured trim and bleed boxes.
 
 ## When something goes wrong

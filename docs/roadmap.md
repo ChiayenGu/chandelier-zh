@@ -20,11 +20,14 @@ and gaps: [research/trapping.md](research/trapping.md).
   on a duplicate + `expandStyle`, no dialog; it picks spread/choke, skips process bridges, overprint, white and
   paper; not gradients or stroke edges; 301 objects in 153 ms. Decision: build on it
   ([trapping.md § Spike](research/trapping.md), quirk C36)
-- [ ] ⏳ `preflight` trap analysis: abutting flat-colour pairs without a process bridge or overprint, with direction
-  (spread / choke by neutral density) and width; `black_knockout` (small 100 % K knocking out of colour); rich black
-  without hold-back
-- [ ] ⏳ Automatic traps: `path_ops {op: "trap", auto: true}`: per-boundary bands along the shared edge only, overprint,
-  on a locked `Traps` layer; spread or choke by neutral density; manual mode stays
+- [x] ✅ `preflight` (2026-12-05): `trap: true | width` = untrapped edges, one line per item pair with spread / choke
+  and band count (Illustrator's Trap on a scratch copy; bands already on "Traps" count as done); `black_knockout`
+  (100 K text ≤ 24 pt / strokes ≤ 2 pt knocking out of colour); `rich_black` (text < 12 pt / strokes < 1 pt);
+  `test/live-trap.mjs`. Rich-black hold-back of large areas: with step 4
+- [x] ✅ Automatic traps (2026-12-05): `path_ops {op: "trap", refs, distance, tint}` = Illustrator's Trap on a copy,
+  bands on a top layer "Traps" (unlocked, so it can be deleted), strokes outlined in the copy, overprinting items
+  left out, a re-run replaces the bands in its area; text stays live; the old stroke spread is `trap_stroke`
+  (gradients, images)
 - [ ] ⏳ Black overprint option (100 % K text and thin strokes) and rich-black keep-away
 - [ ] ⏳ Trap widths per process (offset, flexo, screen, digital = none) in the print-products guide and as presets;
   the guide asks whether the printer traps in-RIP (no double traps)

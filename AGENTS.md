@@ -19,7 +19,8 @@ node test/live-layout.mjs         # multi-artboard spacing/bleed, batch step art
 node test/live-finish.mjs         # documents new {units}, preview {more, preflight, info}, documents save {export, close}
 node test/live-release.mjs        # 0.1: preview region from an artboard, SVG clipped to the artboard, low_contrast (also in test:live)
 node test/live-bugs-1127.mjs      # bugs #16-#26: step frames + note, preview frame/grid, preflight scope, layers, gradients, issueItems
-node test/live-look.mjs           # 0.4: effects, trap, convert, output intent, preview differences (ONLY=effects|print|diff)
+node test/live-look.mjs           # 0.4: effects, trap_stroke, convert, output intent, preview differences (ONLY=effects|print|diff)
+node test/live-trap.mjs           # trapping: preflight {trap}, black_knockout, rich_black, path_ops trap → Traps layer (SHOW=1)
 node test/live-production.mjs     # 0.3: data_merge, batch {files}, swatches recolor/import (temp files only)
 node test/live-print-products.mjs # print-product recipe: cards, booklet ×4, tri-fold, calendar, banner 1:10, contour sticker, sheet
 node test/live-restart.mjs        # quits (Windows: kills mid-call) + relaunches Illustrator (refuses if documents are open)

@@ -5,6 +5,7 @@
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
     small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
+    trap: 'warning', black_knockout: 'warning', rich_black: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -45,6 +46,16 @@
     function ch(v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
     return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2]);
   }
+  // pure process black (100 K, no C/M/Y) and rich black (K >= 80 plus >= 30 % C+M+Y), for CMYK and gray
+  function blackKind(c) {
+    if (!c) return null;
+    if (c.typename === 'GrayColor') return c.gray >= 99.5 ? 'pure' : null;
+    if (c.typename === 'SpotColor') { try { if (c.spot.colorType !== ColorModel.SPOT && c.tint === 100) return blackKind(c.spot.color); } catch (e) {} return null; }
+    if (c.typename !== 'CMYKColor') return null;
+    if (c.black >= 99.5 && c.cyan + c.magenta + c.yellow < 0.5) return 'pure';
+    if (c.black >= 80 && c.cyan + c.magenta + c.yellow >= 30) return 'rich';
+    return null;
+  }
   function contains(o, i) { return o[0] <= i[0] + 0.01 && o[1] >= i[1] - 0.01 && o[2] >= i[2] - 0.01 && o[3] <= i[3] + 0.01; }
   A.contrastRatio = function (c1, c2) { var a = lum(c1), b = lum(c2); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
 
@@ -55,6 +66,7 @@
     if (a.ignore) for (i = 0; i < a.ignore.length; i++) ignore[a.ignore[i]] = true;
     var linked = [], checks = {}, skipped = 0, plates = { C: 0, M: 0, Y: 0, K: 0 }, spotsUsed = {}, edgeItems = 0, live = 0;
     // contrast (RGB documents): items in walk order = top to bottom; texts and opaque filled shapes under them
+    var blacks = [], inked = [], doBlack = cmyk && !(ignore.black_knockout && ignore.rich_black);
     var order = 0, texts = [], grounds = [], doContrast = (!cmyk || a.contrast === true) && a.contrast !== false && !ignore.low_contrast;
     // brand tokens (0.2.1): colours (swatch names or colour specs; tints of an allowed swatch pass), fonts, text sizes
     var tok = null, offs = [];
@@ -211,6 +223,8 @@
       try { if (it.opacity < 100 || String(it.blendingMode) !== 'BlendModes.NORMAL') hit('transparency', it, 'opacity ' + it.opacity + ', ' + String(it.blendingMode).replace('BlendModes.', '').toLowerCase()); } catch (e) {}
       if (t === 'PathItem') paint(it, it, false);
       else if (t === 'CompoundPathItem') { if (it.pathItems.length) paint(it, it.pathItems[0], false); }
+      if (doBlack && (t === 'PathItem' || t === 'CompoundPathItem')) blackPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
+      if (doBlack && (t === 'RasterItem' || t === 'PlacedItem')) inked.push({ n: order, b: it.geometricBounds });
       else if (t === 'GroupItem') { if (!it.pageItems.length) hit('empty_group', it); }
       else if (t === 'TextFrame') {
         live++;
@@ -225,6 +239,7 @@
           if (!(ca.size === 12 && /^MyriadPro-Regular$/.test(fname))) allDefault = false;
           if (minText && ca.size < minText && (small === null || ca.size < small)) small = ca.size;
           if (k === 0 || k === n - 1) paint(it, ca, true);
+          if (k === 0 && doBlack) { try { var bk = blackKind(ca.fillColor); if (bk) blacks.push({ n: order, it: it, b: it.geometricBounds, kind: bk, op: ca.overprintFill, what: 'text ' + (Math.round(ca.size * 10) / 10) + ' pt', size: ca.size }); } catch (e) {} }
           if (k === 0 && doContrast) { try { var tc = rgbOf(ca.fillColor); if (tc) texts.push({ n: order, it: it, b: it.geometricBounds, c: tc, size: ca.size }); } catch (e) {} }
         }
         if (small !== null) hit('small_text', it, small + ' pt');
@@ -251,6 +266,76 @@
         var ratio = A.contrastRatio(tx.c, bg), need = tx.size >= 18 ? 3 : 4.5;
         if (ratio < need) hit('low_contrast', tx.it, (Math.round(ratio * 100) / 100) + ':1 < ' + need + ':1 (WCAG AA)');
       }
+    }
+    // black_knockout: 100 K text <= 24 pt or strokes <= 2 pt that knock out of an inked object below (misregistration
+    // shows a white halo: set them to overprint); rich_black: rich black on text < 12 pt or strokes < 1 pt (blurs)
+    function blackPath(it, p) {
+      if (!p) return;
+      try {
+        if (p.filled) {
+          var fk = blackKind(p.fillColor);
+          if (fk !== 'pure' && !isWhite(p.fillColor)) inked.push({ n: order, b: it.geometricBounds }); // 100 K under 100 K: one plate
+        }
+        if (p.stroked && p.strokeWidth > 0) {
+          var sk = blackKind(p.strokeColor);
+          if (sk) blacks.push({ n: order, it: it, b: it.geometricBounds, kind: sk, op: p.strokeOverprint, what: 'stroke ' + p.strokeWidth + ' pt', stroke: p.strokeWidth });
+        }
+      } catch (e) {}
+    }
+    if (doBlack && blacks.length && blacks.length * (inked.length + 1) <= 2000000) {
+      for (i = 0; i < blacks.length; i++) {
+        var bl = blacks[i];
+        if (bl.kind === 'rich') { if ((bl.size !== undefined && bl.size < 12) || (bl.stroke !== undefined && bl.stroke < 1)) hit('rich_black', bl.it, bl.what + ' in rich black: blurs if the plates shift; use 100 K'); continue; }
+        if (bl.op || (bl.size !== undefined && bl.size > 24) || (bl.stroke !== undefined && bl.stroke > 2)) continue;
+        for (var ii = 0; ii < inked.length; ii++) if (inked[ii].n > bl.n && A.intersects(inked[ii].b, bl.b)) { hit('black_knockout', bl.it, bl.what + ' 100 K knocks out of colour: set it to overprint'); break; }
+      }
+    }
+    // trap (trap:true): edges Illustrator's Trap would trap, not covered by the "Traps" layer (runs Trap on a copy)
+    if (a.trap && cmyk && !ignore.trap && A.trapRun) trapCheck();
+    function trapCheck() {
+      var roots = [];
+      if (a.refs !== undefined && a.refs !== null) roots = A.refs(a.refs);
+      else {
+        var tl = A.topLevel(doc);
+        for (var k = 0; k < tl.length; k++) { if (onlyAb) { var b0 = null; try { b0 = A.vb(tl[k]); } catch (e) {} if (!b0 || !A.intersects(b0, onlyAb)) continue; } roots.push(tl[k]); }
+      }
+      if (!roots.length) return;
+      var w = a.trap === true ? 0.25 : A.u(a.trap);
+      var run = A.trapRun(roots, { width: w });
+      try {
+        var have = [], TL = A.findLayer(A.TRAPS);
+        if (TL) A.walk(function (it) { if (it.typename === 'PathItem' || it.typename === 'CompoundPathItem') have.push(it.geometricBounds); }, TL);
+        // a band counts as trapped when it lies within a band on the Traps layer (+/- tol: widths differ, and a thin
+        // part of a letter can get one merged band at one width and two at another)
+        var tol = w + 1.5, pairs = {}, keys = [];
+        for (var t = 0; t < run.traps.length; t++) {
+          var tb = run.traps[t].geometricBounds, covered = false;
+          for (var h = 0; h < have.length && !covered; h++) covered = have[h][0] - tol <= tb[0] && have[h][1] + tol >= tb[1] && have[h][2] + tol >= tb[2] && have[h][3] - tol <= tb[3];
+          if (covered) continue;
+          // the edge belongs to the topmost original under the band; the band outside it = spread, inside = choke.
+          // One line per pair of items (a word gives a band per letter)
+          var up = null, lo = null;
+          for (var l = 0; l < run.leaves.length; l++) {
+            var lf = run.leaves[l];
+            if (!A.intersects(lf.b, tb)) continue;
+            if (!up) up = lf; else { lo = lf; break; }
+          }
+          var dir = up && contains(up.b, tb) ? 'choke' : 'spread';
+          var key = (up ? up.n : '-') + '|' + (lo ? lo.n : '-') + '|' + dir, pr = pairs[key];
+          if (!pr) {
+            var col = ''; try { var tp = run.traps[t].typename === 'CompoundPathItem' ? run.traps[t].pathItems[0] : run.traps[t]; col = A.colorStr(tp.fillColor); } catch (e) {}
+            pr = pairs[key] = { up: up, lo: lo, dir: dir, col: col, n: 0 };
+            keys.push(key);
+          }
+          pr.n++;
+        }
+        for (var kk = 0; kk < keys.length; kk++) {
+          var q = pairs[keys[kk]];
+          var other = q.lo ? (q.lo.it.name || A.kindOf(q.lo.it.typename)) + ' ' + q.lo.it.uuid : 'the art below';
+          hit('trap', q.up ? q.up.it : null, q.dir + ' against ' + other + ' (' + q.n + ' band' + (q.n > 1 ? 's' : '') + ', trap ' + q.col + ')');
+        }
+        if (run.skipped && !ignore.trap) checks.trap_note = { severity: 'info', count: run.skipped, items: [], note: run.skipped + ' gradient/pattern/image item(s): Illustrator Trap leaves them out (path_ops trap_stroke, or the printer traps)' };
+      } finally { run.done(); }
     }
     function checkRes(it) {
       try {

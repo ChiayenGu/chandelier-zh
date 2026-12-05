@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Live checks for 0.4 look and print depth (needs a running Illustrator; works only in documents it creates, files in a
-// temp folder): effects (every type, clear), path_ops trap, swatches convert, export {output_intent}, preview
+// temp folder): effects (every type, clear), path_ops trap_stroke, swatches convert, export {output_intent}, preview
 // {reference} differences.   npm run build && node test/live-look.mjs   (ONLY=effects|print|diff runs one part)
 import { mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -47,14 +47,14 @@ if (part('print')) {
     { x: 130, y: 10, w: 40, h: 30, fill: 'cmyk(0,10,100,0)', stroke: 'gray(100)', name: 'stroked' },
   ] });
   await call('create_text', { text: 'Trap', x: 120, y: 80, font: 'Arial Bold', size: 18, fill: 'cmyk(0,10,100,0)', name: 'word' });
-  await call('path_ops', { op: 'trap', refs: ['name:light', 'name:stroked', 'name:word'], distance: 0.3 }, { check: (v, r) => {
+  await call('path_ops', { op: 'trap_stroke', refs: ['name:light', 'name:stroked', 'name:word'], distance: 0.3 }, { check: (v, r) => {
     assert(v.count === 3, 'trap returns the items');
     assert(/1 path\(s\) not trapped/.test(JSON.stringify(r.content)), 'stroked path skipped with a warning');
   } });
   await call('run_script', { code: 'var p = AIA.find("light"), t = AIA.find("word").textRange.characterAttributes; return [p.stroked, AIA.colorStr(p.strokeColor), p.strokeWidth, p.strokeOverprint, AIA.colorStr(t.strokeColor), t.strokeWeight, t.overprintStroke];' }, { check: (v) => {
     assert(JSON.stringify(v.result) === '[true,"cmyk(0,10,100,0)",0.6,true,"cmyk(0,10,100,0)",0.6,true]', 'trap stroke = own fill, 2 × width, overprint ' + JSON.stringify(v.result));
   } });
-  await call('batch', { steps: [{ tool: 'create_shape', args: { x: 0, y: 0, w: 5, h: 5, fill: 'cmyk(0,0,0,0)', name: 'tmp' } }, { tool: 'path_ops', args: { op: 'trap', refs: 'name:dark' } }, { tool: 'modify_items', args: { refs: 'name:nope', opacity: 50 } }], rollback: true }, { expectError: true });
+  await call('batch', { steps: [{ tool: 'create_shape', args: { x: 0, y: 0, w: 5, h: 5, fill: 'cmyk(0,0,0,0)', name: 'tmp' } }, { tool: 'path_ops', args: { op: 'trap_stroke', refs: 'name:dark' } }, { tool: 'modify_items', args: { refs: 'name:nope', opacity: 50 } }], rollback: true }, { expectError: true });
   await call('find_items', { name: 'dark' }, { check: (v) => assert(v.total === 1, 'rollback after trap keeps the trapped item (not "created")') });
   // output intent
   const pdf = join(dir, 'fogra.pdf');
