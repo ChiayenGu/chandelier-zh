@@ -181,7 +181,12 @@ Illustrator's Trap (quirk C36) on a copy of `refs` (e.g. "artboard:0") and puts 
 overprinting items, white and paper get none; text stays live; a re-run replaces the bands in that area; delete the
 layer to undo. `distance` = band width (default 0.25 pt), `tint` = share of the lighter ink in the band (0–1, default
 0.4). Gradients, patterns and images are left out (warning): `path_ops {op: "trap_stroke", refs, distance}` gives
-those a manual spread (an overprinting stroke of the item's own fill: trap the lighter colour into the darker); `swatches {action: "convert", mode: "cmyk" | "rgb" | "gray", refs?}`
+those a manual spread (an overprinting stroke of the item's own fill: trap the lighter colour into the darker).
+`path_ops {op: "black", refs, distance}` fixes what `black_knockout` finds: 100 K text ≤ 24 pt and 100 K strokes are
+set to overprint; a light text or shape lying wholly inside a rich-black shape gets a keep-away right under it (a
+100 K copy with a stroke 2 × `distance`, default 0.25 pt, named "keep-away"), so C, M and Y stop that far from its
+edge and a plate shift shows no colour fringe; a re-run replaces its keep-aways. Run it before `trap` (overprinting
+black needs no trap); `swatches {action: "convert", mode: "cmyk" | "rgb" | "gray", refs?}`
 converts colours through the document's profiles (no refs: the whole document, and its colour mode for cmyk / rgb);
 `export {format: "pdf", output_intent: "FOGRA39"}` sets the PDF/X output intent to an installed CMYK profile (name or
 part of it, or an .icc path; an ambiguous name lists the candidates). The CMYK numbers are not converted: the intent

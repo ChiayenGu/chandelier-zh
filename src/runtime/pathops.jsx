@@ -210,6 +210,60 @@
       if (run.skipped) A.warn(run.skipped + ' item(s) with a gradient, pattern or image get no trap from Illustrator: trap_stroke them, or leave it to the printer.');
       if (!out.length) A.warn('No traps needed: no abutting colours without a common ink (or they overprint).');
       return out.length ? A.outList(out) : { count: 0, items: [] };
+    } else if (op === 'black') {
+      // 100 K text <= 24 pt and 100 K strokes overprint (no white halo when plates shift); items lying inside a
+      // rich-black shape below them get a keep-away: a 100 K copy with a 2 x width stroke right under them, so only
+      // K reaches their edge (C, M, Y held back by "width")
+      var kw = a.distance === undefined ? 0.25 : A.u(a.distance), nOp = 0, nKeep = 0, nRep = 0;
+      var all = [], rich = [], n0 = 0;
+      // (keep-aways from an earlier run are left out: a re-run removes and remakes them)
+      function addAll(it) { if (it.name !== 'keep-away') all.push({ it: it, n: n0++ }); }
+      for (i = 0; i < items.length; i++) { addAll(items[i]); if (items[i].typename === 'GroupItem') A.walk(addAll, items[i]); }
+      var kinds = [];
+      for (i = 0; i < all.length; i++) {
+        var it = all[i].it, t = it.typename, p0 = t === 'CompoundPathItem' ? (it.pathItems.length ? it.pathItems[0] : null) : (t === 'PathItem' ? it : null);
+        if (p0 && p0.filled && A.blackKind(p0.fillColor) === 'rich') rich.push({ b: it.geometricBounds, n: all[i].n });
+        if (t === 'TextFrame') {
+          var tr = it.textRanges, done0 = false;
+          for (var c = 0; c < tr.length; c++) {
+            var ca = tr[c].characterAttributes;
+            if (A.blackKind(ca.fillColor) === 'pure' && ca.size <= 24 && !ca.overprintFill) { ca.overprintFill = true; done0 = true; }
+            if (ca.strokeWeight > 0 && A.blackKind(ca.strokeColor) === 'pure' && !ca.overprintStroke) { ca.overprintStroke = true; done0 = true; }
+          }
+          if (done0) { nOp++; out.push(it); }
+        } else if (p0 && p0.stroked && p0.strokeWidth > 0 && A.blackKind(p0.strokeColor) === 'pure' && !p0.strokeOverprint) {
+          var ps0 = t === 'CompoundPathItem' ? it.pathItems : [p0];
+          for (c = 0; c < ps0.length; c++) ps0[c].strokeOverprint = true;
+          nOp++; out.push(it);
+        }
+      }
+      // keep-away: a non-black text or filled shape wholly inside a rich-black shape that lies below it
+      function inside(o, b) { return o[0] <= b[0] + 0.01 && o[1] >= b[1] - 0.01 && o[2] >= b[2] - 0.01 && o[3] <= b[3] + 0.01; }
+      if (rich.length) for (i = 0; i < all.length; i++) {
+        var e = all[i], et = e.it.typename, eb = e.it.geometricBounds, col = null;
+        if (et === 'TextFrame') { try { col = e.it.textRanges[0].characterAttributes.fillColor; } catch (x) {} }
+        else if (et === 'PathItem' || et === 'CompoundPathItem') { var pp = et === 'PathItem' ? e.it : (e.it.pathItems.length ? e.it.pathItems[0] : null); if (pp && pp.filled) col = pp.fillColor; }
+        if (!col || A.blackKind(col)) continue;
+        var under = false;
+        // walk order runs top to bottom, so "below" = a later n
+        for (var r = 0; r < rich.length && !under; r++) under = rich[r].n > e.n && inside(rich[r].b, eb);
+        if (!under) continue;
+        // a re-run replaces the keep-away it made before (same parent, about the same bounds)
+        var sib = e.it.parent.pageItems;
+        for (var q = sib.length - 1; q >= 0; q--) {
+          var sb = sib[q].geometricBounds;
+          if (sib[q].name === 'keep-away' && Math.abs(sb[0] - eb[0]) <= 3 && Math.abs(sb[1] - eb[1]) <= 3 && Math.abs(sb[2] - eb[2]) <= 3 && Math.abs(sb[3] - eb[3]) <= 3) { sib[q].remove(); nRep++; }
+        }
+        var ka = e.it.duplicate(e.it, ElementPlacement.PLACEAFTER), K = A.color('cmyk(0,0,0,100)');
+        ka.name = 'keep-away';
+        if (et === 'TextFrame') { var kr = ka.textRange.characterAttributes; kr.fillColor = K; kr.strokeColor = K; kr.strokeWeight = 2 * kw; kr.overprintFill = false; kr.overprintStroke = false; }
+        else { var kps = et === 'CompoundPathItem' ? ka.pathItems : [ka]; for (c = 0; c < kps.length; c++) { kps[c].fillColor = K; kps[c].stroked = true; kps[c].strokeColor = K; kps[c].strokeWidth = 2 * kw; kps[c].strokeJoin = StrokeJoin.ROUNDENDJOIN; kps[c].fillOverprint = false; kps[c].strokeOverprint = false; } }
+        out.push(A.track(ka));
+        nKeep++;
+      }
+      if (!nOp && !nKeep) A.warn('Nothing to change: no 100 K text <= 24 pt or strokes knocking out, no light items inside rich black.');
+      else A.warn(nOp + ' item(s) set to overprint black, ' + nKeep + ' keep-away(s) under items in rich black' + (nRep ? ' (' + nRep + ' earlier replaced)' : '') + '.');
+      return out.length ? A.outList(out) : { count: 0, items: [] };
     } else if (op === 'trap_stroke') {
       // manual spread (0.4): an overprinting stroke in the item's own fill colour; the stroke is centred on the path, so
       // 2 x width puts "width" outside, into the colour below. Trap the lighter colour into the darker one.

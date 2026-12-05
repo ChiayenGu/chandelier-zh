@@ -56,6 +56,7 @@
     if (c.black >= 80 && c.cyan + c.magenta + c.yellow >= 30) return 'rich';
     return null;
   }
+  A.blackKind = blackKind;
   function contains(o, i) { return o[0] <= i[0] + 0.01 && o[1] >= i[1] - 0.01 && o[2] >= i[2] - 0.01 && o[3] <= i[3] + 0.01; }
   A.contrastRatio = function (c1, c2) { var a = lum(c1), b = lum(c2); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
 

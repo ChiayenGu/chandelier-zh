@@ -23,12 +23,14 @@ and gaps: [research/trapping.md](research/trapping.md).
 - [x] ✅ `preflight` (2026-12-05): `trap: true | width` = untrapped edges, one line per item pair with spread / choke
   and band count (Illustrator's Trap on a scratch copy; bands already on "Traps" count as done); `black_knockout`
   (100 K text ≤ 24 pt / strokes ≤ 2 pt knocking out of colour); `rich_black` (text < 12 pt / strokes < 1 pt);
-  `test/live-trap.mjs`. Rich-black hold-back of large areas: with step 4
+  `test/live-trap.mjs`
 - [x] ✅ Automatic traps (2026-12-05): `path_ops {op: "trap", refs, distance, tint}` = Illustrator's Trap on a copy,
   bands on a top layer "Traps" (unlocked, so it can be deleted), strokes outlined in the copy, overprinting items
   left out, a re-run replaces the bands in its area; text stays live; the old stroke spread is `trap_stroke`
   (gradients, images)
-- [ ] ⏳ Black overprint option (100 % K text and thin strokes) and rich-black keep-away
+- [x] ✅ Black (2026-12-05): `path_ops {op: "black", refs, distance}`: 100 K text ≤ 24 pt and 100 K strokes overprint;
+  a light text or shape inside rich black gets a "keep-away" (100 K copy with a 2 × width stroke right under it); a
+  re-run replaces them; live in `test/live-trap.mjs`
 - [ ] ⏳ Trap widths per process (offset, flexo, screen, digital = none) in the print-products guide and as presets;
   the guide asks whether the printer traps in-RIP (no double traps)
 - [ ] ⏳ Check traps visually: overprint simulation or separations in `preview`; `/Trapped` set right on PDF/X export

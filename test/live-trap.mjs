@@ -2,7 +2,8 @@
 // Live checks for trapping (needs a running Illustrator; works only in a document it creates): preflight {trap}
 // finds untrapped edges, black_knockout and rich_black; path_ops trap (Illustrator's Trap on a copy, quirk C36) puts
 // overprinting bands on layer "Traps", leaves the art (live text included) as it was, skips process bridges and
-// overprinting black, replaces its own traps on a re-run; trap_stroke stays the manual spread.
+// overprinting black, replaces its own traps on a re-run; trap_stroke stays the manual spread; black sets 100 K text
+// and strokes to overprint and puts a keep-away under light items inside rich black.
 //   npm run build && node test/live-trap.mjs   (SHOW=1 prints the preflight findings)
 import { connect, assert, txt } from './live-lib.mjs';
 
@@ -73,6 +74,21 @@ await call('path_ops', { op: 'trap', refs: 'name:green dot' }, { check: (v, r) =
 // trap_stroke is the manual spread
 await call('path_ops', { op: 'trap_stroke', refs: 'name:yellow dot', distance: 0.3 }, { check: (v) => assert(v.count === 1, 'trap_stroke') });
 await call('get_items', { refs: 'name:yellow dot' }, { check: (v) => assert(/0\.6/.test(JSON.stringify(v.items[0])), 'trap_stroke stroke 2 × width ' + JSON.stringify(v.items[0])) });
+
+// black: 100 K text overprints, white text inside rich black gets a keep-away; then nothing left for the checks
+await call('create_shape', { x: 160, y: 90, w: 130, h: 100, fill: 'cmyk(60,40,40,100)', stroke: 'none', name: 'rich bg' });
+await call('create_text', { text: 'WHITE', x: 175, y: 150, font: 'Arial Bold', size: 30, fill: 'cmyk(0,0,0,0)', name: 'white word' });
+await call('path_ops', { op: 'black', refs: 'artboard:0', distance: 0.3 }, { check: (v, r) => {
+  assert(/1 item\(s\) set to overprint black, 1 keep-away/.test(txt(r)), 'k text overprints, one keep-away ' + txt(r).slice(0, 300));
+} });
+await call('run_script', { code: [
+  'var k = AIA.find("k text").textRange.characterAttributes, w = AIA.find("white word"), ka = AIA.find("keep-away");',
+  'var kc = ka.textRange.characterAttributes;',
+  'return [k.overprintFill, ka.zOrderPosition === w.zOrderPosition - 1, AIA.colorStr(kc.fillColor), kc.strokeWeight, kc.overprintStroke];',
+].join('\n') }, { check: (v) => assert(JSON.stringify(v.result) === '[true,true,"cmyk(0,0,0,100)",0.6,false]', 'keep-away right under the word, 100 K, 2 × width, knocks out ' + JSON.stringify(v.result)) });
+await call('preflight', { ignore: ['trap'] }, { check: (v) => assert(!v.checks.black_knockout, 'no black_knockout after black ' + JSON.stringify(v.checks.black_knockout)) });
+await call('path_ops', { op: 'black', refs: 'artboard:0' }, { check: (v, r) => assert(/0 item\(s\) set to overprint black, 1 keep-away.*1 earlier replaced/.test(txt(r)), 'a re-run replaces its keep-away ' + txt(r).slice(0, 200)) });
+await call('find_items', { name: 'keep-away' }, { check: (v) => assert(v.total === 1, 'one keep-away after the re-run ' + v.total) });
 
 await call('documents', { action: 'close', discard: true });
 await done();

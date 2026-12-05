@@ -293,7 +293,7 @@ MVP-0's `inspect` became `document_info`. Create tools also take `items:[…]` f
 | 18 | `duplicate_items` | Offset copies, grids (rows × cols), **copy to other artboards at the same relative position** | 2 |
 | 19 | `arrange_items` | Group/ungroup, clipping mask, compound path, z-order, move into layer/group | 2 |
 | 20 | `align_items` | Align/distribute relative to selection, artboard or key object; fixed spacing | 2 |
-| 21 | `path_ops` | Pathfinder (unite, minus front, intersect, exclude, divide, trim, merge, crop), outline stroke, offset path, expand, create outlines; `trace` (Image Trace + expand, preset; 0.2.1); `trap` (2026-12-05: Illustrator's Trap on a copy → overprinting bands on layer "Traps", spread/choke by lightness, C36); `trap_stroke` (0.4: manual spread = an overprinting stroke of the item's own fill colour) | 2 |
+| 21 | `path_ops` | Pathfinder (unite, minus front, intersect, exclude, divide, trim, merge, crop), outline stroke, offset path, expand, create outlines; `trace` (Image Trace + expand, preset; 0.2.1); `trap` (2026-12-05: Illustrator's Trap on a copy → overprinting bands on layer "Traps", spread/choke by lightness, C36); `trap_stroke` (0.4: manual spread = an overprinting stroke of the item's own fill colour); `black` (2026-12-05: 100 K text ≤ 24 pt and strokes overprint, rich-black keep-away) | 2 |
 | 22 | `delete_items` | Delete by refs/query; returns count; refs that find nothing delete nothing (`not_found`, 0.5.2) | 2 |
 | 23 | `layers` | `list`, `add` (an existing layer just gets the props, 0.5.2), `update` (name, visible, locked, printable, colour), `remove`, `reorder`, sublayers | 2 |
 | 24 | `artboards` | `list`, `add`, `update`, `remove`, `activate`, `fit_to_art`, `grid_layout` — **top-left rect everywhere** | 2 |
