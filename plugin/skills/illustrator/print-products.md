@@ -29,6 +29,21 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
   of the trim; no frames close to the trim (a 1 mm cutting tolerance shows them uneven).
 - **File:** PDF/X-4 (or PDF/X-1a if the printer asks) with the bleed included; one page per artboard, in order.
   Crop marks only when the printer wants them.
+- **Black and traps:** always run `path_ops {op: "black"}` (small 100 K text and lines overprint; keep-away under light
+  items in rich black). Traps only after asking the printer "do you trap in the RIP?": most offset and digital
+  printers do, or need none, and a file trapped twice prints thick edges. When they want the file trapped, use their
+  width, else (in mm, `distance` is in session units):
+
+  | Process | Trap width |
+  |---|---|
+  | Digital, toner, inkjet (large format) | none |
+  | Sheet-fed offset | 0.05–0.1 mm (0.15–0.3 pt) |
+  | Web offset (newspapers, magazines) | 0.1–0.15 mm |
+  | Flexo (labels, packaging) | 0.1–0.25 mm (film, rough board: the upper end) |
+  | Screen printing (textiles, signs) | 0.25–0.5 mm |
+
+  `preflight {trap: width}` lists what needs it, `path_ops {op: "trap", refs: "artboard:N", distance}` adds it per
+  artboard (layer "Traps"); tell the printer the file is trapped.
 
 ## Cards and stationery
 

@@ -31,8 +31,10 @@ and gaps: [research/trapping.md](research/trapping.md).
 - [x] ✅ Black (2026-12-05): `path_ops {op: "black", refs, distance}`: 100 K text ≤ 24 pt and 100 K strokes overprint;
   a light text or shape inside rich black gets a "keep-away" (100 K copy with a 2 × width stroke right under it); a
   re-run replaces them; live in `test/live-trap.mjs`
-- [ ] ⏳ Trap widths per process (offset, flexo, screen, digital = none) in the print-products guide and as presets;
-  the guide asks whether the printer traps in-RIP (no double traps)
+- [x] ✅ Trap widths per process (2026-12-05): table in the `print-products` guide (digital none, sheet-fed offset
+  0.05–0.1 mm, web 0.1–0.15, flexo 0.1–0.25, screen 0.25–0.5) and the agent guide; ask the printer whether they trap
+  in the RIP first; `black` always. Presets as tool values dropped: the schema budget is nearly spent and a table
+  the agent reads does the same
 - [ ] ⏳ Check traps visually: overprint simulation or separations in `preview`; `/Trapped` set right on PDF/X export
 - [ ] ⏳ Live test (labelled document), unit tests for neutral density and bridge rules, guide, skill, plan, README
 
