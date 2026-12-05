@@ -28,7 +28,8 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
   tint over `tints[1]` (95 %) prints solid; per-process values in the `print-products` table; unit + live
 - [x] ✅ Four-colour text and greys (2026-12-05): `preflight` `multi_ink` (text < 12 pt / strokes < 1 pt in 3+ inks;
   C+M+Y greys without K); unit + live
-- [ ] ⏳ Duplicate spot names (`PANTONE 185 C` / `185 CV`: two plates for one ink)
+- [x] ✅ Duplicate spot names (2026-12-05): `preflight` `spot_duplicate` (case, spaces, PANTONE/PMS, paper suffix
+  ignored); unit + live
 - [ ] ⏳ PDF/X-1a or X-3 export with transparency: a warning (those versions flatten)
 - [ ] ⏳ Image profile mismatches (a CMYK image made for another press condition)
 - [ ] ⏳ Barcode / QR recipe (vector, K, quiet zone) + a check on `barcode*` / `qr*` items

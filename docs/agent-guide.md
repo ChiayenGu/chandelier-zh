@@ -110,7 +110,9 @@ The `recreate_design` MCP prompt walks through these steps.
   `limits.tints[0]` (3 %: drops out), or a single ink / spot tint over `tints[1]` (95 %) and under 100 (prints solid).
   The values per printing process are in the `print-products` guide's table. `multi_ink` = text under 12 pt or
   strokes under 1 pt in 3+ process inks (blurs when plates shift; rich black is `rich_black`), and greys built from
-  C+M+Y without K (shift colour: use K).
+  C+M+Y without K (shift colour: use K). `spot_duplicate` = spot swatches that name one ink twice (`PANTONE 185 C` /
+  `PANTONE 185 CV` / `pms185u`: case, spaces, PANTONE/PMS and the paper suffix ignored): two plates for one ink;
+  `swatches {action: "recolor", map}` onto one and remove the other.
 - `preview` shows what prints: non-printing layers (e.g. a photo placeholder) are hidden while it renders.
 - `preview` the hardest artboards (most rows, longest title, the last one), not only the first.
 - **One check call:** `preview {artboard: 0, reference, more: [7, 11], preflight: true, info: true}` returns the

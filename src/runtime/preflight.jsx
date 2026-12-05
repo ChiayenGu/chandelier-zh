@@ -5,7 +5,7 @@
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
     small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
-    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning', unsafe: 'warning', tint: 'warning', multi_ink: 'warning',
+    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning', unsafe: 'warning', tint: 'warning', multi_ink: 'warning', spot_duplicate: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -102,6 +102,11 @@
     return lo >= 10 && hi - lo <= 10;
   }
   A.inkCount = inkCount; A.cmyGrey = cmyGrey;
+  // one physical ink under two spot names ("PANTONE 185 C" / "PANTONE 185 CV" / "pms185c") makes two plates
+  A.spotKey = function (name) {
+    return String(name).toLowerCase().replace(/[\s_-]+/g, '').replace(/^(pantone|pms)/, '')
+      .replace(/(c|cv|cvc|cvu|cp|u|up|m|tcx|tpx|tpg)$/, '');
+  };
   // finishing / special plates by swatch or layer name: die lines (cut, crease, score, perforation) and other plates
   // (white ink, varnish, spot UV, foil, emboss); the printer's RIP finds them by spot name, so each must be a spot,
   // 100 %, set to overprint (or it knocks a line out of the art), and die lines strokes only
@@ -487,15 +492,18 @@
       } catch (e) {}
     }
     // spot inks: defined ones, used or not (only ColorModel.SPOT; registration and global process excluded: A2/B5)
-    var spotList = [];
+    var spotList = [], spotKeys = {}, spotOrder = [];
     for (i = 0; i < doc.spots.length; i++) {
       try {
         var sp = doc.spots[i];
         if (sp.colorType !== ColorModel.SPOT) continue;
         spotList.push(sp.name);
         hit('spot_color', null, sp.name + (spotsUsed[sp.name] ? ' (used)' : ' (defined, not used)'));
+        var sk = A.spotKey(sp.name);
+        if (sk && !/^(cutcontour|white|varnish)/.test(sk)) { if (!spotKeys[sk]) { spotKeys[sk] = []; spotOrder.push(sk); } spotKeys[sk].push(sp.name + (spotsUsed[sp.name] ? '' : ' (not used)')); }
       } catch (e) {}
     }
+    if (!ignore.spot_duplicate) for (i = 0; i < spotOrder.length; i++) if (spotKeys[spotOrder[i]].length > 1) hit('spot_duplicate', null, spotKeys[spotOrder[i]].join(' / ') + ': one ink, ' + spotKeys[spotOrder[i]].length + ' plates; merge them (swatches recolor) and remove the extra');
     if (live && !ignore.live_text) { checks.live_text = { severity: 'info', count: live, items: [], note: 'live (not outlined) text frames: fine for editable templates; outline them if the print shop needs it' }; }
     var summary = { errors: 0, warnings: 0, info: 0 };
     for (var key in checks) if (checks.hasOwnProperty(key)) {

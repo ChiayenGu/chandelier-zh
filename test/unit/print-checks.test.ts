@@ -52,3 +52,13 @@ describe('several inks (multi_ink)', () => {
     expect(A.cmyGrey(cmyk(5, 5, 5, 0))).toBe(false);
   });
 });
+
+describe('one ink under two spot names (spot_duplicate)', () => {
+  const { A } = loadRuntime();
+  it('ignores case, spaces, PANTONE/PMS and the paper suffix', () => {
+    expect(A.spotKey('PANTONE 185 C')).toBe(A.spotKey('PANTONE 185 CV'));
+    expect(A.spotKey('PANTONE 185 C')).toBe(A.spotKey('pms185u'));
+    expect(A.spotKey('PANTONE Reflex Blue C')).toBe(A.spotKey('Reflex Blue CVC'));
+    expect(A.spotKey('PANTONE 185 C')).not.toBe(A.spotKey('PANTONE 186 C'));
+  });
+});

@@ -122,6 +122,20 @@ await call('preflight', { limits: { ink: 0 } }, { check: (v) => {
 } });
 await call('delete_items', { refs: 'layer:Inks' });
 
+// ── spot_duplicate ──
+await call('batch', { steps: [
+  { tool: 'swatches', args: { action: 'add', kind: 'spot', name: 'PANTONE 185 C', color: 'cmyk(0,91,76,0)' } },
+  { tool: 'swatches', args: { action: 'add', kind: 'spot', name: 'PANTONE 185 CV', color: 'cmyk(0,91,76,0)' } },
+  { tool: 'create_shape', args: { x: 10, y: 330, w: 20, h: 20, fill: 'swatch:PANTONE 185 C', stroke: 'none', name: 'red spot', layer: 'Spots' } },
+] });
+await call('preflight', { limits: { ink: 0 } }, { check: (v) => {
+  show(v, 'spot_duplicate');
+  const d = JSON.stringify(v.checks.spot_duplicate ?? null);
+  assert(v.checks.spot_duplicate?.count === 1 && /PANTONE 185 C \/ PANTONE 185 CV \(not used\)/.test(d), 'two names, one ink ' + d);
+} });
+await call('delete_items', { refs: 'layer:Spots' });
+await call('swatches', { action: 'remove', names: ['PANTONE 185 C', 'PANTONE 185 CV'] });
+
 // ── unsafe, no guides: limits.safe (default 3 mm) from the trim ──
 await call('create_text', { text: 'edge', x: 4, y: 20, font: 'Arial', size: 10, fill: 'cmyk(0,0,0,100)', name: 'edge text' });
 await call('preflight', { limits: { ink: 0 } }, { check: (v) => {
