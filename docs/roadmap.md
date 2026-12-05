@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-02 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
+Last updated: 2026-12-05 · Legend: ✅ done · 🔄 in progress · ⏳ to do · ❓ needs decision · 🧊 later · ❌ rejected
 
 Current release: **0.8.0** (2026-12-03). What each release added and the dated log of every change:
 [CHANGELOG](../CHANGELOG.md). Known bugs and unverified parts: [bugs.md](bugs.md).
@@ -233,11 +233,11 @@ plugin brings. Found when the owner installed Chandelier on Codex and found no s
 ## Future 🧊
 
 - [ ] 🧊 UXP plugin transport when Illustrator UXP opens to third parties (~Q2 2027 beta, ~Q4 2027 GA)
-- [ ] 🧊 Recording: turn a session's tool calls into a reproducible `.jsx` build script
-- [ ] 🧊 Graphs from data; editing symbol contents
+- [ ] 🧊 Recording: turn a session's tool calls into a reproducible `.jsx` build script. On hold (owner, 2026-12-05)
+- [ ] 🧊 Graphs from data; editing symbol contents. Graphs on hold (owner, 2026-12-05)
 - [ ] 🧊 Arm D in the benchmarks: Adobe's official MCP when it ships in the stable app
 - [ ] 🧊 **Plan-then-run approval mode** — the agent sends a whole job as one plan, the designer approves it once, it
-  runs as one undo step ([proposal](research/plan-then-run.md)). On hold (owner, 2026-11-27): built on branch
+  runs as one undo step ([proposal](research/plan-then-run.md)). On hold (owner, 2026-11-27; again 2026-12-05): built on branch
   `future/plan-then-run`, not merged; open before a merge: a Windows live run (C31), elicitation in real clients, a
   panel card review, scene build / data_merge in approval mode, fingerprint cost at 5 000 items, bug #27
 
