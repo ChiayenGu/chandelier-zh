@@ -6,7 +6,12 @@
 // the print-product guides; without guides limits.safe from the trim); tint (inks under limits.tints[0] drop out, one
 // ink over tints[1] prints solid); multi_ink (small text and thin strokes in 3+ inks, CMY greys).
 //   npm run build && node test/live-print-checks.mjs   (SHOW=1 prints the findings)
-import { connect, assert } from './live-lib.mjs';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { connect, assert, txt } from './live-lib.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'aia-live-print-checks-'));
 
 const { call, done } = await connect('aia-live-print-checks');
 const show = (v, k) => { if (process.env.SHOW) console.log(k, JSON.stringify(v.checks[k] ?? null)); };
@@ -135,6 +140,12 @@ await call('preflight', { limits: { ink: 0 } }, { check: (v) => {
 } });
 await call('delete_items', { refs: 'layer:Spots' });
 await call('swatches', { action: 'remove', names: ['PANTONE 185 C', 'PANTONE 185 CV'] });
+
+// ── PDF/X-1a with transparency ──
+await call('create_shape', { x: 10, y: 360, w: 20, h: 20, fill: 'cmyk(0,100,0,0)', stroke: 'none', opacity: 50, name: 'half', layer: 'Glass' });
+await call('export', { format: 'pdf', preset: '[PDF/X-1a:2001]', path: join(dir, 'x1a.pdf') }, { check: (v, r) => assert(/flattens transparency/.test(txt(r)), 'X-1a + opacity warns ' + txt(r).slice(0, 300)) });
+await call('export', { format: 'pdf', path: join(dir, 'x4.pdf') }, { check: (v, r) => assert(!/flattens/.test(txt(r)), 'X-4 does not warn') });
+await call('delete_items', { refs: 'layer:Glass' });
 
 // ── unsafe, no guides: limits.safe (default 3 mm) from the trim ──
 await call('create_text', { text: 'edge', x: 4, y: 20, font: 'Arial', size: 10, fill: 'cmyk(0,0,0,100)', name: 'edge text' });

@@ -164,6 +164,8 @@ Returns {files:[{path, artboards, bytes, pages?, pdfx?, output_intent?, trapped?
         }
       }
       if (bleed && !(bleed.left || bleed.top || bleed.right || bleed.bottom)) bleed = null;
+      const preset = a.preset ?? '[PDF/X-4:2008]';
+      if (P.transparent && /X-1a|X-3|PDF\/X-1|PDF\/X-3/i.test(preset)) warnings.push(`${P.transparent} item(s) with opacity or a blend mode: ${preset} flattens transparency (text near it may be rasterised or stitched). Use PDF/X-4 unless the printer insists; then check the PDF at 400 %.`);
       if (P.variable_fonts.length) warnings.push(`Variable fonts in use (${P.variable_fonts.join(', ')}): Illustrator names their instances after the default instance in PDFs (B10). Check the fonts in the PDF; outline the text if a print shop rejects it.`);
     }
     const dir = join(tmp, `export${++n}`);

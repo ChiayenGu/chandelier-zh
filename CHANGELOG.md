@@ -371,3 +371,4 @@ One row per change, oldest first, kept since the project started (2026-11-22). N
 | 2026-12-05 | Print check 5: `preflight` `tint` (inks under `limits.tints[0]` drop out, one ink over `tints[1]` prints solid), per-process `tints` column and a flexo example in the `print-products` guide; unit `print-checks.test.ts`, live `test/live-print-checks.mjs`; all five high-priority print checks done |
 | 2026-12-05 | Print check 6: `preflight` `multi_ink` (small text and thin strokes in 3+ inks; C+M+Y greys); roadmap: medium and low print items split one per line; unit + live |
 | 2026-12-05 | Print check 7: `preflight` `spot_duplicate` (one ink under two spot names); unit + live |
+| 2026-12-05 | Print check 8: `export` warns when a PDF/X-1a or X-3 preset flattens items with opacity or a blend mode; live |

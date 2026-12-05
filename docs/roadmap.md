@@ -30,7 +30,8 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
   C+M+Y greys without K); unit + live
 - [x] ✅ Duplicate spot names (2026-12-05): `preflight` `spot_duplicate` (case, spaces, PANTONE/PMS, paper suffix
   ignored); unit + live
-- [ ] ⏳ PDF/X-1a or X-3 export with transparency: a warning (those versions flatten)
+- [x] ✅ PDF/X-1a or X-3 export with transparency (2026-12-05): `export` warns (count of items with opacity or a blend;
+  live effects can't be read); live
 - [ ] ⏳ Image profile mismatches (a CMYK image made for another press condition)
 - [ ] ⏳ Barcode / QR recipe (vector, K, quiet zone) + a check on `barcode*` / `qr*` items
 - [ ] ⏳ Low: printer's marks beyond crop marks (registration marks, colour bar)

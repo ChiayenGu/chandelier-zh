@@ -56,6 +56,12 @@
     return { prev: prev };
   };
   // first step: what will be exported, and what we know about bleed
+  // items with opacity or a blend mode (a PDF/X-1a or X-3 export flattens them); live effects can't be read
+  function transparent() {
+    var n = 0;
+    A.walk(function (it) { try { if (it.opacity < 100 || String(it.blendingMode) !== 'BlendModes.NORMAL') n++; } catch (e) {} });
+    return n;
+  }
   // the document carries traps: a visible, printing "Traps" layer (path_ops trap) with bands on it
   function trapped(doc) {
     var L = null;
@@ -71,7 +77,7 @@
     var path = null;
     try { if (String(doc.path) !== '') path = doc.fullName.fsName; } catch (e) {}
     return { doc: doc.name, path: path, saved: doc.saved, all: idx.length === doc.artboards.length, boards: boards,
-      bleed: A.metaGet ? A.metaGet('bleed', doc) : null, variable_fonts: a.format === 'pdf' ? variableFonts() : [], trapped: trapped(doc) };
+      bleed: A.metaGet ? A.metaGet('bleed', doc) : null, variable_fonts: a.format === 'pdf' ? variableFonts() : [], trapped: trapped(doc), transparent: a.format === 'pdf' ? transparent() : 0 };
   };
 
   function scaleOpts(o, a) {

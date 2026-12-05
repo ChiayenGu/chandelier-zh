@@ -112,7 +112,9 @@ The `recreate_design` MCP prompt walks through these steps.
   strokes under 1 pt in 3+ process inks (blurs when plates shift; rich black is `rich_black`), and greys built from
   C+M+Y without K (shift colour: use K). `spot_duplicate` = spot swatches that name one ink twice (`PANTONE 185 C` /
   `PANTONE 185 CV` / `pms185u`: case, spaces, PANTONE/PMS and the paper suffix ignored): two plates for one ink;
-  `swatches {action: "recolor", map}` onto one and remove the other.
+  `swatches {action: "recolor", map}` onto one and remove the other. An `export` with a PDF/X-1a or X-3 preset
+  warns when items have opacity or a blend mode (those versions flatten; text near them may be rasterised); keep
+  PDF/X-4 unless the printer asks.
 - `preview` shows what prints: non-printing layers (e.g. a photo placeholder) are hidden while it renders.
 - `preview` the hardest artboards (most rows, longest title, the last one), not only the first.
 - **One check call:** `preview {artboard: 0, reference, more: [7, 11], preflight: true, info: true}` returns the
