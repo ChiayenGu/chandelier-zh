@@ -5,7 +5,7 @@
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
     small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
-    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning',
+    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning', unsafe: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -89,6 +89,9 @@
     var lim = a.limits || {}, inkMax = lim.ink === undefined ? 300 : lim.ink; // total ink; 0 = off
     // reversed: light text (< revPt) or strokes (< revLine) on a ground of >= 100 % ink fill in and fringe
     var revPt = lim.reversed === undefined ? 7 : lim.reversed, revLine = lim.reversed_line === undefined ? 0.3 : lim.reversed_line;
+    // unsafe: text and items named logo / qr / barcode outside the safe area or across a fold ("Print guides" layer of
+    // the print-product recipe), else closer than limits.safe (session units, default 3 mm) to the trim
+    var safeM = lim.safe === undefined ? 3 * 72 / 25.4 : A.u(lim.safe), keepIn = [];
     var doRev = cmyk && !ignore.reversed && (revPt > 0 || revLine > 0), lights = [], solids = [];
     var blacks = [], inked = [], doBlack = cmyk && !(ignore.black_knockout && ignore.rich_black);
     var order = 0, texts = [], grounds = [], doContrast = (!cmyk || a.contrast === true) && a.contrast !== false && !ignore.low_contrast;
@@ -267,6 +270,7 @@
       try { if (it.opacity < 100 || String(it.blendingMode) !== 'BlendModes.NORMAL') hit('transparency', it, 'opacity ' + it.opacity + ', ' + String(it.blendingMode).replace('BlendModes.', '').toLowerCase()); } catch (e) {}
       if (t === 'PathItem') paint(it, it, false);
       else if (t === 'CompoundPathItem') { if (it.pathItems.length) paint(it, it.pathItems[0], false); }
+      if (!ignore.unsafe && ((t === 'TextFrame' && it.contents.length) || /logo|qr|barcode/i.test(it.name || ''))) keepIn.push(it);
       if (doRev && (t === 'PathItem' || t === 'CompoundPathItem')) revPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
       if (doBlack && (t === 'PathItem' || t === 'CompoundPathItem')) blackPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
       if (doBlack && (t === 'RasterItem' || t === 'PlacedItem')) inked.push({ n: order, b: it.geometricBounds });
@@ -321,6 +325,44 @@
         if (p.filled && (it.typename === 'CompoundPathItem' || p.closed)) { var gt = tac(p.fillColor); if (gt !== null) solids.push({ n: order, b: it.geometricBounds, ink: gt }); }
         if (revLine > 0 && p.stroked && p.strokeWidth > 0 && p.strokeWidth < revLine) { var st = tac(p.strokeColor); if (st !== null && st <= 30) lights.push({ n: order, it: it, b: it.geometricBounds, ink: st, what: 'stroke ' + (Math.round(p.strokeWidth * 100) / 100) + ' pt < ' + revLine + ' pt' }); }
       } catch (e) {}
+    }
+    if (keepIn.length) safeCheck();
+    function safeCheck() {
+      var safes = [], folds = [], zones = [], GL = null;
+      try { GL = A.findLayer('Print guides'); } catch (e) {}
+      if (GL) A.walk(function (g) {
+        var nm = g.name || '', b = g.geometricBounds;
+        if (/^Safe area/.test(nm)) safes.push(b);
+        else if (/^(Fold|Spine)/.test(nm)) folds.push({ b: b, nm: nm });
+        else if (/^(Wire-O zone|Hidden in the base|Hinge|Hanger|Grommet)/.test(nm)) zones.push({ b: b, nm: nm.replace(/ \(.*$/, '') });
+      }, GL);
+      var tol = 0.5;
+      function inside(o, i) { return o[0] - tol <= i[0] && o[1] + tol >= i[1] && o[2] + tol >= i[2] && o[3] - tol <= i[3]; }
+      function label(it) { return it.typename === 'TextFrame' ? 'text "' + String(it.contents).replace(/[\r\n]+/g, ' ').slice(0, 24) + '"' : (it.name || A.kindOf(it.typename)); }
+      for (var q = 0; q < keepIn.length; q++) {
+        var it = keepIn[q], b = it.geometricBounds, why = null, k;
+        for (k = 0; k < folds.length; k++) {
+          var f = folds[k].b, vert = Math.abs(f[2] - f[0]) < 0.01;
+          if (vert ? (b[0] < f[0] - tol && b[2] > f[0] + tol && b[3] < f[1] && b[1] > f[3]) : (b[3] < f[1] - tol && b[1] > f[1] + tol && b[0] < f[2] && b[2] > f[0])) { why = 'crosses the ' + folds[k].nm.toLowerCase(); break; }
+        }
+        if (why) { /* a fold says more */ } else if (safes.length) {
+          var touch = false, ok = false;
+          for (k = 0; k < safes.length; k++) if (A.intersects(safes[k], b)) { touch = true; if (inside(safes[k], b)) ok = true; }
+          if (!ok) {
+            // items wholly off every safe area on an artboard without one are not ours to judge (other pages)
+            var onAb = false; for (k = 0; k < abs.length; k++) if (A.intersects(abs[k], b)) onAb = true;
+            if (touch || onAb) why = touch ? 'crosses the safe area line' : 'outside the safe area';
+          }
+        } else if (safeM > 0) {
+          for (k = 0; k < abs.length; k++) {
+            var r = abs[k];
+            if (!A.intersects(r, b)) continue;
+            if (b[0] < r[0] + safeM - tol || b[1] > r[1] - safeM + tol || b[2] > r[2] - safeM + tol || b[3] < r[3] + safeM - tol) { why = 'closer than ' + (Math.round(safeM / 72 * 25.4 * 10) / 10) + ' mm to the trim'; break; }
+          }
+        }
+        if (!why) for (k = 0; k < zones.length; k++) if (A.intersects(zones[k].b, b)) { why = 'in the ' + zones[k].nm + ' (keep clear)'; break; }
+        if (why) hit('unsafe', it, label(it) + ' ' + why);
+      }
     }
     if (doRev && lights.length && lights.length * (solids.length + 1) <= 2000000) {
       for (i = 0; i < lights.length; i++) {

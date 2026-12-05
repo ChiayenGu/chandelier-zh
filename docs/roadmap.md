@@ -22,7 +22,8 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
   fix: new `modify_items {overprint}`; live `test/live-print-checks.mjs`
 - [x] ✅ Reversed (2026-12-05): `preflight` `reversed`: light text < `limits.reversed` (7 pt) and strokes <
   `reversed_line` (0.3 pt) on a ≥ 100 % ink shape below; per-process values in the `print-products` table; live
-- [ ] ❓ Safe area: text and logos within the safe margin of the trim or across folds (`print-product` guides)
+- [x] ✅ Safe area (2026-12-05): `preflight` `unsafe`: text and `logo*` / `qr*` / `barcode*` items outside the recipe's
+  safe areas, across folds or spines, in keep-clear zones; without guides `limits.safe` (3 mm) from the trim; live
 - [ ] ❓ Tint limits: tints under ~3–5 % (drop out) or over ~95 % (fill in), per process
 - [ ] ❓ Medium: four-colour text and greys, duplicate spot names, barcode/QR recipe + check, PDF/X-1a + transparency
   warning, image profile mismatches

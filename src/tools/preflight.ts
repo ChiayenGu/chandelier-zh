@@ -8,13 +8,13 @@ import { J } from './types.js';
 import { refSchema } from './common.js';
 
 const CATS = ['missing_font', 'broken_link', 'rgb_in_cmyk', 'overset_text', 'white_overprint', 'registration_color', 'low_res', 'empty_text', 'default_text',
-  'off_artboard', 'small_text', 'variable_font', 'hairline', 'no_bleed', 'low_contrast', 'off_token', 'trap', 'black_knockout', 'rich_black', 'ink_limit', 'special_plate', 'reversed', 'spot_color', 'overprint', 'transparency', 'live_text', 'empty_group'] as const;
+  'off_artboard', 'small_text', 'variable_font', 'hairline', 'no_bleed', 'low_contrast', 'off_token', 'trap', 'black_knockout', 'rich_black', 'ink_limit', 'special_plate', 'reversed', 'unsafe', 'spot_color', 'overprint', 'transparency', 'live_text', 'empty_group'] as const;
 
 export const preflight: ToolDef = {
   name: 'preflight',
   description: `Print checks of the active document in one pass; hidden items and hidden/non-printing layers are skipped (skipped_non_printing) unless include_non_printing.
 errors: missing_font, broken_link, rgb_in_cmyk (paths, text, images), overset_text, white_overprint ·
-warnings: registration_color, low_res (< min_dpi 300), empty_text, default_text (unnamed 12 pt Myriad), off_artboard, small_text (< min_text_pt 5), variable_font (PDFs misname its instances: swap or outline), hairline (< hairline_pt 0.25), no_bleed (art at the edge, no bleed), low_contrast (WCAG AA; RGB documents or contrast:true), off_token (outside tokens {colors, fonts, sizes}), black_knockout (100 K text/strokes knocking out of colour), rich_black (small), ink_limit (C+M+Y+K > limits.ink, default 300), special_plate (die/white/varnish/foil: spot, 100 %, overprint), reversed (light text < limits.reversed 7 pt, strokes < reversed_line 0.3 on ≥ 100 % ink), trap (trap: true|width: untrapped edges; runs Trap on a copy) ·
+warnings: registration_color, low_res (< min_dpi 300), empty_text, default_text (unnamed 12 pt Myriad), off_artboard, small_text (< min_text_pt 5), variable_font (PDFs misname its instances: swap or outline), hairline (< hairline_pt 0.25), no_bleed (art at the edge, no bleed), low_contrast (WCAG AA; RGB documents or contrast:true), off_token (outside tokens {colors, fonts, sizes}), black_knockout (100 K text/strokes knocking out of colour), rich_black (small), ink_limit (C+M+Y+K > limits.ink, default 300), special_plate (die/white/varnish/foil: spot, 100 %, overprint), reversed (light text < limits.reversed 7 pt, strokes < reversed_line 0.3 on ≥ 100 % ink), unsafe (text/logo* off "Print guides" safe areas, across folds; else < limits.safe 3 mm from trim), trap (trap: true|width: untrapped edges; runs Trap on a copy) ·
 info: spot_color (real spots only), overprint, transparency, live_text, empty_group.
 Also inks (plates, spots) and the bleed. ignore: categories; max_items per category (20); artboard or refs: only those items.`,
   shape: {
@@ -28,7 +28,7 @@ Also inks (plates, spots) and the bleed. ignore: categories; max_items per categ
     max_items: z.number().min(0).max(500).optional(),
     contrast: z.boolean().optional(),
     trap: z.union([z.boolean(), z.number().positive()]).optional(),
-    limits: z.object({ ink: z.number().min(0).optional(), reversed: z.number().min(0).optional(), reversed_line: z.number().min(0).optional() }).optional(),
+    limits: z.object({ ink: z.number().min(0).optional(), reversed: z.number().min(0).optional(), reversed_line: z.number().min(0).optional(), safe: z.number().min(0).optional() }).optional(),
     tokens: z.object({ colors: z.array(z.string()).optional(), fonts: z.array(z.string()).optional(), sizes: z.array(z.number()).optional() }).optional(),
   },
   step: (a) => ({ cmd: 'preflight', args: a }),

@@ -2,7 +2,8 @@
 // Live checks for the print checks beyond trapping (needs a running Illustrator; works only in a document it creates):
 // preflight ink_limit (total ink, limits.ink; global swatch tints); special_plate (die / varnish / foil swatches and
 // layers: spot, 100 %, overprint, die lines as strokes) and modify_items {overprint} as its fix; reversed (light
-// small text and thin strokes on >= 100 % ink, limits.reversed / reversed_line).
+// small text and thin strokes on >= 100 % ink, limits.reversed / reversed_line); unsafe (safe areas and folds of
+// the print-product guides; without guides limits.safe from the trim).
 //   npm run build && node test/live-print-checks.mjs   (SHOW=1 prints the findings)
 import { connect, assert } from './live-lib.mjs';
 
@@ -85,5 +86,30 @@ await call('preflight', { limits: { ink: 0, reversed: 10, reversed_line: 0.6 } }
   assert(JSON.stringify(names) === '["hairline white","line white","white 6","white 9"]', 'flexo limits (10 pt, 0.6 pt) ' + JSON.stringify(names));
 } });
 
+// ── unsafe, no guides: limits.safe (default 3 mm) from the trim ──
+await call('create_text', { text: 'edge', x: 4, y: 20, font: 'Arial', size: 10, fill: 'cmyk(0,0,0,100)', name: 'edge text' });
+await call('preflight', { limits: { ink: 0 } }, { check: (v) => {
+  show(v, 'unsafe');
+  const names = (v.checks.unsafe?.items ?? []).map((i) => i.name);
+  assert(names.includes('edge text') && !names.includes('white 9'), 'text 4 pt from the trim is unsafe ' + JSON.stringify(v.checks.unsafe));
+} });
+await call('preflight', { limits: { ink: 0, safe: 0 } }, { check: (v) => assert(!(v.checks.unsafe?.items ?? []).some((i) => i.name === 'edge text'), 'safe 0 turns the fallback off') });
+await call('documents', { action: 'close', discard: true });
+
+// ── unsafe with the print-product guides: a tri-fold ──
+await call('documents', { action: 'new', width: 297, height: 210, units: 'mm', title: 'aia-print-checks-fold' });
+await call('run_script', { recipe: 'print-product', args: [{ product: 'trifold-a4' }] });
+await call('create_text', { items: [
+  { text: 'inside', x: 12, y: 40, font: 'Arial', size: 12, fill: 'cmyk(0,0,0,100)', name: 'safe text' },
+  { text: 'across the fold here', x: 80, y: 80, font: 'Arial', size: 14, fill: 'cmyk(0,0,0,100)', name: 'fold text' },
+  { text: 'near trim', x: 1, y: 120, font: 'Arial', size: 12, fill: 'cmyk(0,0,0,100)', name: 'trim text' },
+] });
+await call('preflight', { limits: { ink: 0 } }, { check: (v) => {
+  show(v, 'unsafe');
+  const by = Object.fromEntries((v.checks.unsafe?.items ?? []).map((i) => [i.name, i.detail]));
+  assert(!by['safe text'], 'text inside a panel is fine ' + JSON.stringify(by));
+  assert(/crosses the fold/.test(by['fold text'] ?? ''), 'text across the fold ' + JSON.stringify(by));
+  assert(/safe area/.test(by['trim text'] ?? ''), 'text over the safe line ' + JSON.stringify(by));
+} });
 await call('documents', { action: 'close', discard: true });
 await done();

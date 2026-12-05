@@ -36,7 +36,10 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
   (die lines) is filled; also art in process colour on a layer named like one. Fix with
   `modify_items {refs, overprint: "stroke"}` (or "fill"/"both") and the printer's spot swatch name. `reversed`: light
   text under `reversed` pt or strokes under `reversed_line` pt on a ground of ≥ 100 % ink fill in and fringe: make
-  them larger or bolder, or the ground one ink.
+  them larger or bolder, or the ground one ink. `unsafe`: text and items named `logo*`, `qr*`, `barcode*` outside the
+  safe areas or across a fold or spine of the "Print guides" layer, or in a keep-clear zone (wire-o, hinge, hidden
+  base, hanger, grommet); without guides, closer than `limits.safe` (session units, default 3 mm) to the trim. Name
+  logos `logo …` so they are checked.
 
   | Process / paper | `ink` (%) | `reversed` (pt) | `reversed_line` (pt) |
   |---|---|---|---|
