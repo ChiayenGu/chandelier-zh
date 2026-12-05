@@ -171,7 +171,7 @@ Then ask your agent for something (see [what you can ask](#what-you-can-ask)).
 - **Print-ready.** CMYK documents with real bleed, global process and spot swatches, paragraph and character styles,
   PDF/X-4 export with exact trim and bleed boxes and output intents (FOGRA39, GRACoL…), automatic traps (Illustrator's Trap: spread or
   choke where inks meet) and black overprint, colour conversion. `preflight` checks what matters (RGB in CMYK, missing fonts, overset text, hairlines, low-res images,
-  white overprint, small black knocking out of colour, untrapped edges…), skips non-printing layers, and can check brand rules (allowed colours, fonts, sizes; contrast).
+  white overprint, small black knocking out of colour, untrapped edges, total ink, die lines and finishing plates, small reversed text, the safe area and folds, tints that don't print…), skips non-printing layers, and can check brand rules (allowed colours, fonts, sizes; contrast).
 - **Print products, set up right.** Requirements for 34 products — business cards, postcards, flyers, letterhead,
   booklets, tri- and bi-folds, posters, roll-ups, banners, calendars, stickers, sticker sheets, roll labels, door hangers, table tents, perfect-bound covers: trim, bleed,
   safe area, ppi, folds, page counts — and one call that sets each up: named artboards, non-printing guides (safe area,

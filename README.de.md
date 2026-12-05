@@ -144,7 +144,7 @@ Node-Version, kleinere Werkzeugliste, Debug-Log, Build aus dem Quellcode: [Setup
 - **Druckfertig.** CMYK-Dokumente mit echtem Anschnitt, globale Prozess- und Volltonfarbfelder, Absatz- und
   Zeichenformate, PDF/X-4-Export mit exaktem Endformat- und Anschnittrahmen und Output-Intents (FOGRA39, GRACoL…),
   automatische Überfüllung (Illustrators Trap) und überdruckendes Schwarz, Farbkonvertierung. `preflight` prüft, was zählt (RGB in CMYK, fehlende Schriften, Übersatz, Haarlinien,
-  niedrig aufgelöste Bilder, überdruckendes Weiß, aussparendes Schwarz, fehlende Überfüllungen…), und kann Markenregeln prüfen.
+  niedrig aufgelöste Bilder, überdruckendes Weiß, aussparendes Schwarz, fehlende Überfüllungen, Gesamtfarbauftrag, Stanzkonturen und Veredelungsformen, kleine negative Schrift, Sicherheitsabstand und Falze, nicht druckbare Tonwerte…), und kann Markenregeln prüfen.
 - **Drucksachen richtig angelegt.** Vorgaben für 34 Produkte — Visitenkarten, Postkarten, Flyer, Briefbogen,
   Broschüren, Wickel- und Einbruchfalzflyer, Plakate, Roll-ups, Banner, Kalender, Aufkleber, Aufkleberbögen,
   Rollenetiketten, Türhänger, Tischaufsteller, Umschläge für Klebebindung: Endformat, Anschnitt, Sicherheitsabstand, ppi, Falze, Seitenzahl — und ein Aufruf, der alles anlegt:

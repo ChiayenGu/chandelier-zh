@@ -10,7 +10,7 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 
 ## Open
 
-### More print checks (owner 2026-12-05: all five high ones, one by one, through the skill)
+### More print checks (owner 2026-12-05: all five high ones, one by one, through the skill) — high ones done
 
 What printers' preflight rejects beyond trapping: [research/print-requirements.md](research/print-requirements.md).
 
@@ -24,7 +24,8 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
   `reversed_line` (0.3 pt) on a ≥ 100 % ink shape below; per-process values in the `print-products` table; live
 - [x] ✅ Safe area (2026-12-05): `preflight` `unsafe`: text and `logo*` / `qr*` / `barcode*` items outside the recipe's
   safe areas, across folds or spines, in keep-clear zones; without guides `limits.safe` (3 mm) from the trim; live
-- [ ] ❓ Tint limits: tints under ~3–5 % (drop out) or over ~95 % (fill in), per process
+- [x] ✅ Tint limits (2026-12-05): `preflight` `tint`: an ink under `limits.tints[0]` (3 %) drops out, one ink or a spot
+  tint over `tints[1]` (95 %) prints solid; per-process values in the `print-products` table; unit + live
 - [ ] ❓ Medium: four-colour text and greys, duplicate spot names, barcode/QR recipe + check, PDF/X-1a + transparency
   warning, image profile mismatches
 - [ ] 🧊 Low: printer's marks beyond crop marks, a separations view, imposition signatures

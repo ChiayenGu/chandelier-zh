@@ -144,7 +144,7 @@ lista de herramientas reducida, registro de depuración, compilar desde el códi
 - **Listo para imprenta.** Documentos CMYK con sangrado real, muestras globales de cuatricromía y tintas planas, estilos
   de párrafo y carácter, exportación PDF/X-4 con cajas de corte y sangrado exactas e intents de salida (FOGRA39,
   GRACoL…), reventados automáticos (Trap de Illustrator) y negro en sobreimpresión, conversión de color. `preflight` comprueba lo importante (RGB en CMYK, fuentes ausentes, texto
-  desbordado, líneas finas, imágenes de baja resolución, blanco en sobreimpresión, negro calado sobre color, bordes sin reventar…) y puede verificar reglas de marca.
+  desbordado, líneas finas, imágenes de baja resolución, blanco en sobreimpresión, negro calado sobre color, bordes sin reventar, carga total de tinta, troqueles y planchas de acabado, texto calado pequeño, zona segura y pliegues, tramas que no se imprimen…) y puede verificar reglas de marca.
 - **Productos de imprenta bien preparados.** Requisitos de 34 productos — tarjetas de visita, postales, flyers, papel
   membretado, folletos, trípticos y dípticos, pósteres, roll-ups, lonas, calendarios, pegatinas, hojas de pegatinas,
   etiquetas en rollo, colgadores de puerta, displays de mesa, cubiertas para encuadernación rústica: formato, sangrado, zona segura, ppi, pliegues, número de páginas — y una llamada que lo prepara:

@@ -5,7 +5,7 @@
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
     small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
-    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning', unsafe: 'warning',
+    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning', unsafe: 'warning', tint: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -69,12 +69,32 @@
     return null;
   }
   A.tac = tac;
+  // tints that don't print as drawn: any ink above 0 and below lo % drops out; a single ink (or spot tint) above hi %
+  // and below 100 prints solid. Returns a reason or null
+  function tintIssue(c, lo, hi) {
+    if (!c) return null;
+    var t = c.typename, v, k;
+    if (t === 'SpotColor') {
+      try { if (c.spot.colorType === ColorModel.REGISTRATION) return null; } catch (e) {}
+      if (c.tint > 0 && c.tint < lo) return 'tint ' + Math.round(c.tint * 10) / 10 + ' % < ' + lo + ' %: drops out';
+      if (hi < 100 && c.tint > hi && c.tint < 100) return 'tint ' + Math.round(c.tint * 10) / 10 + ' % > ' + hi + ' %: prints solid';
+      return null;
+    }
+    var inks = t === 'CMYKColor' ? [['C', c.cyan], ['M', c.magenta], ['Y', c.yellow], ['K', c.black]] : (t === 'GrayColor' ? [['K', c.gray]] : null);
+    if (!inks) return null;
+    var used = [];
+    for (k = 0; k < inks.length; k++) if (inks[k][1] > 0.05) used.push(inks[k]);
+    for (k = 0; k < used.length; k++) { v = used[k][1]; if (v < lo) return used[k][0] + ' ' + Math.round(v * 10) / 10 + ' % < ' + lo + ' %: drops out'; }
+    if (used.length === 1 && hi < 100 && used[0][1] > hi && used[0][1] < 99.95) return used[0][0] + ' ' + Math.round(used[0][1] * 10) / 10 + ' % > ' + hi + ' %: prints solid';
+    return null;
+  }
+  A.tintIssue = tintIssue;
   // finishing / special plates by swatch or layer name: die lines (cut, crease, score, perforation) and other plates
   // (white ink, varnish, spot UV, foil, emboss); the printer's RIP finds them by spot name, so each must be a spot,
   // 100 %, set to overprint (or it knocks a line out of the art), and die lines strokes only
-  var PLATE = /^(cut ?contour|thru ?cut|kiss ?cut|die ?(line|cut)?|cut(ting)?( ?line)?|crease|creasing|score|perf(oration)?|white( ?ink)?|varnish|spot ?uv|uv ?(varnish|lack)?|foil|emboss|deboss|lack)\b/i;
+  var PLATE = /^(cut[ _-]?contour|thru[ _-]?cut|kiss[ _-]?cut|die[ _-]?(line|cut)?|cut(ting)?([ _-]?line)?|crease|creasing|score|perf(oration)?|white([ _-]?ink)?|varnish|spot[ _-]?uv|uv[ _-]?(varnish|lack)?|foil|emboss|deboss|lack)\b/i;
   var DIE = /^(cut|thru|kiss|die|crease|score|perf)/i;
-  var PLATE_LAYER = /(die|cut ?contour|dieline|crease|score|perf|varnish|spot ?uv|foil|emboss|white ink)/i;
+  var PLATE_LAYER = /(die|cut[ _-]?contour|dieline|crease|score|perf|varnish|spot[ _-]?uv|foil|emboss|white ink)/i;
   A.plateKind = function (name) { var n = String(name || '').replace(/^\s+/, ''); return PLATE.test(n) ? (DIE.test(n) ? 'die' : 'plate') : null; };
   function contains(o, i) { return o[0] <= i[0] + 0.01 && o[1] >= i[1] - 0.01 && o[2] >= i[2] - 0.01 && o[3] <= i[3] + 0.01; }
   A.contrastRatio = function (c1, c2) { var a = lum(c1), b = lum(c2); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
@@ -91,6 +111,7 @@
     var revPt = lim.reversed === undefined ? 7 : lim.reversed, revLine = lim.reversed_line === undefined ? 0.3 : lim.reversed_line;
     // unsafe: text and items named logo / qr / barcode outside the safe area or across a fold ("Print guides" layer of
     // the print-product recipe), else closer than limits.safe (session units, default 3 mm) to the trim
+    var tints = lim.tints || [3, 95], tintLo = tints[0], tintHi = tints[1], doTint = !ignore.tint && (tintLo > 0 || tintHi < 100);
     var safeM = lim.safe === undefined ? 3 * 72 / 25.4 : A.u(lim.safe), keepIn = [];
     var doRev = cmyk && !ignore.reversed && (revPt > 0 || revLine > 0), lights = [], solids = [];
     var blacks = [], inked = [], doBlack = cmyk && !(ignore.black_knockout && ignore.rich_black);
@@ -208,6 +229,7 @@
         if (cmyk && (c.typename === 'RGBColor' || c.typename === 'LabColor')) hit('rgb_in_cmyk', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c));
         if (c.typename === 'SpotColor') { try { if (c.spot.colorType === ColorModel.REGISTRATION) hit('registration_color', it, k < fills.length ? 'fill' : 'stroke'); } catch (e) {} }
         if (!ignore.special_plate) plateCheck(it, c, k < fills.length, isText ? (k < fills.length ? p.overprintFill : p.overprintStroke) : (k < fills.length ? p.fillOverprint : p.strokeOverprint));
+        if (cmyk && doTint) { var ti = tintIssue(c, tintLo, tintHi); if (ti) hit('tint', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c) + ': ' + ti); }
         if (cmyk && inkMax && !ignore.ink_limit) { var tv = tac(c); if (tv !== null && tv > inkMax + 0.5) hit('ink_limit', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c) + ' = ' + Math.round(tv) + ' % > ' + inkMax + ' %'); }
       }
       var opFill = isText ? p.overprintFill : p.fillOverprint, opStroke = isText ? p.overprintStroke : p.strokeOverprint;

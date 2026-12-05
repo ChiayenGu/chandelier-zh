@@ -39,18 +39,22 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
   them larger or bolder, or the ground one ink. `unsafe`: text and items named `logo*`, `qr*`, `barcode*` outside the
   safe areas or across a fold or spine of the "Print guides" layer, or in a keep-clear zone (wire-o, hinge, hidden
   base, hanger, grommet); without guides, closer than `limits.safe` (session units, default 3 mm) to the trim. Name
-  logos `logo …` so they are checked.
+  logos `logo …` so they are checked. `tint`: an ink above 0 and under `tints[0]` drops out on press (a "2 %
+  background" vanishes); a single ink or spot tint over `tints[1]` (under 100) prints solid: use 0 or a stronger
+  tint, and 100 or a clearly lighter one.
 
-  | Process / paper | `ink` (%) | `reversed` (pt) | `reversed_line` (pt) |
-  |---|---|---|---|
-  | Sheet-fed offset, coated (FOGRA39) | 320 (default check: 300) | 7 (default) | 0.3 (default) |
-  | Sheet-fed offset, uncoated | 260 | 8 | 0.4 |
-  | Web offset (magazines) | 280 | 8 | 0.4 |
-  | Newsprint | 230 | 9 | 0.5 |
-  | Flexo (labels, packaging) | 280 | 10 | 0.6 |
-  | Digital (toner) | 280 | 6 | 0.25 |
-  | Large-format inkjet | 260 | 6 | 0.25 |
-  | Screen printing | 0 (off: separate inks) | 12 | 1 |
+  Example, flexo labels: `preflight {limits: {ink: 280, reversed: 10, reversed_line: 0.6, tints: [10, 90]}}`.
+
+  | Process / paper | `ink` (%) | `reversed` (pt) | `reversed_line` (pt) | `tints` (%) |
+  |---|---|---|---|---|
+  | Sheet-fed offset, coated (FOGRA39) | 320 (default check: 300) | 7 (default) | 0.3 (default) | [3, 95] (default) |
+  | Sheet-fed offset, uncoated | 260 | 8 | 0.4 | [5, 90] |
+  | Web offset (magazines) | 280 | 8 | 0.4 | [5, 90] |
+  | Newsprint | 230 | 9 | 0.5 | [8, 85] |
+  | Flexo (labels, packaging) | 280 | 10 | 0.6 | [10, 90] |
+  | Digital (toner) | 280 | 6 | 0.25 | [2, 98] |
+  | Large-format inkjet | 260 | 6 | 0.25 | [2, 98] |
+  | Screen printing | 0 (off: separate inks) | 12 | 1 | [15, 100] |
 
 - **Black and traps:** always run `path_ops {op: "black"}` (small 100 K text and lines overprint; keep-away under light
   items in rich black). Traps only after asking the printer "do you trap in the RIP?": most offset and digital

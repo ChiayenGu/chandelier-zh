@@ -3,7 +3,8 @@
 // preflight ink_limit (total ink, limits.ink; global swatch tints); special_plate (die / varnish / foil swatches and
 // layers: spot, 100 %, overprint, die lines as strokes) and modify_items {overprint} as its fix; reversed (light
 // small text and thin strokes on >= 100 % ink, limits.reversed / reversed_line); unsafe (safe areas and folds of
-// the print-product guides; without guides limits.safe from the trim).
+// the print-product guides; without guides limits.safe from the trim); tint (inks under limits.tints[0] drop out, one
+// ink over tints[1] prints solid).
 //   npm run build && node test/live-print-checks.mjs   (SHOW=1 prints the findings)
 import { connect, assert } from './live-lib.mjs';
 
@@ -85,6 +86,24 @@ await call('preflight', { limits: { ink: 0, reversed: 10, reversed_line: 0.6 } }
   const names = (v.checks.reversed?.items ?? []).map((i) => i.name).sort();
   assert(JSON.stringify(names) === '["hairline white","line white","white 6","white 9"]', 'flexo limits (10 pt, 0.6 pt) ' + JSON.stringify(names));
 } });
+
+// ── tint ──
+await call('create_shape', { layer: 'Tints', items: [
+  { x: 10, y: 250, w: 30, h: 20, fill: 'cmyk(2,0,0,0)', stroke: 'none', name: 'tint 2' },
+  { x: 50, y: 250, w: 30, h: 20, fill: 'cmyk(0,0,0,97)', stroke: 'none', name: 'k 97' },
+  { x: 90, y: 250, w: 30, h: 20, fill: 'cmyk(10,0,0,0)', stroke: 'none', name: 'tint 10' },
+  { x: 130, y: 250, w: 30, h: 20, fill: 'cmyk(97,80,0,0)', stroke: 'none', name: 'mix 97' },
+] });
+await call('preflight', { limits: { ink: 0 } }, { check: (v) => {
+  show(v, 'tint');
+  const names = (v.checks.tint?.items ?? []).map((i) => i.name).sort();
+  assert(JSON.stringify(names) === '["k 97","tint 2"]', 'tints at the defaults (3 %, 95 %) ' + JSON.stringify(v.checks.tint));
+} });
+await call('preflight', { limits: { ink: 0, tints: [15, 100] } }, { check: (v) => {
+  const names = (v.checks.tint?.items ?? []).map((i) => i.name).sort();
+  assert(JSON.stringify(names) === '["tint 10","tint 2"]', 'screen printing (15 %, high off) ' + JSON.stringify(names));
+} });
+await call('delete_items', { refs: 'layer:Tints' });
 
 // ── unsafe, no guides: limits.safe (default 3 mm) from the trim ──
 await call('create_text', { text: 'edge', x: 4, y: 20, font: 'Arial', size: 10, fill: 'cmyk(0,0,0,100)', name: 'edge text' });
