@@ -111,3 +111,25 @@ export function imagePpi(path: string): number | null {
   }
   return null;
 }
+
+/** An uncompressed 8-bit CMYK TIFF (Illustrator's export, LZW off) split into its four plates (0 = no ink, 255 = solid). */
+export function readCmykTiff(path: string): { w: number; h: number; plates: Uint8Array[] } {
+  const t = tiffIfd(path);
+  if (!t) throw new Error('not a TIFF');
+  const g = (tag: number) => t.tags.get(tag);
+  const num = (e: { type: number; raw: Buffer } | undefined) => (!e ? 0 : e.type === 3 ? (t.le ? e.raw.readUInt16LE(0) : e.raw.readUInt16BE(0)) : (t.le ? e.raw.readUInt32LE(0) : e.raw.readUInt32BE(0)));
+  const w = num(g(256)), h = num(g(257)), spp = num(g(277)) || 1;
+  if (num(g(262)) !== 5 || spp < 4) throw new Error('not a CMYK TIFF');
+  if ((num(g(259)) || 1) !== 1) throw new Error('compressed TIFF (export with LZW off)');
+  if ((num(g(284)) || 1) !== 1) throw new Error('planar TIFF not supported');
+  const list = (e: { type: number; count: number; raw: Buffer }) => {
+    const size = e.type === 3 ? 2 : 4;
+    const buf = e.count * size <= 4 ? e.raw : readAt(path, t.le ? e.raw.readUInt32LE(0) : e.raw.readUInt32BE(0), e.count * size);
+    return Array.from({ length: e.count }, (_, i) => (size === 2 ? (t.le ? buf.readUInt16LE(i * 2) : buf.readUInt16BE(i * 2)) : (t.le ? buf.readUInt32LE(i * 4) : buf.readUInt32BE(i * 4))));
+  };
+  const offs = list(g(273)!), counts = list(g(279)!);
+  const data = Buffer.concat(offs.map((o, i) => readAt(path, o, counts[i])));
+  const n = w * h, plates = [0, 1, 2, 3].map(() => new Uint8Array(n));
+  for (let i = 0; i < n && (i + 1) * spp <= data.length; i++) for (let c = 0; c < 4; c++) plates[c][i] = data[i * spp + c];
+  return { w, h, plates };
+}

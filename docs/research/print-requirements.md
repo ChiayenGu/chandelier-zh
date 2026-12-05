@@ -19,7 +19,7 @@ thumb, not one standard: the printer's own figures win.
 | Registration colour used as art | `registration_color` |
 | Spot inks listed, plates in use | `inks`, `spot_color` |
 | Transparency (flattening risk on PDF/X-1a) | `transparency` (info) |
-| Overprint shown as printed | `preview` |
+| Overprint shown as printed; separations | `preview`; `preview {plate}` (2026-12-05) |
 | Small black knocking out of colour; small rich black | `black_knockout`, `rich_black`, `path_ops black` (0.8.4) |
 | Trapping | `preflight {trap}`, `path_ops trap`, `/Trapped` (0.8.4) |
 | PDF/X-4 / X-1a, output intent | `export {preset, output_intent}` |

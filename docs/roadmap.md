@@ -40,7 +40,8 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
   Apple Vision)
 - [x] ✅ Printer's marks (2026-12-05): `export {marks: true}` draws trim + registration marks (`/All`) and a CMYK
   colour bar outside the bleed with pdf-lib; no page info (PDF/X fonts); unit + live
-- [ ] ⏳ Low: a separations view (`preview` of one plate)
+- [x] ✅ Separations view (2026-12-05): `preview {plate}` (C/M/Y/K or all four; CMYK TIFF export split in Node,
+  overprint kept; coverage per plate; spots shown as process, named); unit + live `test/live-plates.mjs`
 - [ ] ⏳ Low: imposition of saddle-stitched booklets (printer spreads)
 
 ### Trapping (owner, 2026-12-05) — high priority

@@ -100,6 +100,25 @@
     return { opt: o, type: t };
   }
 
+  // separations view: the artboard as a CMYK TIFF (overprint kept; spot inks come out as their process mix)
+  A.cmd.plates = function (a) {
+    var doc = A.doc(), wasSaved = doc.saved, k = a.artboard !== undefined ? a.artboard : doc.artboards.getActiveArtboardIndex();
+    if (k < 0 || k >= doc.artboards.length) throw new Error('No artboard ' + k + '.');
+    if (doc.documentColorSpace !== DocumentColorSpace.CMYK) throw new Error('plate needs a CMYK document.');
+    var r = doc.artboards[k].artboardRect, w = r[2] - r[0], h = r[1] - r[3];
+    var o = new ExportOptionsTIFF();
+    o.imageColorSpace = ImageColorSpace.CMYK; o.lZWCompression = false; o.antiAliasing = AntiAliasingMethod.ARTOPTIMIZED;
+    o.resolution = Math.max(10, Math.min(600, 72 * a.px / Math.max(w, h)));
+    o.saveMultipleArtboards = true; o.artboardRange = String(k + 1);
+    var dir = folder(a.dir), hid = A.hideNonPrinting(doc), files, spots = [], i;
+    try { doc.exportFile(new File(a.dir + '/plate.tif'), ExportType.TIFF, o); }
+    finally { A.restoreLayers(hid); if (wasSaved) { try { doc.saved = true; } catch (e) {} } }
+    files = dir.getFiles('*.tif');
+    if (!files.length) throw new Error('Illustrator wrote no TIFF.');
+    for (i = 0; i < doc.spots.length; i++) { var sp = doc.spots[i]; if (sp.name !== '[Registration]' && sp.colorType === ColorModel.SPOT) spots.push(sp.name); }
+    return { file: files[0].fsName, artboard: k, w_pt: w, h_pt: h, ppi: Math.round(o.resolution * 10) / 10, spots: spots };
+  };
+
   // exportForScreens writes nothing into a folder that doesn't exist
   function folder(p) { var f = new Folder(p); if (!f.exists) f.create(); return f; }
   // second step: export into a.dir (one sub-folder per output so the server can map files to artboards)

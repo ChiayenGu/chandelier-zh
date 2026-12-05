@@ -10,7 +10,7 @@ import { errorText } from './respond.js';
 import { decodePng, encodePng, compare, crop, cropPad, resize, readImage, shrinkPngFile, diffRegions } from '../image.js';
 import { view, sampleAt, type Frame } from '../imageview.js';
 import { rgbLab } from '../scene/color.js';
-import { imageColorMode, imagePpi } from '../imagefile.js';
+import { imageColorMode, imagePpi, readCmykTiff } from '../imagefile.js';
 import { pdfInfo } from '../pdf.js';
 import { edgeTracks } from '../edges.js';
 
@@ -29,6 +29,7 @@ export const preview: ToolDef = {
   name: 'preview',
   description: `Render the active document to a PNG image. One of: artboard (default active), refs (framed by pad, default 5%), region ([x,y,w,h] from the artboard's top-left; may lie off it); with artboard, rect and differences are from its top-left. max_px = longest side (default 1024) or width in px; background white|transparent; save_to copies the PNG (with reference also <name>.compare.png).
 reference: image (PNG/JPEG) of the page to compare → [reference | preview | red difference] + rmse (0 = same), content_box (shift/scale) and up to 6 differences {rect, kind shifted (shift = preview − reference) | missing | extra | changed, items}; reference_crop [x,y,w,h] px = the page in it. With region/refs the same part of the reference is compared.
+plate C|M|Y|K|all → separations of the artboard (overprint kept; spots as process) + ink coverage.
 more [artboards] → extra renders (500 px); preflight, info (document_info) → those results too.
 image: a file instead (PNG/JPEG…; .pdf/.ai/.eps/.svg page via Illustrator, page) → px, ppi, content_box, background; region (px; pages: session units; a list of up to 6: one zoom each, also with reference) crops and zooms; grid: true|step (also on a render); sample [[x,y]|[x,y,w,h]] (image: anywhere, not only in region; with reference: both, + ΔE) → hex, rgb, cmyk; profile: true|{step,min,rows} → edge tracks {id, tone, above, below, pts} for create_path fit.`,
   shape: {
@@ -49,6 +50,7 @@ image: a file instead (PNG/JPEG…; .pdf/.ai/.eps/.svg page via Illustrator, pag
     page: z.number().min(1).optional(),
     grid: z.union([z.boolean(), z.number().positive()]).optional(),
     sample: z.array(z.array(z.number()).min(2).max(4)).max(24).optional(),
+    plate: z.enum(['all', 'C', 'M', 'Y', 'K']).optional(),
     profile: z.union([z.boolean(), z.object({ step: z.number().positive().optional(), min: z.number().positive().optional(), rows: z.boolean().optional() })]).optional(),
   },
   async run(a, ctx) {
@@ -65,6 +67,7 @@ image: a file instead (PNG/JPEG…; .pdf/.ai/.eps/.svg page via Illustrator, pag
       return res;
     }
     if (a.image) return imagePreview(a, ctx);
+    if (a.plate) return platesView(a, ctx);
     if (a.page || a.profile) return fail('page and profile work with image (a file to look at).');
     if ((a.grid && a.reference) || ((a.grid || a.sample) && a.more?.length)) return fail('grid works on one render without reference; sample on one render (with reference: both images) or with image.');
     const { more, preflight, info, ...main } = a;
@@ -83,6 +86,47 @@ image: a file instead (PNG/JPEG…; .pdf/.ai/.eps/.svg page via Illustrator, pag
     return res;
   },
 };
+
+const INK: Record<string, [number, number, number]> = { C: [0, 174, 239], M: [236, 0, 140], Y: [255, 242, 0], K: [0, 0, 0] };
+/** Separations: the artboard as a CMYK raster, one plate in grey (ink = dark) or all four tinted in their inks (C M / Y K). */
+async function platesView(a: any, ctx: Ctx): Promise<CallToolResult> {
+  if (a.refs || a.region || a.reference || a.more?.length) return fail('plate shows a whole artboard: no refs, region, reference or more.');
+  const dir = join(ctx.tmp, `plates${++n}`);
+  const all = a.plate === 'all', px = a.max_px ?? (all ? 500 : 1024);
+  try {
+    const env = await ctx.rt.cmd<Record<string, any>>('plates', { artboard: a.artboard, px, dir });
+    if (!env.ok) return { content: [{ type: 'text', text: errorText(env) }], isError: true };
+    const v = env.data!, { w, h, plates } = readCmykTiff(v.file), names = ['C', 'M', 'Y', 'K'], N = w * h;
+    const coverage: Record<string, { inked_pct: number; mean_pct: number }> = {};
+    let maxInk = 0;
+    plates.forEach((pl, c) => {
+      let inked = 0, sum = 0;
+      for (let i = 0; i < N; i++) { if (pl[i] >= 8) inked++; sum += pl[i]; }
+      coverage[names[c]] = { inked_pct: r2(inked / N * 100), mean_pct: r2(sum / N / 2.55) };
+    });
+    for (let i = 0; i < N; i++) { const t = plates[0][i] + plates[1][i] + plates[2][i] + plates[3][i]; if (t > maxInk) maxInk = t; }
+    const tint = (pl: Uint8Array, ink: [number, number, number], img: { w: number; rgb: Uint8Array }, ox: number, oy: number) => {
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const k = pl[y * w + x] / 255, o = ((oy + y) * img.w + ox + x) * 3;
+        for (let c = 0; c < 3; c++) img.rgb[o + c] = Math.round(255 - k * (255 - ink[c]));
+      }
+    };
+    let img: { w: number; h: number; rgb: Uint8Array };
+    if (all) {
+      const gap = 6, W = w * 2 + gap, H = h * 2 + gap;
+      img = { w: W, h: H, rgb: new Uint8Array(W * H * 3).fill(160) };
+      names.forEach((nm, c) => tint(plates[c], INK[nm], img, (c % 2) * (w + gap), Math.floor(c / 2) * (h + gap)));
+    } else {
+      img = { w, h, rgb: new Uint8Array(w * h * 3) };
+      tint(plates[names.indexOf(a.plate)], [0, 0, 0], img, 0, 0);
+    }
+    const data = encodePng(img);
+    if (a.save_to) { const p = resolve(a.save_to); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, data); }
+    const res: any = { plate: a.plate, ...(all ? { layout: 'C M / Y K' } : {}), artboard: v.artboard, px: [w, h], ppi: v.ppi, coverage, max_ink_pct: Math.round(maxInk / 2.55) };
+    if (v.spots.length) res.spots = { names: v.spots, note: 'spot inks are shown as their process mix on these plates' };
+    return { content: [{ type: 'image', data: data.toString('base64'), mimeType: 'image/png' }, { type: 'text', text: J(res) }] };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 
 async function render(a: any, ctx: Ctx): Promise<CallToolResult> {
   const { rt, tmp } = ctx;

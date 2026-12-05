@@ -24,7 +24,8 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
 - **Images:** the ppi in the tables at final size (preflight's low-res check); CMYK or let the PDF/X output intent
   convert; no RGB in a CMYK job unless the printer accepts it.
 - **Type and lines:** fonts embedded (PDF/X does it) or outlined; no text under 6 pt; lines at least 0.25 pt
-  (0.1 mm); white must not overprint (preflight checks).
+  (0.1 mm); white must not overprint (preflight checks). `preview {plate: "all"}` shows the four process plates
+  (overprint kept) to see where each ink goes; `plate: "K"` one plate larger.
 - **Bleed and safe:** anything that touches the trim extends to the bleed; nothing important within the safe margin
   of the trim; no frames close to the trim (a 1 mm cutting tolerance shows them uneven).
 - **File:** PDF/X-4 (or PDF/X-1a if the printer asks) with the bleed included; one page per artboard, in order.
