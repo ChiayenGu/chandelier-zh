@@ -64,7 +64,7 @@
   }
 
   // Apply appearance/state props to an item. Undefined props are left alone.
-  // fill, stroke, stroke_width (pt), dash [pt...], cap, join, opacity (0-100), blend, graphic_style, name, note, hidden, locked
+  // fill, stroke, stroke_width (pt), dash [pt...], cap, join, overprint, opacity (0-100), blend, graphic_style, name, note, hidden, locked
   A.applyStyle = function (it, s) {
     var i;
     if (s.graphic_style) {
@@ -75,6 +75,17 @@
     if (s.fill !== undefined || s.stroke !== undefined || s.stroke_width !== undefined || s.dash !== undefined || s.cap || s.join) {
       var ps = A.paintables(it);
       for (i = 0; i < ps.length; i++) paintOne(ps[i], s);
+    }
+    // overprint "fill" | "stroke" | "both" | "none" (die lines, white ink, varnish; small black): on every path and text
+    if (s.overprint !== undefined) {
+      var OP = { fill: [true, false], stroke: [false, true], both: [true, true], none: [false, false] }[s.overprint];
+      if (!OP) throw new Error('overprint must be fill, stroke, both or none.');
+      var qs = A.paintables(it);
+      for (i = 0; i < qs.length; i++) {
+        var q = qs[i];
+        if (q.typename === 'TextFrame') { var ca = q.textRange.characterAttributes; ca.overprintFill = OP[0]; ca.overprintStroke = OP[1]; }
+        else { q.fillOverprint = OP[0]; q.strokeOverprint = OP[1]; }
+      }
     }
     if (s.opacity !== undefined) it.opacity = s.opacity;
     if (s.blend) { if (!BLEND[s.blend]) throw new Error('Unknown blend "' + s.blend + '": use normal, multiply, screen, overlay, darken, lighten, color_dodge, color_burn, hard_light, soft_light, difference, exclusion, hue, saturation, color or luminosity.'); it.blendingMode = BlendModes[BLEND[s.blend]]; }

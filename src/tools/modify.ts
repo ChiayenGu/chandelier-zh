@@ -14,12 +14,13 @@ const geoShape = {
 export const modify_items: ToolDef = {
   name: 'modify_items',
   description: `Change many items in one call. refs + props apply the same props to all; items:[{ref, …props}] gives per-item values (top-level props are shared defaults).
-Geometry: x, y (top-left), w, h, keep_ratio, anchor, bounds, scale_strokes. ${STYLE_HELP}
+Geometry: x, y (top-left), w, h, keep_ratio, anchor, bounds, scale_strokes. ${STYLE_HELP} overprint: fill|stroke|both|none.
 On groups, fill/stroke go to every path and text inside. Locked items need locked:false. For text attributes use edit_text; for rotation/scaling by factors use transform_items.
 Returns {count, items:[{uuid, name, type, box}]}.`,
   shape: {
     refs: refSchema.optional(),
     ...geoShape, ...styleShape,
+    overprint: z.enum(['fill', 'stroke', 'both', 'none']).optional(),
     items: itemsSchema(5000, ' plus ref'),
   },
   step: (a) => ({ cmd: 'modify_items', args: a }),

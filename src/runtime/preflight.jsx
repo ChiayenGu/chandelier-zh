@@ -5,7 +5,7 @@
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
     small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
-    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning',
+    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -69,6 +69,13 @@
     return null;
   }
   A.tac = tac;
+  // finishing / special plates by swatch or layer name: die lines (cut, crease, score, perforation) and other plates
+  // (white ink, varnish, spot UV, foil, emboss); the printer's RIP finds them by spot name, so each must be a spot,
+  // 100 %, set to overprint (or it knocks a line out of the art), and die lines strokes only
+  var PLATE = /^(cut ?contour|thru ?cut|kiss ?cut|die ?(line|cut)?|cut(ting)?( ?line)?|crease|creasing|score|perf(oration)?|white( ?ink)?|varnish|spot ?uv|uv ?(varnish|lack)?|foil|emboss|deboss|lack)\b/i;
+  var DIE = /^(cut|thru|kiss|die|crease|score|perf)/i;
+  var PLATE_LAYER = /(die|cut ?contour|dieline|crease|score|perf|varnish|spot ?uv|foil|emboss|white ink)/i;
+  A.plateKind = function (name) { var n = String(name || '').replace(/^\s+/, ''); return PLATE.test(n) ? (DIE.test(n) ? 'die' : 'plate') : null; };
   function contains(o, i) { return o[0] <= i[0] + 0.01 && o[1] >= i[1] - 0.01 && o[2] >= i[2] - 0.01 && o[3] <= i[3] + 0.01; }
   A.contrastRatio = function (c1, c2) { var a = lum(c1), b = lum(c2); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
 
@@ -163,6 +170,24 @@
         } catch (e) {}
       } else if (t === 'GradientColor') { try { var st = c.gradient.gradientStops; for (var k = 0; k < st.length; k++) inks(st[k].color); } catch (e) {} }
     }
+    function plateCheck(it, c, isFill, op) {
+      var role = isFill ? 'fill' : 'stroke', nm = null;
+      if (c.typename === 'SpotColor') { try { nm = c.spot.name; } catch (e) {} }
+      var kind = nm ? A.plateKind(nm) : null;
+      if (kind) {
+        var spot = false; try { spot = c.spot.colorType === ColorModel.SPOT; } catch (e) {}
+        var why = [];
+        if (!spot && !/^white/i.test(nm)) why.push('a process swatch, not a spot: it prints in CMYK');
+        if (spot && c.tint < 99.5) why.push('tint ' + Math.round(c.tint) + ' %, not 100 %');
+        if (spot && !op) why.push('knocks out: set the ' + role + ' to overprint');
+        if (kind === 'die' && isFill) why.push('a die line is a stroke, not a fill');
+        if (why.length) hit('special_plate', it, '"' + nm + '" ' + role + ': ' + why.join('; '));
+        return;
+      }
+      // art on a die / varnish / foil layer in process colour
+      var ly = ''; try { ly = A.layerOf(it).name; } catch (e) {}
+      if (ly && PLATE_LAYER.test(ly) && c.typename !== 'SpotColor' && c.typename !== 'NoColor') hit('special_plate', it, role + ' ' + A.colorStr(c) + ' on layer "' + ly + '": use the printer\'s spot swatch (e.g. CutContour), overprinting');
+    }
     function paint(it, p, isText) {
       // p: a PathItem, or a TextFrame's character attributes
       var fills = [], strokes = [];
@@ -176,6 +201,7 @@
         if (tok && tok.colors && !colorOk(c)) off((k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c));
         if (cmyk && (c.typename === 'RGBColor' || c.typename === 'LabColor')) hit('rgb_in_cmyk', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c));
         if (c.typename === 'SpotColor') { try { if (c.spot.colorType === ColorModel.REGISTRATION) hit('registration_color', it, k < fills.length ? 'fill' : 'stroke'); } catch (e) {} }
+        if (!ignore.special_plate) plateCheck(it, c, k < fills.length, isText ? (k < fills.length ? p.overprintFill : p.overprintStroke) : (k < fills.length ? p.fillOverprint : p.strokeOverprint));
         if (cmyk && inkMax && !ignore.ink_limit) { var tv = tac(c); if (tv !== null && tv > inkMax + 0.5) hit('ink_limit', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c) + ' = ' + Math.round(tv) + ' % > ' + inkMax + ' %'); }
       }
       var opFill = isText ? p.overprintFill : p.fillOverprint, opStroke = isText ? p.overprintStroke : p.strokeOverprint;

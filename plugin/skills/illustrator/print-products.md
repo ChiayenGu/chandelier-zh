@@ -31,7 +31,10 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
   Crop marks only when the printer wants them.
 - **Preflight limits:** before the export run `preflight {limits: {…}}` with the row for the printing process (the
   printer's figures win). It reports `ink_limit` (C+M+Y+K above `ink`: darken with less CMY, e.g. rich black
-  `cmyk(60,40,40,100)` = 240 %).
+  `cmyk(60,40,40,100)` = 240 %) and `special_plate`: a die line (CutContour, die, crease, score, perf) or another
+  finishing plate (white ink, varnish, spot UV, foil, emboss) that isn't a spot swatch, isn't 100 %, knocks out, or
+  (die lines) is filled; also art in process colour on a layer named like one. Fix with
+  `modify_items {refs, overprint: "stroke"}` (or "fill"/"both") and the printer's spot swatch name.
 
   | Process / paper | `ink` (%) |
   |---|---|

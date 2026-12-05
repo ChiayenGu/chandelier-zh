@@ -17,7 +17,9 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
 - [x] ✅ Total ink coverage (2026-12-05): `preflight` `ink_limit` on fills, strokes, text, gradient stops and global
   swatch tints above `limits.ink` (default 300 %, 0 = off); per-process table in the `print-products` guide; images
   not measured (Illustrator can't read their pixels); live `test/live-print-checks.mjs`
-- [ ] ❓ Finishing plates: die line / white / varnish / foil spots are spot, 100 %, overprint, strokes for die lines
+- [x] ✅ Finishing plates (2026-12-05): `preflight` `special_plate` (die / crease / score / perf / white ink / varnish /
+  spot UV / foil / emboss by swatch name: spot, 100 %, overprint, die lines stroked; process colour on such a layer);
+  fix: new `modify_items {overprint}`; live `test/live-print-checks.mjs`
 - [ ] ❓ Reversed small text and thin lines on dark or multi-ink grounds (offset ≥ 7–8 pt / 0.3 pt, flexo more)
 - [ ] ❓ Safe area: text and logos within the safe margin of the trim or across folds (`print-product` guides)
 - [ ] ❓ Tint limits: tints under ~3–5 % (drop out) or over ~95 % (fill in), per process
