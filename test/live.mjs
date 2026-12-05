@@ -61,8 +61,9 @@ await call('batch', { rollback: true, steps: [
   { tool: 'run_script', args: { code: 'AIA.color("nope");' } },
 ] }, { expectError: true, check: (s) => { const v = JSON.parse(s); assert(v.rolled_back === 2 && v.failed_step === 1, 'rollback'); } });
 await call('run_script', { code: 'return AIA.find("RB");' }, { check: (v) => assert(v.result === null, 'rolled-back items gone') });
-await call('batch', { results: 'errors', steps: Array.from({ length: 100 }, (_, i) => ({ tool: 'document_info', args: { checks: false } })) },
-  { check: (v) => assert(v.completed === 100, '100 steps') });
+// 100 steps that aren't reads (results "errors" keeps read steps' data since 0.8.1: 100 document_info overflowed the reply)
+await call('batch', { results: 'errors', steps: Array.from({ length: 100 }, (_, i) => ({ tool: 'run_script', args: { code: 'return ' + i + ';' } })) },
+  { check: (v) => assert(v.completed === 100 && v.results.length === 0, '100 steps') });
 await call('find_items', { type: 'text', fields: ['name', 'text', 'font', 'layer'] }, { check: (v) => assert(v.total === 1 && v.items[0].text === 'Січень' && v.items[0].layer === 'Header', 'find text') });
 await call('find_items', { fill: 'swatch:Navy', count_only: true }, { check: (v) => assert(v.total === 2 && v.by_type.text === 1 && v.by_type.path === 1, 'find by swatch (title text + B0)') });
 await call('get_items', { refs: 'name:Month' }, { check: (v) => assert(v.items[0].runs[0].font === 'Arial-BoldMT' && v.items[0].paragraph_style === 'Title', 'text detail') });
