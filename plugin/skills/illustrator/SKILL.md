@@ -96,7 +96,8 @@ constructed), [recreate-freeform.md](recreate-freeform.md) (free-form shapes by 
   on layer "Traps" (spread or choke picked for you; a re-run replaces them; the art is not changed). Width: printer's
   figure, else ~0.25 pt offset, 0.3–0.7 pt flexo. Gradients and images get none (`trap_stroke` them by hand).
 - Black: `path_ops {op: "black", refs: "artboard:0"}` sets small 100 K text and strokes to overprint and puts a 100 K
-  keep-away under light items inside rich black (fixes `black_knockout`); run it before `trap`.
+  keep-away under light items inside rich black (fixes `black_knockout`); run it before `trap`. `preview` shows
+  overprint as printed; the PDF of a trapped document is marked `/Trapped True` (`trapped: true` in the result).
 - `swatches {action: "convert", mode: "cmyk"}` turns an RGB document into CMYK; `mode: "gray"` for one-colour versions.
 - Press condition: `export {format: "pdf", output_intent: "FOGRA39"}` (or "GRACoL", "SWOP", an .icc path); the result
   lists the `output_intent` of each PDF.

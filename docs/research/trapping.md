@@ -58,9 +58,10 @@ shows up as a slightly darker edge, not a white gap. The usual cases:
    common real defect. Preflight doesn't flag it.
 5. **No per-process widths.** The default is 0.25 pt for every process, and nothing asks whether the printer traps
    in-RIP.
-6. **No way to look at the traps.** `preview` renders without overprint simulation, so an overprinting trap stroke
-   can't be checked visually (*to verify*: whether Illustrator's PNG export honours Overprint Preview).
-7. **`/Trapped` in PDF/X exports** is not set or checked (*to verify* what Illustrator writes).
+6. ~~No way to look at the traps.~~ Checked 2026-12-05: `preview` (imageCapture) already renders overprint as
+   printed.
+7. ~~`/Trapped` in PDF/X exports.~~ Checked 2026-12-05: Illustrator writes `/Trapped /False` (Info and XMP) in
+   PDF/X-4 and PDF/X-1a, traps or not; `export` now sets True when the document has a printing "Traps" layer.
 8. **Illustrator's own Trap is unused.** Pathfinder panel → Trap (destructive) and Effect → Pathfinder → Trap (live)
    take height/width, tint reduction, "traps with process colour" and "reverse traps". They work out the direction
    from luminance and apply only on overlaps between the selected objects. *To verify* for scripting:

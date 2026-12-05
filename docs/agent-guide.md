@@ -187,7 +187,10 @@ set to overprint; a light text or shape lying wholly inside a rich-black shape g
 100 K copy with a stroke 2 × `distance`, default 0.25 pt, named "keep-away"), so C, M and Y stop that far from its
 edge and a plate shift shows no colour fringe; a re-run replaces its keep-aways. Run it before `trap` (overprinting
 black needs no trap). Trap widths per process (digital none, sheet-fed offset 0.05–0.1 mm, web offset 0.1–0.15 mm, flexo
-0.1–0.25 mm, screen 0.25–0.5 mm) are in the `print-products` guide; ask the printer first; `swatches {action: "convert", mode: "cmyk" | "rgb" | "gray", refs?}`
+0.1–0.25 mm, screen 0.25–0.5 mm) are in the `print-products` guide; ask the printer first. `preview` shows overprint
+as printed (a yellow overprinting cyan renders green), so traps and overprinting black can be checked by eye. A PDF
+export of a document with a printing "Traps" layer is marked `/Trapped True` (Info and XMP; Illustrator always writes
+False) and its result says `trapped: true`; `swatches {action: "convert", mode: "cmyk" | "rgb" | "gray", refs?}`
 converts colours through the document's profiles (no refs: the whole document, and its colour mode for cmyk / rgb);
 `export {format: "pdf", output_intent: "FOGRA39"}` sets the PDF/X output intent to an installed CMYK profile (name or
 part of it, or an .icc path; an ambiguous name lists the candidates). The CMYK numbers are not converted: the intent

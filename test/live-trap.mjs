@@ -3,9 +3,15 @@
 // finds untrapped edges, black_knockout and rich_black; path_ops trap (Illustrator's Trap on a copy, quirk C36) puts
 // overprinting bands on layer "Traps", leaves the art (live text included) as it was, skips process bridges and
 // overprinting black, replaces its own traps on a re-run; trap_stroke stays the manual spread; black sets 100 K text
-// and strokes to overprint and puts a keep-away under light items inside rich black.
+// and strokes to overprint and puts a keep-away under light items inside rich black; a PDF export of a document with
+// traps is marked /Trapped True.
 //   npm run build && node test/live-trap.mjs   (SHOW=1 prints the preflight findings)
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { connect, assert, txt } from './live-lib.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'aia-live-trap-'));
 
 const { call, done } = await connect('aia-live-trap');
 
@@ -45,6 +51,8 @@ await call('preflight', { trap: true }, { check: (v) => {
 await call('find_items', { name: 'Chandelier trap scratch' }, { check: (v) => assert(!v.total, 'preflight leaves no scratch behind') });
 await call('layers', { action: 'list' }, { check: (v) => assert(!JSON.stringify(v).includes('trap scratch') && !JSON.stringify(v).includes('"Traps"'), 'no scratch or Traps layer after preflight ' + JSON.stringify(v).slice(0, 300)) });
 
+await call('export', { format: 'pdf', path: join(dir, 'before.pdf') }, { check: (v) => assert(!v.files[0].trapped, 'no traps: PDF not marked trapped ' + JSON.stringify(v.files[0])) });
+
 // path_ops trap over the artboard
 let n = 0;
 await call('path_ops', { op: 'trap', refs: 'artboard:0', distance: 0.3 }, { check: (v) => {
@@ -62,6 +70,7 @@ await call('run_script', { code: [
   assert(r.texts === 4, 'texts stay live ' + r.texts);
   assert(r.top === 'Traps', 'Traps layer on top ' + r.top);
 } });
+await call('export', { format: 'pdf', path: join(dir, 'after.pdf') }, { check: (v) => assert(v.files[0].trapped === true && v.files[0].pdfx, 'Traps layer: PDF/X marked /Trapped True ' + JSON.stringify(v.files[0]).slice(0, 200)) });
 await call('preflight', { trap: true }, { check: (v) => assert(!v.checks.trap, 'after trapping, preflight finds nothing to trap ' + JSON.stringify(v.checks.trap)) });
 // a re-run replaces, doesn't stack
 await call('path_ops', { op: 'trap', refs: 'artboard:0', distance: 0.3 }, { check: (v, r) => {

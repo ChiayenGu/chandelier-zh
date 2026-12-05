@@ -56,6 +56,12 @@
     return { prev: prev };
   };
   // first step: what will be exported, and what we know about bleed
+  // the document carries traps: a visible, printing "Traps" layer (path_ops trap) with bands on it
+  function trapped(doc) {
+    var L = null;
+    try { L = A.findLayer(A.TRAPS || 'Traps', doc); } catch (e) {}
+    return !!(L && L.visible && L.printable && L.pageItems.length);
+  }
   A.cmd.export_prep = function (a) {
     var doc = A.doc(), idx = indices(doc, a), boards = [];
     for (var i = 0; i < idx.length; i++) {
@@ -65,7 +71,7 @@
     var path = null;
     try { if (String(doc.path) !== '') path = doc.fullName.fsName; } catch (e) {}
     return { doc: doc.name, path: path, saved: doc.saved, all: idx.length === doc.artboards.length, boards: boards,
-      bleed: A.metaGet ? A.metaGet('bleed', doc) : null, variable_fonts: a.format === 'pdf' ? variableFonts() : [] };
+      bleed: A.metaGet ? A.metaGet('bleed', doc) : null, variable_fonts: a.format === 'pdf' ? variableFonts() : [], trapped: trapped(doc) };
   };
 
   function scaleOpts(o, a) {

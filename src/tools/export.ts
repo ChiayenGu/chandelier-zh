@@ -6,7 +6,7 @@ import { text, fail, J } from './types.js';
 import { refSchema } from './common.js';
 import { errorText } from './respond.js';
 import { readAiBleed, type Bleed } from '../aifile.js';
-import { mergePdfs, setBleedBoxes, pdfInfo, setOutputIntent } from '../pdf.js';
+import { mergePdfs, setBleedBoxes, pdfInfo, setOutputIntent, setTrapped } from '../pdf.js';
 import { findProfile, type Icc } from '../icc.js';
 import { shrinkPngFile } from '../image.js';
 
@@ -47,7 +47,7 @@ path: a file or a folder (several outputs: <document or stem>-<artboard>.<ext>).
 Screen assets (png, refs): each:true → a file per item by name; scales:[1,2,3] → name@2x.png….
 PDF: preset (default "[PDF/X-4:2008]" or any installed), pages "one_file" | "per_artboard", bleed: "document" (default) | number | [l, t, r, b] session units → TrimBox = artboard, BleedBox = page; output_intent: CMYK profile name ("FOGRA39", "GRACoL") or .icc path. Warns about variable fonts.
 Raster: scale (default 1) | dpi | width px; background white|transparent (png, webp); jpg quality 80. SVG clipped to the artboard; svg_text outline|text.
-Returns {files:[{path, artboards, bytes, pages?, pdfx?, output_intent?, boxes?}]}.`,
+Returns {files:[{path, artboards, bytes, pages?, pdfx?, output_intent?, trapped?, boxes?}]} (trapped: a "Traps" layer → /Trapped True).`,
   shape: {
     format: z.enum(['pdf', 'png', 'jpg', 'svg', 'webp']),
     path: z.string(),
@@ -203,9 +203,10 @@ Returns {files:[{path, artboards, bytes, pages?, pdfx?, output_intent?, boxes?}]
       // always normalise PDF boxes: also removes a document bleed a preset added when bleed 0 was asked for
       if (a.format === 'pdf') await setBleedBoxes(dest, bleed ?? { left: 0, top: 0, right: 0, bottom: 0 });
       if (icc) await setOutputIntent(dest, icc);
+      if (a.format === 'pdf' && P.trapped) await setTrapped(dest, true);
       if (a.format === 'svg') writeFileSync(dest, clipSvgToViewBox(readFileSync(dest, 'utf8')));
       const r: any = { path: dest, artboards: o.artboards, bytes: statSync(dest).size };
-      if (a.format === 'pdf') { const info = await pdfInfo(dest); Object.assign(r, { pages: info.pages, pdfx: info.pdfx, output_intent: info.output_intent ?? undefined, boxes: info.boxes }); }
+      if (a.format === 'pdf') { const info = await pdfInfo(dest); Object.assign(r, { pages: info.pages, pdfx: info.pdfx, output_intent: info.output_intent ?? undefined, trapped: info.trapped === 'True' || undefined, boxes: info.boxes }); }
       results.push(r);
     }
     rmSync(dir, { recursive: true, force: true });

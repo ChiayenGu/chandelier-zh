@@ -35,7 +35,10 @@ and gaps: [research/trapping.md](research/trapping.md).
   0.05–0.1 mm, web 0.1–0.15, flexo 0.1–0.25, screen 0.25–0.5) and the agent guide; ask the printer whether they trap
   in the RIP first; `black` always. Presets as tool values dropped: the schema budget is nearly spent and a table
   the agent reads does the same
-- [ ] ⏳ Check traps visually: overprint simulation or separations in `preview`; `/Trapped` set right on PDF/X export
+- [x] ✅ See and mark (2026-12-05): `preview` (imageCapture) already renders overprint as printed (yellow overprinting
+  cyan → `#009640`), no separate view needed; Illustrator writes `/Trapped /False` in every PDF/X, so `export` sets
+  Info `/Trapped /True` + XMP `pdf:Trapped` when a printing "Traps" layer has bands (`trapped: true` in the result);
+  unit `trap.test.ts`, live `test/live-trap.mjs`
 - [ ] ⏳ Live test (labelled document), unit tests for neutral density and bridge rules, guide, skill, plan, README
 
 ### Recreation quality and cost (from milestone 0.6)

@@ -1,6 +1,6 @@
 // PDF post-processing with pdf-lib: merge per-artboard PDFs, set TrimBox/BleedBox after a bleed export, measure boxes.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { PDFDocument, PDFName, PDFString, PDFArray, PDFDict, PDFHexString } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, PDFArray, PDFDict, PDFHexString, PDFRef } from 'pdf-lib';
 import { conditionId, type Icc } from './icc.js';
 import type { Bleed } from './aifile.js';
 
@@ -55,6 +55,35 @@ export async function setOutputIntent(file: string, icc: Icc): Promise<void> {
   writeFileSync(file, await doc.save({ useObjectStreams: false, updateFieldAppearances: false }));
 }
 
+/** Mark a PDF as trapped (or not): the Info dictionary's /Trapped and the XMP pdf:Trapped, which PDF/X wants to agree.
+ * Illustrator writes False even when the document has traps. */
+export async function setTrapped(file: string, trapped: boolean): Promise<void> {
+  const doc = await PDFDocument.load(readFileSync(file), { updateMetadata: false });
+  const v = trapped ? 'True' : 'False';
+  const info = doc.context.lookup(doc.context.trailerInfo.Info);
+  if (info instanceof PDFDict) info.set(PDFName.of('Trapped'), PDFName.of(v));
+  const ref = doc.catalog.get(PDFName.of('Metadata'));
+  const meta = ref ? doc.context.lookup(ref) : undefined;
+  if (meta && 'getContents' in (meta as any) && !(meta as any).dict.get(PDFName.of('Filter'))) {
+    const xml = Buffer.from((meta as any).getContents()).toString('utf8');
+    let out = xml.replace(/<pdf:Trapped>[^<]*<\/pdf:Trapped>/, `<pdf:Trapped>${v}</pdf:Trapped>`).replace(/pdf:Trapped="[^"]*"/, `pdf:Trapped="${v}"`);
+    if (out === xml && !/pdf:Trapped/.test(xml)) out = xml.replace(/(<rdf:Description[^>]*xmlns:pdf="[^"]*"[^>]*>)/, `$1<pdf:Trapped>${v}</pdf:Trapped>`);
+    const stream = doc.context.stream(Buffer.from(out, 'utf8'), { Type: 'Metadata', Subtype: 'XML' });
+    if (ref instanceof PDFRef) doc.context.assign(ref, stream); // same object: no stale copy left in the file
+    else doc.catalog.set(PDFName.of('Metadata'), doc.context.register(stream));
+  }
+  writeFileSync(file, await doc.save({ useObjectStreams: false, updateFieldAppearances: false }));
+}
+
+/** The /Trapped value of a PDF (Info dictionary), or null. */
+function trappedOf(doc: PDFDocument): string | null {
+  try {
+    const info = doc.context.lookup(doc.context.trailerInfo.Info);
+    const t = info instanceof PDFDict ? info.get(PDFName.of('Trapped')) : undefined;
+    return t ? String(t).replace(/^\//, '') : null;
+  } catch { return null; }
+}
+
 function outputIntentOf(doc: PDFDocument): string | null {
   const arr = doc.catalog.lookupMaybe(PDFName.of('OutputIntents'), PDFArray);
   const d = arr?.size() ? arr.lookupMaybe(0, PDFDict) : undefined;
@@ -66,7 +95,7 @@ function outputIntentOf(doc: PDFDocument): string | null {
   return null;
 }
 
-export async function pdfInfo(file: string): Promise<{ pages: number; version: string; pdfx: string | null; output_intent: string | null; boxes: PageBoxes[] }> {
+export async function pdfInfo(file: string): Promise<{ pages: number; version: string; pdfx: string | null; output_intent: string | null; trapped: string | null; boxes: PageBoxes[] }> {
   const bytes = readFileSync(file);
   const s = bytes.subarray(0, Math.min(bytes.length, 4_000_000)).toString('latin1');
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
@@ -75,6 +104,7 @@ export async function pdfInfo(file: string): Promise<{ pages: number; version: s
     version: s.slice(5, 8),
     pdfx: /GTS_PDFXVersion\s*\(([^)]*)\)/.exec(s)?.[1] ?? /GTS_PDFXVersion>([^<]*)</.exec(s)?.[1] ?? null,
     output_intent: outputIntentOf(doc),
+    trapped: trappedOf(doc),
     boxes: doc.getPages().map((p) => ({ media: box(p.getMediaBox()), trim: box(p.getTrimBox()), bleed: box(p.getBleedBox()) })),
   };
 }
