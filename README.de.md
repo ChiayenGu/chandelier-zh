@@ -233,11 +233,11 @@ Entscheidungen: [plan](docs/plan.md).
 <a id="status"></a>
 ## Status
 
-Aktuelle Version: **0.8.4** (2026-12-05) für macOS und Windows — npm, MCP Registry, Claude-Code-Plugin und
+Aktuelle Version: **0.8.5** (2026-12-05) für macOS und Windows — npm, MCP Registry, Claude-Code-Plugin und
 Claude-Desktop-Paket. Neu in 0.8.0: saubereres Nachzeichnen mit `scene` — JPEG-Saumstreifen und verstreute dunkle Farben
 gehen in ihren Nachbarn auf, dünne Linien und Stiele bleiben ganz, kleine Punkte (Löcher, Glanzlichter) behalten ihre
 Größe. PerfectVector-Benchmark: Ankerpunkte 8 324 → 7 399, Übereinstimmung 98,04 → 98,81 %. Außerdem: Vorgaben und Einrichtung für 28 Drucksachen
-(Rezept `print-product`). 0.8.1 bringt sechs weitere Produkte (Türhänger, Tischaufsteller, Umschläge für Klebebindung; 34 insgesamt) und behebt, was ein Praxistest gefunden hat: der PDF-Export enthält alle Zeichenflächen, und `preflight` warnt vor variablen Schriften. 0.8.2 korrigiert den Vergleich mit der Vorlage und ergänzt die Anleitung zum Nachbauen. Mit 0.8.3 behält ein Kalender mit eigener Farbe je Monat diese Farben (Rezept `calendar-month`). 0.8.4 bringt Überfüllung: automatische Überfüllungen mit Illustrators Trap auf einer Ebene „Traps“, überdruckendes Schwarz und neue `preflight`-Prüfungen (aussparendes Schwarz, fehlende Überfüllungen).
+(Rezept `print-product`). 0.8.1 bringt sechs weitere Produkte (Türhänger, Tischaufsteller, Umschläge für Klebebindung; 34 insgesamt) und behebt, was ein Praxistest gefunden hat: der PDF-Export enthält alle Zeichenflächen, und `preflight` warnt vor variablen Schriften. 0.8.2 korrigiert den Vergleich mit der Vorlage und ergänzt die Anleitung zum Nachbauen. Mit 0.8.3 behält ein Kalender mit eigener Farbe je Monat diese Farben (Rezept `calendar-month`). 0.8.4 bringt Überfüllung: automatische Überfüllungen mit Illustrators Trap auf einer Ebene „Traps“, überdruckendes Schwarz und neue `preflight`-Prüfungen (aussparendes Schwarz, fehlende Überfüllungen). 0.8.5 bringt weitere Druckprüfungen (Farbauftrag, Sonderplatten, negative Kleinschrift, Sicherheitsabstand, Tonwerte, doppelte Sonderfarben, Bildprofile, Barcodes), ein Barcode-/QR-Rezept, Druckmarken, Ausschießen für Rückstichheftung und eine Farbauszugsansicht.
 
 Alle Versionen: [CHANGELOG](CHANGELOG.md); was als Nächstes kommt: [roadmap](docs/roadmap.md); alle Dokumente
 (Englisch): [docs](docs/README.md).
