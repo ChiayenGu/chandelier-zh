@@ -39,3 +39,16 @@ describe('finishing plates (special_plate)', () => {
     for (const n of ['PANTONE 185 C', 'Navy', 'Brand Red', 'Cutie']) expect(A.plateKind(n)).toBe(null);
   });
 });
+
+describe('several inks (multi_ink)', () => {
+  const { A } = loadRuntime();
+  const cmyk = (c: number, m: number, y: number, k: number) => ({ typename: 'CMYKColor', cyan: c, magenta: m, yellow: y, black: k });
+  it('counts inks of 5 % and more; a grey from C+M+Y without K is flagged, a tinted colour is not', () => {
+    expect(A.inkCount(cmyk(60, 50, 40, 20))).toBe(4);
+    expect(A.inkCount(cmyk(100, 4, 0, 0))).toBe(1);
+    expect(A.cmyGrey(cmyk(40, 38, 35, 0))).toBe(true);
+    expect(A.cmyGrey(cmyk(40, 38, 35, 10))).toBe(false);
+    expect(A.cmyGrey(cmyk(60, 30, 20, 0))).toBe(false);
+    expect(A.cmyGrey(cmyk(5, 5, 5, 0))).toBe(false);
+  });
+});

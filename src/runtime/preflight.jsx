@@ -5,7 +5,7 @@
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
     small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
-    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning', unsafe: 'warning', tint: 'warning',
+    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning', unsafe: 'warning', tint: 'warning', multi_ink: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -89,6 +89,19 @@
     return null;
   }
   A.tintIssue = tintIssue;
+  // process inks used (>= 5 %) and a grey built from C+M+Y without K (shifts colour on press)
+  function inkCount(c) {
+    if (!c) return 0;
+    if (c.typename === 'CMYKColor') return (c.cyan >= 5 ? 1 : 0) + (c.magenta >= 5 ? 1 : 0) + (c.yellow >= 5 ? 1 : 0) + (c.black >= 5 ? 1 : 0);
+    if (c.typename === 'SpotColor') { try { if (c.spot.colorType === ColorModel.PROCESS) return inkCount(c.spot.color); } catch (e) {} }
+    return 0;
+  }
+  function cmyGrey(c) {
+    if (!c || c.typename !== 'CMYKColor' || c.black > 0.5) return false;
+    var lo = Math.min(c.cyan, c.magenta, c.yellow), hi = Math.max(c.cyan, c.magenta, c.yellow);
+    return lo >= 10 && hi - lo <= 10;
+  }
+  A.inkCount = inkCount; A.cmyGrey = cmyGrey;
   // finishing / special plates by swatch or layer name: die lines (cut, crease, score, perforation) and other plates
   // (white ink, varnish, spot UV, foil, emboss); the printer's RIP finds them by spot name, so each must be a spot,
   // 100 %, set to overprint (or it knocks a line out of the art), and die lines strokes only
@@ -229,6 +242,7 @@
         if (cmyk && (c.typename === 'RGBColor' || c.typename === 'LabColor')) hit('rgb_in_cmyk', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c));
         if (c.typename === 'SpotColor') { try { if (c.spot.colorType === ColorModel.REGISTRATION) hit('registration_color', it, k < fills.length ? 'fill' : 'stroke'); } catch (e) {} }
         if (!ignore.special_plate) plateCheck(it, c, k < fills.length, isText ? (k < fills.length ? p.overprintFill : p.overprintStroke) : (k < fills.length ? p.fillOverprint : p.strokeOverprint));
+        if (cmyk && !ignore.multi_ink && cmyGrey(c)) hit('multi_ink', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c) + ': grey from C+M+Y shifts colour on press; use K (gray(' + Math.round((c.cyan + c.magenta + c.yellow) / 3) + ') or so)');
         if (cmyk && doTint) { var ti = tintIssue(c, tintLo, tintHi); if (ti) hit('tint', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c) + ': ' + ti); }
         if (cmyk && inkMax && !ignore.ink_limit) { var tv = tac(c); if (tv !== null && tv > inkMax + 0.5) hit('ink_limit', it, (k < fills.length ? 'fill ' : 'stroke ') + A.colorStr(c) + ' = ' + Math.round(tv) + ' % > ' + inkMax + ' %'); }
       }
@@ -293,7 +307,7 @@
       if (t === 'PathItem') paint(it, it, false);
       else if (t === 'CompoundPathItem') { if (it.pathItems.length) paint(it, it.pathItems[0], false); }
       if (!ignore.unsafe && ((t === 'TextFrame' && it.contents.length) || /logo|qr|barcode/i.test(it.name || ''))) keepIn.push(it);
-      if (doRev && (t === 'PathItem' || t === 'CompoundPathItem')) revPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
+      if ((doRev || (cmyk && !ignore.multi_ink)) && (t === 'PathItem' || t === 'CompoundPathItem')) revPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
       if (doBlack && (t === 'PathItem' || t === 'CompoundPathItem')) blackPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
       if (doBlack && (t === 'RasterItem' || t === 'PlacedItem')) inked.push({ n: order, b: it.geometricBounds });
       else if (t === 'GroupItem') { if (!it.pageItems.length) hit('empty_group', it); }
@@ -311,6 +325,7 @@
           if (minText && ca.size < minText && (small === null || ca.size < small)) small = ca.size;
           if (k === 0 || k === n - 1) paint(it, ca, true);
           if (k === 0 && doRev && revPt > 0 && ca.size < revPt) { try { var lt = tac(ca.fillColor); if (lt !== null && lt <= 30) lights.push({ n: order, it: it, b: it.geometricBounds, ink: lt, what: 'text ' + (Math.round(ca.size * 10) / 10) + ' pt < ' + revPt + ' pt' }); } catch (e) {} }
+          if (k === 0 && cmyk && !ignore.multi_ink && ca.size < 12) { try { var fc = ca.fillColor; if (inkCount(fc) >= 3 && blackKind(fc) !== 'rich' && !cmyGrey(fc)) hit('multi_ink', it, 'text ' + (Math.round(ca.size * 10) / 10) + ' pt in ' + inkCount(fc) + ' inks (' + A.colorStr(fc) + '): blurs if the plates shift; use 1-2 inks or a spot'); } catch (e) {} }
           if (k === 0 && doBlack) { try { var bk = blackKind(ca.fillColor); if (bk) blacks.push({ n: order, it: it, b: it.geometricBounds, kind: bk, op: ca.overprintFill, what: 'text ' + (Math.round(ca.size * 10) / 10) + ' pt', size: ca.size }); } catch (e) {} }
           if (k === 0 && doContrast) { try { var tc = rgbOf(ca.fillColor); if (tc) texts.push({ n: order, it: it, b: it.geometricBounds, c: tc, size: ca.size }); } catch (e) {} }
         }
@@ -344,8 +359,9 @@
     function revPath(it, p) {
       if (!p) return;
       try {
-        if (p.filled && (it.typename === 'CompoundPathItem' || p.closed)) { var gt = tac(p.fillColor); if (gt !== null) solids.push({ n: order, b: it.geometricBounds, ink: gt }); }
-        if (revLine > 0 && p.stroked && p.strokeWidth > 0 && p.strokeWidth < revLine) { var st = tac(p.strokeColor); if (st !== null && st <= 30) lights.push({ n: order, it: it, b: it.geometricBounds, ink: st, what: 'stroke ' + (Math.round(p.strokeWidth * 100) / 100) + ' pt < ' + revLine + ' pt' }); }
+        if (doRev && p.filled && (it.typename === 'CompoundPathItem' || p.closed)) { var gt = tac(p.fillColor); if (gt !== null) solids.push({ n: order, b: it.geometricBounds, ink: gt }); }
+        if (cmyk && !ignore.multi_ink && p.stroked && p.strokeWidth > 0 && p.strokeWidth < 1 && inkCount(p.strokeColor) >= 3 && blackKind(p.strokeColor) !== 'rich' && !cmyGrey(p.strokeColor)) hit('multi_ink', it, 'stroke ' + (Math.round(p.strokeWidth * 100) / 100) + ' pt in ' + inkCount(p.strokeColor) + ' inks: blurs if the plates shift');
+        if (doRev && revLine > 0 && p.stroked && p.strokeWidth > 0 && p.strokeWidth < revLine) { var st = tac(p.strokeColor); if (st !== null && st <= 30) lights.push({ n: order, it: it, b: it.geometricBounds, ink: st, what: 'stroke ' + (Math.round(p.strokeWidth * 100) / 100) + ' pt < ' + revLine + ' pt' }); }
       } catch (e) {}
     }
     if (keepIn.length) safeCheck();

@@ -26,9 +26,15 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
   safe areas, across folds or spines, in keep-clear zones; without guides `limits.safe` (3 mm) from the trim; live
 - [x] ✅ Tint limits (2026-12-05): `preflight` `tint`: an ink under `limits.tints[0]` (3 %) drops out, one ink or a spot
   tint over `tints[1]` (95 %) prints solid; per-process values in the `print-products` table; unit + live
-- [ ] ❓ Medium: four-colour text and greys, duplicate spot names, barcode/QR recipe + check, PDF/X-1a + transparency
-  warning, image profile mismatches
-- [ ] 🧊 Low: printer's marks beyond crop marks, a separations view, imposition signatures
+- [x] ✅ Four-colour text and greys (2026-12-05): `preflight` `multi_ink` (text < 12 pt / strokes < 1 pt in 3+ inks;
+  C+M+Y greys without K); unit + live
+- [ ] ⏳ Duplicate spot names (`PANTONE 185 C` / `185 CV`: two plates for one ink)
+- [ ] ⏳ PDF/X-1a or X-3 export with transparency: a warning (those versions flatten)
+- [ ] ⏳ Image profile mismatches (a CMYK image made for another press condition)
+- [ ] ⏳ Barcode / QR recipe (vector, K, quiet zone) + a check on `barcode*` / `qr*` items
+- [ ] ⏳ Low: printer's marks beyond crop marks (registration marks, colour bar)
+- [ ] ⏳ Low: a separations view (`preview` of one plate)
+- [ ] ⏳ Low: imposition of saddle-stitched booklets (printer spreads)
 
 ### Trapping (owner, 2026-12-05) — high priority
 

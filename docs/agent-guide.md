@@ -108,7 +108,9 @@ The `recreate_design` MCP prompt walks through these steps.
   fold or spine, or in a keep-clear zone of the `print-product` recipe's "Print guides" layer; without that layer,
   closer than `limits.safe` (session units, default 3 mm; 0 = off) to the trim. `tint` = an ink above 0 and under
   `limits.tints[0]` (3 %: drops out), or a single ink / spot tint over `tints[1]` (95 %) and under 100 (prints solid).
-  The values per printing process are in the `print-products` guide's table.
+  The values per printing process are in the `print-products` guide's table. `multi_ink` = text under 12 pt or
+  strokes under 1 pt in 3+ process inks (blurs when plates shift; rich black is `rich_black`), and greys built from
+  C+M+Y without K (shift colour: use K).
 - `preview` shows what prints: non-printing layers (e.g. a photo placeholder) are hidden while it renders.
 - `preview` the hardest artboards (most rows, longest title, the last one), not only the first.
 - **One check call:** `preview {artboard: 0, reference, more: [7, 11], preflight: true, info: true}` returns the

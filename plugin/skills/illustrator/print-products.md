@@ -43,6 +43,8 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
   background" vanishes); a single ink or spot tint over `tints[1]` (under 100) prints solid: use 0 or a stronger
   tint, and 100 or a clearly lighter one.
 
+  `multi_ink`: small text or thin lines in 3+ inks, and C+M+Y greys: use K or 1–2 inks.
+
   Example, flexo labels: `preflight {limits: {ink: 280, reversed: 10, reversed_line: 0.6, tints: [10, 90]}}`.
 
   | Process / paper | `ink` (%) | `reversed` (pt) | `reversed_line` (pt) | `tints` (%) |

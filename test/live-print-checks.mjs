@@ -4,7 +4,7 @@
 // layers: spot, 100 %, overprint, die lines as strokes) and modify_items {overprint} as its fix; reversed (light
 // small text and thin strokes on >= 100 % ink, limits.reversed / reversed_line); unsafe (safe areas and folds of
 // the print-product guides; without guides limits.safe from the trim); tint (inks under limits.tints[0] drop out, one
-// ink over tints[1] prints solid).
+// ink over tints[1] prints solid); multi_ink (small text and thin strokes in 3+ inks, CMY greys).
 //   npm run build && node test/live-print-checks.mjs   (SHOW=1 prints the findings)
 import { connect, assert } from './live-lib.mjs';
 
@@ -104,6 +104,23 @@ await call('preflight', { limits: { ink: 0, tints: [15, 100] } }, { check: (v) =
   assert(JSON.stringify(names) === '["tint 10","tint 2"]', 'screen printing (15 %, high off) ' + JSON.stringify(names));
 } });
 await call('delete_items', { refs: 'layer:Tints' });
+
+// ── multi_ink ──
+await call('create_text', { layer: 'Inks', items: [
+  { text: 'four inks', x: 10, y: 290, font: 'Arial', size: 8, fill: 'cmyk(60,50,40,20)', name: 'text 4 inks' },
+  { text: 'two inks', x: 80, y: 290, font: 'Arial', size: 8, fill: 'cmyk(100,60,0,0)', name: 'text 2 inks' },
+  { text: 'big four', x: 150, y: 290, font: 'Arial', size: 24, fill: 'cmyk(60,50,40,20)', name: 'big 4 inks' },
+] });
+await call('create_shape', { layer: 'Inks', items: [
+  { x: 10, y: 300, w: 30, h: 20, fill: 'cmyk(40,38,35,0)', stroke: 'none', name: 'cmy grey' },
+  { x: 50, y: 300, w: 30, h: 20, fill: 'gray(40)', stroke: 'none', name: 'k grey' },
+] });
+await call('preflight', { limits: { ink: 0 } }, { check: (v) => {
+  show(v, 'multi_ink');
+  const names = (v.checks.multi_ink?.items ?? []).map((i) => i.name).sort();
+  assert(JSON.stringify(names) === '["cmy grey","text 4 inks"]', 'multi_ink ' + JSON.stringify(v.checks.multi_ink));
+} });
+await call('delete_items', { refs: 'layer:Inks' });
 
 // ── unsafe, no guides: limits.safe (default 3 mm) from the trim ──
 await call('create_text', { text: 'edge', x: 4, y: 20, font: 'Arial', size: 10, fill: 'cmyk(0,0,0,100)', name: 'edge text' });
