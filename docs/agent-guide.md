@@ -217,7 +217,10 @@ False) and its result says `trapped: true`; `swatches {action: "convert", mode: 
 converts colours through the document's profiles (no refs: the whole document, and its colour mode for cmyk / rgb);
 `export {format: "pdf", output_intent: "FOGRA39"}` sets the PDF/X output intent to an installed CMYK profile (name or
 part of it, or an .icc path; an ambiguous name lists the candidates). The CMYK numbers are not converted: the intent
-tells the press what they were made for.
+tells the press what they were made for. `export {format: "pdf", marks: true}` adds printer's marks outside the
+bleed: trim marks and registration targets in the Registration colour (`/All`, every plate) and a CMYK colour bar;
+MediaBox and CropBox grow 30 pt around the BleedBox, TrimBox and BleedBox stay. Only when the printer asks (most
+impose and add their own); no page-info text (PDF/X needs embedded fonts).
 
 Visual diff: `preview {reference}` lists `differences` — `shifted` (with `shift` [dx, dy]: move the `items` by the
 opposite), `missing`, `extra`, `changed` — so fixes go straight to the right items.

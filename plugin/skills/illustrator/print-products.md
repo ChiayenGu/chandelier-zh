@@ -28,7 +28,8 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
 - **Bleed and safe:** anything that touches the trim extends to the bleed; nothing important within the safe margin
   of the trim; no frames close to the trim (a 1 mm cutting tolerance shows them uneven).
 - **File:** PDF/X-4 (or PDF/X-1a if the printer asks) with the bleed included; one page per artboard, in order.
-  Crop marks only when the printer wants them.
+  Crop marks only when the printer wants them: then `export {format: "pdf", bleed, marks: true}` (trim and
+  registration marks, colour bar, outside the bleed).
 - **Preflight limits:** before the export run `preflight {limits: {…}}` with the row for the printing process (the
   printer's figures win). It reports `ink_limit` (C+M+Y+K above `ink`: darken with less CMY, e.g. rich black
   `cmyk(60,40,40,100)` = 240 %) and `special_plate`: a die line (CutContour, die, crease, score, perf) or another

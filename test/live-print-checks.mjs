@@ -168,6 +168,13 @@ if (process.platform === 'darwin' && existsSync(generic)) {
   await call('delete_items', { refs: 'name:generic cmyk' });
 }
 
+// ── export {marks}: printer's marks outside the bleed ──
+await call('export', { format: 'pdf', path: join(dir, 'marks.pdf'), bleed: 9, marks: true }, { check: (v) => {
+  const bx = v.files[0].boxes[0];
+  if (process.env.SHOW) console.log('marks', join(dir, 'marks.pdf'), JSON.stringify(bx));
+  assert(bx.media[2] === bx.bleed[2] + 60 && bx.trim[2] === 300, 'media grown by the marks margin ' + JSON.stringify(bx));
+} });
+
 // ── unsafe, no guides: limits.safe (default 3 mm) from the trim ──
 await call('create_text', { text: 'edge', x: 4, y: 20, font: 'Arial', size: 10, fill: 'cmyk(0,0,0,100)', name: 'edge text' });
 await call('preflight', { limits: { ink: 0 } }, { check: (v) => {

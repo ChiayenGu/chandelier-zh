@@ -23,7 +23,7 @@ thumb, not one standard: the printer's own figures win.
 | Small black knocking out of colour; small rich black | `black_knockout`, `rich_black`, `path_ops black` (0.8.4) |
 | Trapping | `preflight {trap}`, `path_ops trap`, `/Trapped` (0.8.4) |
 | PDF/X-4 / X-1a, output intent | `export {preset, output_intent}` |
-| Crop marks | `artboards {action: "crop_marks"}` |
+| Crop marks; printer's marks | `artboards {action: "crop_marks"}`; `export {marks: true}` (2026-12-05) |
 | Barcodes and QR codes: vector, K, quiet zone, ink and size checked | `barcode` recipe, `preflight` `barcode` (2026-12-05) |
 | Die line as a spot `CutContour`, white underprint as a spot `White` | the `print-product` recipe and guide (built, not checked) |
 

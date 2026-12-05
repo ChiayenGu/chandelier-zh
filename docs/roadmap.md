@@ -38,7 +38,8 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
 - [x] ✅ Barcode / QR (2026-12-05): `barcode` recipe (EAN-13, UPC-A, QR v1–10, K, quiet zone) + `preflight` `barcode`
   (inks, red-light, module / magnification); unit + live (`test/live-barcode.mjs` reads the PNG export back with
   Apple Vision)
-- [ ] ⏳ Low: printer's marks beyond crop marks (registration marks, colour bar)
+- [x] ✅ Printer's marks (2026-12-05): `export {marks: true}` draws trim + registration marks (`/All`) and a CMYK
+  colour bar outside the bleed with pdf-lib; no page info (PDF/X fonts); unit + live
 - [ ] ⏳ Low: a separations view (`preview` of one plate)
 - [ ] ⏳ Low: imposition of saddle-stitched booklets (printer spreads)
 

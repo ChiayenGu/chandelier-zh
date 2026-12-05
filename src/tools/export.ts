@@ -6,7 +6,7 @@ import { text, fail, J } from './types.js';
 import { refSchema } from './common.js';
 import { errorText } from './respond.js';
 import { readAiBleed, type Bleed } from '../aifile.js';
-import { mergePdfs, setBleedBoxes, pdfInfo, setOutputIntent, setTrapped } from '../pdf.js';
+import { mergePdfs, setBleedBoxes, pdfInfo, setOutputIntent, setTrapped, addPrinterMarks } from '../pdf.js';
 import { findProfile, type Icc } from '../icc.js';
 import { shrinkPngFile } from '../image.js';
 
@@ -45,7 +45,7 @@ export const export_tool: ToolDef = {
 format: pdf | png | jpg | svg | webp. artboards: [indices] | "all" (default: all for pdf, else active). refs: just these items (png).
 path: a file or a folder (several outputs: <document or stem>-<artboard>.<ext>). variants: [{name, show:[layers], hide}] → one export each (<stem>-<name>).
 Screen assets (png, refs): each:true → a file per item by name; scales:[1,2,3] → name@2x.png….
-PDF: preset (default "[PDF/X-4:2008]" or any installed), pages "one_file" | "per_artboard", bleed: "document" (default) | number | [l, t, r, b] session units → TrimBox = artboard, BleedBox = page; output_intent: CMYK profile name ("FOGRA39", "GRACoL") or .icc path. Warns about variable fonts.
+PDF: preset (default "[PDF/X-4:2008]" or any installed), pages "one_file" | "per_artboard", bleed: "document" (default) | number | [l, t, r, b] session units → TrimBox = artboard, BleedBox = page; output_intent: CMYK profile name ("FOGRA39", "GRACoL") or .icc path; marks: true adds trim/registration marks + colour bar outside the bleed (only if the printer asks). Warns about variable fonts.
 Raster: scale (default 1) | dpi | width px; background white|transparent (png, webp); jpg quality 80. SVG clipped to the artboard; svg_text outline|text.
 Returns {files:[{path, artboards, bytes, pages?, pdfx?, output_intent?, trapped?, boxes?}]} (trapped: a "Traps" layer → /Trapped True).`,
   shape: {
@@ -60,6 +60,7 @@ Returns {files:[{path, artboards, bytes, pages?, pdfx?, output_intent?, trapped?
     background: z.enum(['white', 'transparent']).optional(),
     svg_text: z.enum(['outline', 'text']).optional(),
     output_intent: z.string().optional(),
+    marks: z.boolean().optional(),
     variants: z.array(z.object({ name: z.string(), show: z.array(z.string()).optional(), hide: z.array(z.string()).optional() })).optional(),
     each: z.boolean().optional(),
     scales: z.array(z.number().positive()).optional(),
@@ -206,6 +207,7 @@ Returns {files:[{path, artboards, bytes, pages?, pdfx?, output_intent?, trapped?
       if (a.format === 'pdf') await setBleedBoxes(dest, bleed ?? { left: 0, top: 0, right: 0, bottom: 0 });
       if (icc) await setOutputIntent(dest, icc);
       if (a.format === 'pdf' && P.trapped) await setTrapped(dest, true);
+      if (a.format === 'pdf' && a.marks) await addPrinterMarks(dest);
       if (a.format === 'svg') writeFileSync(dest, clipSvgToViewBox(readFileSync(dest, 'utf8')));
       const r: any = { path: dest, artboards: o.artboards, bytes: statSync(dest).size };
       if (a.format === 'pdf') { const info = await pdfInfo(dest); Object.assign(r, { pages: info.pages, pdfx: info.pdfx, output_intent: info.output_intent ?? undefined, trapped: info.trapped === 'True' || undefined, boxes: info.boxes }); }

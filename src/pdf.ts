@@ -39,6 +39,57 @@ export async function setBleedBoxes(file: string, b: Bleed): Promise<void> {
   writeFileSync(file, await doc.save({ useObjectStreams: false, updateFieldAppearances: false }));
 }
 
+/** Printer's marks outside the bleed (for printers who don't impose): trim marks and registration targets in the
+ * Registration colour (Separation /All: every plate), a CMYK colour bar. MediaBox and CropBox grow around the BleedBox;
+ * TrimBox and BleedBox stay. No page-info text: PDF/X wants every font embedded. */
+export const MARK = { gap: 3, len: 18, margin: 30 };
+export async function addPrinterMarks(file: string): Promise<void> {
+  const doc = await PDFDocument.load(readFileSync(file), { updateMetadata: false });
+  const ctx = doc.context, { gap, len, margin } = MARK;
+  const allFn = ctx.obj({ FunctionType: 2, Domain: [0, 1], C0: [0, 0, 0, 0], C1: [1, 1, 1, 1], N: 1 });
+  const reg = ctx.obj([PDFName.of('Separation'), PDFName.of('All'), PDFName.of('DeviceCMYK'), allFn]);
+  const f = (n: number) => String(Math.round(n * 1000) / 1000);
+  for (const p of doc.getPages()) {
+    const t = p.getTrimBox(), b = p.getBleedBox();
+    const L = b.x - margin, B = b.y - margin, W = b.width + 2 * margin, H = b.height + 2 * margin;
+    p.setMediaBox(L, B, W, H); p.setCropBox(L, B, W, H);
+    const ops: string[] = ['q', '/CSReg CS 1 SCN 0.25 w 0 J [] 0 d'];
+    const line = (x1: number, y1: number, x2: number, y2: number) => ops.push(`${f(x1)} ${f(y1)} m ${f(x2)} ${f(y2)} l S`);
+    const tx = [t.x, t.x + t.width], ty = [t.y, t.y + t.height], bx = [b.x, b.x + b.width], by = [b.y, b.y + b.height];
+    // trim marks: at each trim edge, from gap outside the bleed outwards
+    for (const y of ty) { line(bx[0] - gap, y, bx[0] - gap - len, y); line(bx[1] + gap, y, bx[1] + gap + len, y); }
+    for (const x of tx) { line(x, by[0] - gap, x, by[0] - gap - len); line(x, by[1] + gap, x, by[1] + gap + len); }
+    // registration targets: mid of each side
+    const target = (cx: number, cy: number) => {
+      const r = 4, k = r * 0.5523;
+      ops.push(`${f(cx + r)} ${f(cy)} m ${f(cx + r)} ${f(cy + k)} ${f(cx + k)} ${f(cy + r)} ${f(cx)} ${f(cy + r)} c ${f(cx - k)} ${f(cy + r)} ${f(cx - r)} ${f(cy + k)} ${f(cx - r)} ${f(cy)} c ${f(cx - r)} ${f(cy - k)} ${f(cx - k)} ${f(cy - r)} ${f(cx)} ${f(cy - r)} c ${f(cx + k)} ${f(cy - r)} ${f(cx + r)} ${f(cy - k)} ${f(cx + r)} ${f(cy)} c S`);
+      line(cx - 7, cy, cx + 7, cy); line(cx, cy - 7, cx, cy + 7);
+    };
+    const mid = gap + len / 2, cx = t.x + t.width / 2, cy = t.y + t.height / 2;
+    target(cx, by[1] + mid); target(cx, by[0] - mid); target(bx[0] - mid, cy); target(bx[1] + mid, cy);
+    // colour bar: bottom margin, right of the bottom target; solids, overprints, black tints
+    const patches = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [1, 1, 0, 0], [1, 0, 1, 0], [0, 1, 1, 0], [0, 0, 0, 0.75], [0, 0, 0, 0.5], [0, 0, 0, 0.25]];
+    const s = 7, y0 = by[0] - gap - len / 2 - s / 2;
+    let x0 = cx + 14;
+    if (x0 + patches.length * s > bx[1] + gap) x0 = bx[0] - gap - len - 2 - patches.length * s >= L ? bx[0] - gap - len - 2 - patches.length * s : x0;
+    ops.push('0 w');
+    patches.forEach((c, i) => ops.push(`${c.map(f).join(' ')} k ${f(x0 + i * s)} ${f(y0)} ${s} ${s} re f`));
+    ops.push('Q');
+    const res = p.node.Resources() ?? ctx.obj({});
+    if (!p.node.Resources()) p.node.set(PDFName.of('Resources'), res);
+    let cs = res.lookup(PDFName.of('ColorSpace'));
+    if (!(cs instanceof PDFDict)) { cs = ctx.obj({}); res.set(PDFName.of('ColorSpace'), cs); }
+    (cs as PDFDict).set(PDFName.of('CSReg'), reg);
+    const start = ctx.register(ctx.flateStream('q\n')), end = ctx.register(ctx.flateStream('Q\n' + ops.join('\n') + '\n'));
+    // wrapContentStreams needs Contents as an array; Illustrator writes a single stream
+    const cur = p.node.get(PDFName.of('Contents'));
+    const arr = cur instanceof PDFArray ? cur : ctx.obj(cur ? [cur] : []);
+    arr.insert(0, start); arr.push(end);
+    p.node.set(PDFName.of('Contents'), arr);
+  }
+  writeFileSync(file, await doc.save({ useObjectStreams: false, updateFieldAppearances: false }));
+}
+
 /** Replace the PDF/X output intent with an ICC profile (0.4). The colour numbers are not converted: the intent tells
  * the printer which press condition the CMYK values were made for. */
 export async function setOutputIntent(file: string, icc: Icc): Promise<void> {
