@@ -143,8 +143,8 @@ Node-Version, kleinere Werkzeugliste, Debug-Log, Build aus dem Quellcode: [Setup
   (PerfectVector: 7 751, 99,13 %). Gedacht für organische Illustrationen; Layouts und Schrift werden weiter nach Maß gebaut.
 - **Druckfertig.** CMYK-Dokumente mit echtem Anschnitt, globale Prozess- und Volltonfarbfelder, Absatz- und
   Zeichenformate, PDF/X-4-Export mit exaktem Endformat- und Anschnittrahmen und Output-Intents (FOGRA39, GRACoL…),
-  Überfüllung, Farbkonvertierung. `preflight` prüft, was zählt (RGB in CMYK, fehlende Schriften, Übersatz, Haarlinien,
-  niedrig aufgelöste Bilder, überdruckendes Weiß…), und kann Markenregeln prüfen.
+  automatische Überfüllung (Illustrators Trap) und überdruckendes Schwarz, Farbkonvertierung. `preflight` prüft, was zählt (RGB in CMYK, fehlende Schriften, Übersatz, Haarlinien,
+  niedrig aufgelöste Bilder, überdruckendes Weiß, aussparendes Schwarz, fehlende Überfüllungen…), und kann Markenregeln prüfen.
 - **Drucksachen richtig angelegt.** Vorgaben für 34 Produkte — Visitenkarten, Postkarten, Flyer, Briefbogen,
   Broschüren, Wickel- und Einbruchfalzflyer, Plakate, Roll-ups, Banner, Kalender, Aufkleber, Aufkleberbögen,
   Rollenetiketten, Türhänger, Tischaufsteller, Umschläge für Klebebindung: Endformat, Anschnitt, Sicherheitsabstand, ppi, Falze, Seitenzahl — und ein Aufruf, der alles anlegt:

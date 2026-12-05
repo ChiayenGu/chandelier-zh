@@ -144,8 +144,8 @@ Node, liste d'outils réduite, journal de débogage, compilation depuis les sour
   à partir de mesures.
 - **Prêt pour l'impression.** Documents CMJN avec vrai fond perdu, nuances globales quadri et tons directs, styles de
   paragraphe et de caractère, export PDF/X-4 avec zones de rognage et de fond perdu exactes et profils de sortie
-  (FOGRA39, GRACoL…), défonce/grossi, conversion de couleur. `preflight` vérifie l'essentiel (RVB dans du CMJN, polices
-  manquantes, texte en excès, filets trop fins, images basse résolution, blanc en surimpression…) et peut contrôler des
+  (FOGRA39, GRACoL…), grossi/maigri automatiques (Trap d'Illustrator) et noir en surimpression, conversion de couleur. `preflight` vérifie l'essentiel (RVB dans du CMJN, polices
+  manquantes, texte en excès, filets trop fins, images basse résolution, blanc en surimpression, noir en défonce, bords sans grossi…) et peut contrôler des
   règles de marque.
 - **Imprimés bien préparés.** Exigences pour 34 produits — cartes de visite, cartes postales, flyers, papier
   à en-tête, brochures, dépliants trois et deux volets, affiches, roll-ups, bâches, calendriers, autocollants, planches

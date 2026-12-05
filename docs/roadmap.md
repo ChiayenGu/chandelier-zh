@@ -39,7 +39,10 @@ and gaps: [research/trapping.md](research/trapping.md).
   cyan → `#009640`), no separate view needed; Illustrator writes `/Trapped /False` in every PDF/X, so `export` sets
   Info `/Trapped /True` + XMP `pdf:Trapped` when a printing "Traps" layer has bands (`trapped: true` in the result);
   unit `trap.test.ts`, live `test/live-trap.mjs`
-- [ ] ⏳ Live test (labelled document), unit tests for neutral density and bridge rules, guide, skill, plan, README
+- [x] ✅ Tests and docs (2026-12-05): live `test/live-trap.mjs` (preflight trap / black_knockout / rich_black, trap →
+  Traps layer, re-run, black + keep-away, `/Trapped`), unit `trap.test.ts` (black kinds, `/Trapped`); neutral density
+  and bridges are Illustrator's (checked live, not re-implemented); agent guide, skill, print-products guide, plan,
+  README and its 8 translations
 
 ### Recreation quality and cost (from milestone 0.6)
 - [x] ✅ `scene` runs use more calls than the manual method on flat art (F23): measured on the suite (finished

@@ -142,8 +142,8 @@ menor de ferramentas, log de depuração, build a partir do código: [Setup note
   (PerfectVector: 7 751, 99,13 %). Feito para ilustração orgânica; layouts e textos continuam sendo montados por medição.
 - **Pronto para gráfica.** Documentos CMYK com sangria real, amostras globais de escala e cores especiais, estilos de
   parágrafo e caractere, exportação PDF/X-4 com caixas de corte e sangria exatas e output intents (FOGRA39, GRACoL…),
-  trapping, conversão de cor. `preflight` verifica o que importa (RGB em CMYK, fontes faltando, texto estourado, linhas
-  finíssimas, imagens em baixa resolução, branco em sobreimpressão…) e pode checar regras de marca.
+  trapping automático (Trap do Illustrator) e preto em sobreimpressão, conversão de cor. `preflight` verifica o que importa (RGB em CMYK, fontes faltando, texto estourado, linhas
+  finíssimas, imagens em baixa resolução, branco em sobreimpressão, preto vazando a cor, bordas sem trapping…) e pode checar regras de marca.
 - **Produtos gráficos preparados do jeito certo.** Requisitos de 34 produtos — cartões de visita, postais, flyers,
   papel timbrado, livretos, folders de três e duas dobras, pôsteres, banners roll-up, lonas, calendários, adesivos,
   cartelas de adesivos, etiquetas em rolo, tags de porta, displays de mesa, capas para lombada quadrada: formato, sangria, área de segurança, ppi, dobras, número de páginas — e uma

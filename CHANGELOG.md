@@ -359,3 +359,4 @@ One row per change, oldest first, kept since the project started (2026-11-22). N
 | 2026-12-05 | Trapping step 4: `path_ops {op: "black"}`: 100 K text ≤ 24 pt and strokes overprint, rich-black keep-away under light items (re-run replaces); `test/live-trap.mjs` green |
 | 2026-12-05 | Trapping step 5: trap widths per process and "ask the printer first" in the `print-products` guide and the agent guide |
 | 2026-12-05 | Trapping step 6: `preview` already shows overprint (checked); `export` marks PDFs `/Trapped /True` (Info + XMP, replaced in place) when a printing "Traps" layer has bands, `trapped` in the result (Illustrator always writes False); unit `trap.test.ts`, live `test/live-trap.mjs` |
+| 2026-12-05 | Trapping step 7: unit `trap.test.ts` (black kinds, `/Trapped`), README print line (automatic traps, black overprint, new preflight checks) and its 8 translations; all seven trapping steps done |
