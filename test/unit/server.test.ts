@@ -175,7 +175,7 @@ describe('server', () => {
 
   it('run_script recipes: list (no Illustrator needed) and a clear error for an unknown one', async () => {
     const r = await call('run_script', { recipe: 'list' });
-    expect(r.json.recipes.map((x: any) => x.name)).toEqual(['business-card', 'calendar-month', 'color-chips', 'labels-sheet', 'print-product', 'style-guide']);
+    expect(r.json.recipes.map((x: any) => x.name)).toEqual(['barcode', 'business-card', 'calendar-month', 'color-chips', 'labels-sheet', 'print-product', 'style-guide']);
     expect(r.json.recipes.every((x: any) => x.does && x.args.startsWith('{'))).toBe(true);
     const bad = await call('run_script', { recipe: '../etc' });
     expect(bad.isError).toBe(true);
