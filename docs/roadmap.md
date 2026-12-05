@@ -20,7 +20,8 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
 - [x] ✅ Finishing plates (2026-12-05): `preflight` `special_plate` (die / crease / score / perf / white ink / varnish /
   spot UV / foil / emboss by swatch name: spot, 100 %, overprint, die lines stroked; process colour on such a layer);
   fix: new `modify_items {overprint}`; live `test/live-print-checks.mjs`
-- [ ] ❓ Reversed small text and thin lines on dark or multi-ink grounds (offset ≥ 7–8 pt / 0.3 pt, flexo more)
+- [x] ✅ Reversed (2026-12-05): `preflight` `reversed`: light text < `limits.reversed` (7 pt) and strokes <
+  `reversed_line` (0.3 pt) on a ≥ 100 % ink shape below; per-process values in the `print-products` table; live
 - [ ] ❓ Safe area: text and logos within the safe margin of the trim or across folds (`print-product` guides)
 - [ ] ❓ Tint limits: tints under ~3–5 % (drop out) or over ~95 % (fill in), per process
 - [ ] ❓ Medium: four-colour text and greys, duplicate spot names, barcode/QR recipe + check, PDF/X-1a + transparency

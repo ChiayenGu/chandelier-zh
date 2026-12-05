@@ -102,7 +102,9 @@ The `recreate_design` MCP prompt walks through these steps.
   `special_plate` = a die line or finishing plate by swatch name (CutContour, die, crease, score, perf, white ink,
   varnish, spot UV, foil, emboss) that is not a spot, not 100 %, knocks out, or (die lines) is filled, and process
   colour on a layer named like one. `modify_items {refs, overprint: "fill" | "stroke" | "both" | "none"}` sets
-  overprint on paths and text (groups: everything inside).
+  overprint on paths and text (groups: everything inside). `reversed` = light text (≤ 30 % ink) under
+  `limits.reversed` pt (default 7) or light strokes under `limits.reversed_line` pt (0.3) on the filled shape below
+  them with ≥ 100 % ink.
 - `preview` shows what prints: non-printing layers (e.g. a photo placeholder) are hidden while it renders.
 - `preview` the hardest artboards (most rows, longest title, the last one), not only the first.
 - **One check call:** `preview {artboard: 0, reference, more: [7, 11], preflight: true, info: true}` returns the

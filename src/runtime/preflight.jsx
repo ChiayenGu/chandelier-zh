@@ -5,7 +5,7 @@
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
     small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
-    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning',
+    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -87,6 +87,9 @@
     var linked = [], checks = {}, skipped = 0, plates = { C: 0, M: 0, Y: 0, K: 0 }, spotsUsed = {}, edgeItems = 0, live = 0;
     // contrast (RGB documents): items in walk order = top to bottom; texts and opaque filled shapes under them
     var lim = a.limits || {}, inkMax = lim.ink === undefined ? 300 : lim.ink; // total ink; 0 = off
+    // reversed: light text (< revPt) or strokes (< revLine) on a ground of >= 100 % ink fill in and fringe
+    var revPt = lim.reversed === undefined ? 7 : lim.reversed, revLine = lim.reversed_line === undefined ? 0.3 : lim.reversed_line;
+    var doRev = cmyk && !ignore.reversed && (revPt > 0 || revLine > 0), lights = [], solids = [];
     var blacks = [], inked = [], doBlack = cmyk && !(ignore.black_knockout && ignore.rich_black);
     var order = 0, texts = [], grounds = [], doContrast = (!cmyk || a.contrast === true) && a.contrast !== false && !ignore.low_contrast;
     // brand tokens (0.2.1): colours (swatch names or colour specs; tints of an allowed swatch pass), fonts, text sizes
@@ -264,6 +267,7 @@
       try { if (it.opacity < 100 || String(it.blendingMode) !== 'BlendModes.NORMAL') hit('transparency', it, 'opacity ' + it.opacity + ', ' + String(it.blendingMode).replace('BlendModes.', '').toLowerCase()); } catch (e) {}
       if (t === 'PathItem') paint(it, it, false);
       else if (t === 'CompoundPathItem') { if (it.pathItems.length) paint(it, it.pathItems[0], false); }
+      if (doRev && (t === 'PathItem' || t === 'CompoundPathItem')) revPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
       if (doBlack && (t === 'PathItem' || t === 'CompoundPathItem')) blackPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
       if (doBlack && (t === 'RasterItem' || t === 'PlacedItem')) inked.push({ n: order, b: it.geometricBounds });
       else if (t === 'GroupItem') { if (!it.pageItems.length) hit('empty_group', it); }
@@ -280,6 +284,7 @@
           if (!(ca.size === 12 && /^MyriadPro-Regular$/.test(fname))) allDefault = false;
           if (minText && ca.size < minText && (small === null || ca.size < small)) small = ca.size;
           if (k === 0 || k === n - 1) paint(it, ca, true);
+          if (k === 0 && doRev && revPt > 0 && ca.size < revPt) { try { var lt = tac(ca.fillColor); if (lt !== null && lt <= 30) lights.push({ n: order, it: it, b: it.geometricBounds, ink: lt, what: 'text ' + (Math.round(ca.size * 10) / 10) + ' pt < ' + revPt + ' pt' }); } catch (e) {} }
           if (k === 0 && doBlack) { try { var bk = blackKind(ca.fillColor); if (bk) blacks.push({ n: order, it: it, b: it.geometricBounds, kind: bk, op: ca.overprintFill, what: 'text ' + (Math.round(ca.size * 10) / 10) + ' pt', size: ca.size }); } catch (e) {} }
           if (k === 0 && doContrast) { try { var tc = rgbOf(ca.fillColor); if (tc) texts.push({ n: order, it: it, b: it.geometricBounds, c: tc, size: ca.size }); } catch (e) {} }
         }
@@ -310,6 +315,23 @@
     }
     // black_knockout: 100 K text <= 24 pt or strokes <= 2 pt that knock out of an inked object below (misregistration
     // shows a white halo: set them to overprint); rich_black: rich black on text < 12 pt or strokes < 1 pt (blurs)
+    function revPath(it, p) {
+      if (!p) return;
+      try {
+        if (p.filled && (it.typename === 'CompoundPathItem' || p.closed)) { var gt = tac(p.fillColor); if (gt !== null) solids.push({ n: order, b: it.geometricBounds, ink: gt }); }
+        if (revLine > 0 && p.stroked && p.strokeWidth > 0 && p.strokeWidth < revLine) { var st = tac(p.strokeColor); if (st !== null && st <= 30) lights.push({ n: order, it: it, b: it.geometricBounds, ink: st, what: 'stroke ' + (Math.round(p.strokeWidth * 100) / 100) + ' pt < ' + revLine + ' pt' }); }
+      } catch (e) {}
+    }
+    if (doRev && lights.length && lights.length * (solids.length + 1) <= 2000000) {
+      for (i = 0; i < lights.length; i++) {
+        var lg = lights[i];
+        // the nearest filled shape below that covers it (none: paper)
+        for (var si = 0; si < solids.length; si++) {
+          var sd = solids[si];
+          if (sd.n > lg.n && contains(sd.b, lg.b)) { if (sd.ink >= 100 && sd.ink - lg.ink >= 70) hit('reversed', lg.it, 'light ' + lg.what + ' reversed out of ' + Math.round(sd.ink) + ' % ink: fills in and fringes; larger, bolder, or one ink'); break; }
+        }
+      }
+    }
     function blackPath(it, p) {
       if (!p) return;
       try {

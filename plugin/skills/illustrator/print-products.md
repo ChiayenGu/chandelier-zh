@@ -34,18 +34,20 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
   `cmyk(60,40,40,100)` = 240 %) and `special_plate`: a die line (CutContour, die, crease, score, perf) or another
   finishing plate (white ink, varnish, spot UV, foil, emboss) that isn't a spot swatch, isn't 100 %, knocks out, or
   (die lines) is filled; also art in process colour on a layer named like one. Fix with
-  `modify_items {refs, overprint: "stroke"}` (or "fill"/"both") and the printer's spot swatch name.
+  `modify_items {refs, overprint: "stroke"}` (or "fill"/"both") and the printer's spot swatch name. `reversed`: light
+  text under `reversed` pt or strokes under `reversed_line` pt on a ground of ≥ 100 % ink fill in and fringe: make
+  them larger or bolder, or the ground one ink.
 
-  | Process / paper | `ink` (%) |
-  |---|---|
-  | Sheet-fed offset, coated (FOGRA39) | 320 (default check: 300) |
-  | Sheet-fed offset, uncoated | 260 |
-  | Web offset (magazines) | 280 |
-  | Newsprint | 230 |
-  | Flexo (labels, packaging) | 280 |
-  | Digital (toner) | 280 |
-  | Large-format inkjet | 260 |
-  | Screen printing | 0 (off: separate inks) |
+  | Process / paper | `ink` (%) | `reversed` (pt) | `reversed_line` (pt) |
+  |---|---|---|---|
+  | Sheet-fed offset, coated (FOGRA39) | 320 (default check: 300) | 7 (default) | 0.3 (default) |
+  | Sheet-fed offset, uncoated | 260 | 8 | 0.4 |
+  | Web offset (magazines) | 280 | 8 | 0.4 |
+  | Newsprint | 230 | 9 | 0.5 |
+  | Flexo (labels, packaging) | 280 | 10 | 0.6 |
+  | Digital (toner) | 280 | 6 | 0.25 |
+  | Large-format inkjet | 260 | 6 | 0.25 |
+  | Screen printing | 0 (off: separate inks) | 12 | 1 |
 
 - **Black and traps:** always run `path_ops {op: "black"}` (small 100 K text and lines overprint; keep-away under light
   items in rich black). Traps only after asking the printer "do you trap in the RIP?": most offset and digital
