@@ -16,8 +16,10 @@ Print trapping: overlap abutting inks slightly so press misregistration shows no
 spread exists (`path_ops {op: "trap"}`: an overprinting stroke all round, direction picked by the agent). Research
 and gaps: [research/trapping.md](research/trapping.md).
 
-- [ ] ⏳ Spike: script access to Illustrator's own Trap (Pathfinder panel, Effect → Pathfinder → Trap, LiveEffect XML):
-  dialog or not, options, result; decide own geometry vs Illustrator's
+- [x] ✅ Spike (2026-12-05): Illustrator's Trap runs from a script as the live effect "Adobe Pathfinder" command 12
+  on a duplicate + `expandStyle`, no dialog; it picks spread/choke, skips process bridges, overprint, white and
+  paper; not gradients or stroke edges; 301 objects in 153 ms. Decision: build on it
+  ([trapping.md § Spike](research/trapping.md), quirk C36)
 - [ ] ⏳ `preflight` trap analysis: abutting flat-colour pairs without a process bridge or overprint, with direction
   (spread / choke by neutral density) and width; `black_knockout` (small 100 % K knocking out of colour); rich black
   without hold-back

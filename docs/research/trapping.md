@@ -69,6 +69,66 @@ shows up as a slightly darker edge, not a white gap. The usual cases:
    - A LiveEffect XML through `effects {xml}`.
    - Whether either one opens a modal dialog (risk, roadmap W1) and whether its options can be set without it.
 
+## Spike: Illustrator's own Trap from a script (step 1, done 2026-12-05)
+
+Illustrator 29.1.0, macOS 27.2, scratch document, through `run_script`. Quirk C36.
+
+**How to call it**
+- Strings in `Pathfinder.aip` give the live effect "Adobe Pathfinder" and its keys: `Command`, `TrapThickness`,
+  `TrapAspect`, `TrapTint`, `TrapMaxTint`, `TrapTintTolerance`, `TrapReverse`, `TrapConvertCustom`.
+- `group.applyEffect(xml)` followed by `expandStyle` works with no dialog. The menu commands were not needed.
+- Trap is `I Command 12`, found by scanning 0–16: 0 Add … 10 Hard Mix, 11 Soft Mix.
+- A key with the wrong type or out of range makes Illustrator drop the whole effect silently: no error and no traps.
+
+**Parameters**
+
+| Key | Type | Unit | Default | Effect |
+|---|---|---|---|---|
+| `TrapThickness` | R | pt | 0.25 | Band width |
+| `TrapTint` | R | 0–1 | 0.4 | Tint of the lighter ink in the trap; `R 100` kills the effect |
+| `TrapAspect` | R | ratio | 1 | Height/width; `R 200` kills the effect |
+| `TrapReverse` | B | – | 0 | Swaps the direction |
+| `TrapConvertCustom` | B | – | 0 | Spot traps become process: spot on cyan → `cmyk(40,90,80,0)` |
+| `TrapMaxTint`, `TrapTintTolerance` | R | – | – | Accepted; no visible change in these tests |
+
+**What it does.** The trap is a separate overprinting filled path. It runs only along the shared edge, on the darker
+side, exactly `TrapThickness` wide.
+
+| Case | Result |
+|---|---|
+| Yellow circle on cyan | Spread: band outside the circle |
+| Navy circle on yellow | Choke: band inside the circle (the direction is picked automatically) |
+| Green 60C/100Y on cyan (process bridge) | No trap ✓ |
+| 100 K on yellow, knocking out | Trapped |
+| 100 K set to overprint | Skipped ✓ |
+| White on cyan | Skipped ✓ |
+| On paper | Skipped ✓ |
+| Spot ink on cyan | Trapped |
+| Live text | Trapped |
+| Gradient fill | **Not trapped** |
+| Stroked object | Only the edge of the fill is trapped, not the stroke's outer edge |
+
+**Side effect and the way round it.** `expandStyle` outlines live text and strokes in the group. So:
+1. Duplicate the group.
+2. Apply the effect to the duplicate and expand it.
+3. Keep only the overprinting paths, i.e. the traps, and move them into their own group.
+4. Delete the rest of the duplicate.
+
+The originals stay untouched and the text stays live.
+
+**Speed:** 301 objects gave 225 traps in 153 ms. The 75 orange dots on yellow share yellow, so they were rightly
+skipped. A text plus two shapes took 112 ms.
+
+**Decision:** build on Illustrator's Trap. It already works out direction, spread or choke, process bridges, the
+overprint and white skips, spot inks and tint reduction. Our own work is then:
+- The duplicate-and-extract wrapper, with traps on a `Traps` layer.
+- Gradients and images: report them, or add our own centreline trap later.
+- Strokes: outline them in the copy first.
+- The black-overprint option, so 100 K overprints rather than being trapped.
+- Preflight analysis without changing the art. Possible approach: run the same trap on a copy, count the traps per
+  item pair, then delete the copy.
+- Presets, the preview, and `/Trapped`.
+
 ## Plan (proposed order)
 
 1. **Spike: script access to Illustrator's Trap.** Try the menu commands and the LiveEffect XML on a scratch

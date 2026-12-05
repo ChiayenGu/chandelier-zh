@@ -354,3 +354,4 @@ One row per change, oldest first, kept since the project started (2026-11-22). N
 | 2026-12-05 | **Release 0.8.3** (#41 and the README demo GIF). Checks: unit, ES3 lint, typecheck, plugin validate, live checks; published by `release.yml` on tag `v0.8.3` |
 | 2026-12-05 | 0.8.3 published by `release.yml` on tag `v0.8.3` in one run: npm (trusted publishing), GitHub release with `chandelier-0.8.3.mcpb`, GitHub Packages, MCP Registry, then `main` moved to the tag (the README demo GIF is now on the front page) |
 | 2026-12-05 | Trapping research (`docs/research/trapping.md`: what exists, gaps, plan) and a high-priority roadmap section (owner) |
+| 2026-12-05 | Trapping step 1 (spike): Illustrator's Pathfinder Trap scripted as a live effect (command 12, key types found in `Pathfinder.aip`), no dialog; duplicate-and-extract keeps text live; 301 objects → 225 traps in 153 ms; quirk C36; decision: build on it (`docs/research/trapping.md`) |
