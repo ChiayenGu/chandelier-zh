@@ -10,6 +10,19 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 
 ## Open
 
+### More print checks (proposed 2026-12-05, needs owner's priority)
+
+What printers' preflight rejects beyond trapping: [research/print-requirements.md](research/print-requirements.md).
+
+- [ ] ❓ Total ink coverage: `preflight` `ink_limit` (C+M+Y+K over the paper's limit, from the output intent or given)
+- [ ] ❓ Finishing plates: die line / white / varnish / foil spots are spot, 100 %, overprint, strokes for die lines
+- [ ] ❓ Reversed small text and thin lines on dark or multi-ink grounds (offset ≥ 7–8 pt / 0.3 pt, flexo more)
+- [ ] ❓ Safe area: text and logos within the safe margin of the trim or across folds (`print-product` guides)
+- [ ] ❓ Tint limits: tints under ~3–5 % (drop out) or over ~95 % (fill in), per process
+- [ ] ❓ Medium: four-colour text and greys, duplicate spot names, barcode/QR recipe + check, PDF/X-1a + transparency
+  warning, image profile mismatches
+- [ ] 🧊 Low: printer's marks beyond crop marks, a separations view, imposition signatures
+
 ### Trapping (owner, 2026-12-05) — high priority
 
 Print trapping: overlap abutting inks slightly so press misregistration shows no white gaps. Today only a manual
