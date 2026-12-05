@@ -353,3 +353,4 @@ One row per change, oldest first, kept since the project started (2026-11-22). N
 | 2026-12-05 | Bug #41: `calendar-month` names its paragraph styles by size and any non-default font or colour, so a month in its own colour no longer recolours the others (found making the README demo); live check in `test/live-checks.mjs`, agent guide updated |
 | 2026-12-05 | **Release 0.8.3** (#41 and the README demo GIF). Checks: unit, ES3 lint, typecheck, plugin validate, live checks; published by `release.yml` on tag `v0.8.3` |
 | 2026-12-05 | 0.8.3 published by `release.yml` on tag `v0.8.3` in one run: npm (trusted publishing), GitHub release with `chandelier-0.8.3.mcpb`, GitHub Packages, MCP Registry, then `main` moved to the tag (the README demo GIF is now on the front page) |
+| 2026-12-05 | Trapping research (`docs/research/trapping.md`: what exists, gaps, plan) and a high-priority roadmap section (owner) |

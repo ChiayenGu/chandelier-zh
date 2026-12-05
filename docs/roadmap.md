@@ -10,6 +10,25 @@ checklists are in git history (before 2026-11-27 this file held them in full) an
 
 ## Open
 
+### Trapping (owner, 2026-12-05) — high priority
+
+Print trapping: overlap abutting inks slightly so press misregistration shows no white gaps. Today only a manual
+spread exists (`path_ops {op: "trap"}`: an overprinting stroke all round, direction picked by the agent). Research
+and gaps: [research/trapping.md](research/trapping.md).
+
+- [ ] ⏳ Spike: script access to Illustrator's own Trap (Pathfinder panel, Effect → Pathfinder → Trap, LiveEffect XML):
+  dialog or not, options, result; decide own geometry vs Illustrator's
+- [ ] ⏳ `preflight` trap analysis: abutting flat-colour pairs without a process bridge or overprint, with direction
+  (spread / choke by neutral density) and width; `black_knockout` (small 100 % K knocking out of colour); rich black
+  without hold-back
+- [ ] ⏳ Automatic traps: `path_ops {op: "trap", auto: true}`: per-boundary bands along the shared edge only, overprint,
+  on a locked `Traps` layer; spread or choke by neutral density; manual mode stays
+- [ ] ⏳ Black overprint option (100 % K text and thin strokes) and rich-black keep-away
+- [ ] ⏳ Trap widths per process (offset, flexo, screen, digital = none) in the print-products guide and as presets;
+  the guide asks whether the printer traps in-RIP (no double traps)
+- [ ] ⏳ Check traps visually: overprint simulation or separations in `preview`; `/Trapped` set right on PDF/X export
+- [ ] ⏳ Live test (labelled document), unit tests for neutral density and bridge rules, guide, skill, plan, README
+
 ### Recreation quality and cost (from milestone 0.6)
 - [x] ✅ `scene` runs use more calls than the manual method on flat art (F23): measured on the suite (finished
   2026-12-03, [benchmarks § 2i](research/benchmarks.md)): every case where the scene was tried took more calls (09,
