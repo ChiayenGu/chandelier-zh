@@ -44,7 +44,8 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
   tint, and 100 or a clearly lighter one.
 
   `multi_ink`: small text or thin lines in 3+ inks, and C+M+Y greys: use K or 1–2 inks. `spot_duplicate`: one ink
-  under two spot names (e.g. `185 C` and `185 CV`): merge them.
+  under two spot names (e.g. `185 C` and `185 CV`): merge them. `image_profile`: a linked CMYK image made for
+  another press profile than the document's: convert it or ask the printer.
 
   Example, flexo labels: `preflight {limits: {ink: 280, reversed: 10, reversed_line: 0.6, tints: [10, 90]}}`.
 

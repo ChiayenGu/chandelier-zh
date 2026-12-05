@@ -1,6 +1,6 @@
 # Bug list
 
-Last updated: 2026-12-05 (bugs #1–#26, #28–#41 fixed or closed; none open but #27 on its branch) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
+Last updated: 2026-12-05 (bugs #1–#26, #28–#42 fixed or closed; none open but #27 on its branch) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
 Severity: 🔴 breaks a job · 🟠 wrong result with a workaround · 🟡 annoyance / limitation
 
 Chandelier's own bugs and gaps, to fix later. **Illustrator's** quirks (crashes on certain API calls, renumbered
@@ -31,6 +31,7 @@ Recent fixes found during work (older ones are in the [changelog](../CHANGELOG.m
 |-------|-----|----------------------|
 | 2026-12-03 | #39 🟡 (recreate suite 01) `preview {region, reference, sample}` returned `outside: true` for points outside the region: an agent lost a call re-asking. Those points are now read from one more render around just them | live `test/live-bugs-1127.mjs` |
 | 2026-12-03 | #40 🟡 (recreate suite 01) `differences` called a rule that was in place `shifted [0, 4.11]`: moving the compare window onto a neighbouring line matched better. A shift now also needs the ink's centre to move the same way | unit `look.test.ts` (fails without the fix); live `test/live-look.mjs` diff |
+| 2026-12-05 | #42 🔴 (0.8.4 only) In CMYK documents `preflight` skipped `low_res`, `broken_link` and `rgb_in_cmyk` for placed and embedded images: the 0.8.4 black checks inserted an `if` into the item-type `else if` chain, so images took that branch. Found adding `image_profile`; regression check in `test/live-print-checks.mjs` | [changelog](../CHANGELOG.md) |
 | 2026-12-05 | #41 🟠 (README demo) `calendar-month` gave every month the same paragraph styles (`Cal Title` …), so months built with their own title colour all took the colour of the last one built (a 12-page calendar with a colour per month came out all navy). Style names now carry what sets them apart (size; font and colour when not the defaults): the same look still shares one style | `test/live-checks.mjs` |
 | 2026-12-03 | #38 🟠 (recreate suite set-up) the bug #33 guard refused `run_script` on a document the session had opened itself and then changed with other tools (`artboards add`): only documents it created counted as its own, so every suite run on an opened `runs.ai` would hit it after its first batch. Documents the session opens, saves or saves as now count as its own; one the user opened stays guarded | unit `long-session.test.ts`; live `test/live-print-products.mjs` (open → change → run_script) |
 | 2026-12-03 | #37 🟡 (print-products field test, tri-fold) two detours: a font that isn't installed (no family like it) failed with no alternatives, so the agent spent 3 `fonts` calls choosing; a variable font was flagged only by the export warning, after the save, costing a rebuild and a second export. The error now names common installed families; `preflight` warns `variable_font` at the check step | live `test/live-print-products.mjs` (variable font warned when one is installed; missing font names families) |

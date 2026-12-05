@@ -32,7 +32,9 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
   ignored); unit + live
 - [x] ✅ PDF/X-1a or X-3 export with transparency (2026-12-05): `export` warns (count of items with opacity or a blend;
   live effects can't be read); live
-- [ ] ⏳ Image profile mismatches (a CMYK image made for another press condition)
+- [x] ✅ Image profile mismatches (2026-12-05): `preflight` `image_profile` (embedded ICC of linked CMYK JPEG / TIFF /
+  PSD vs `doc.colorProfileName`); TIFF colour mode read for `rgb_in_cmyk` too; unit (synthetic files) + live (sips);
+  found and fixed bug #42 on the way
 - [ ] ⏳ Barcode / QR recipe (vector, K, quiet zone) + a check on `barcode*` / `qr*` items
 - [ ] ⏳ Low: printer's marks beyond crop marks (registration marks, colour bar)
 - [ ] ⏳ Low: a separations view (`preview` of one plate)

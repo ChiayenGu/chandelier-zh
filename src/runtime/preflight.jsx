@@ -309,12 +309,14 @@
         }
       } catch (e) {}
       try { if (it.opacity < 100 || String(it.blendingMode) !== 'BlendModes.NORMAL') hit('transparency', it, 'opacity ' + it.opacity + ', ' + String(it.blendingMode).replace('BlendModes.', '').toLowerCase()); } catch (e) {}
-      if (t === 'PathItem') paint(it, it, false);
-      else if (t === 'CompoundPathItem') { if (it.pathItems.length) paint(it, it.pathItems[0], false); }
+      // the print checks first: the if / else-if chain below must stay unbroken (0.8.4 bug: an "if" inserted in it made
+      // placed and embedded images skip low_res, broken_link and rgb_in_cmyk in CMYK documents)
       if (!ignore.unsafe && ((t === 'TextFrame' && it.contents.length) || /logo|qr|barcode/i.test(it.name || ''))) keepIn.push(it);
       if ((doRev || (cmyk && !ignore.multi_ink)) && (t === 'PathItem' || t === 'CompoundPathItem')) revPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
       if (doBlack && (t === 'PathItem' || t === 'CompoundPathItem')) blackPath(it, t === 'PathItem' ? it : (it.pathItems.length ? it.pathItems[0] : null));
       if (doBlack && (t === 'RasterItem' || t === 'PlacedItem')) inked.push({ n: order, b: it.geometricBounds });
+      if (t === 'PathItem') paint(it, it, false);
+      else if (t === 'CompoundPathItem') { if (it.pathItems.length) paint(it, it.pathItems[0], false); }
       else if (t === 'GroupItem') { if (!it.pageItems.length) hit('empty_group', it); }
       else if (t === 'TextFrame') {
         live++;
@@ -515,6 +517,6 @@
     var us = []; for (var s in spotsUsed) if (spotsUsed.hasOwnProperty(s)) us.push(s);
     return { ok: summary.errors === 0, summary: summary, color_space: cmyk ? 'CMYK' : 'RGB', skipped_non_printing: skipped,
       inks: { process: usedPlates, spot: us, spot_defined: spotList }, edge_items: edgeItems, checks: checks, linked: cmyk ? linked : [], max: max,
-      bleed: A.metaGet ? A.metaGet('bleed', doc) : null, path: (function () { try { return String(doc.path) !== '' ? doc.fullName.fsName : null; } catch (e) { return null; } })(), saved: doc.saved };
+      bleed: A.metaGet ? A.metaGet('bleed', doc) : null, profile: (function () { try { return doc.colorProfileName; } catch (e) { return null; } })(), path: (function () { try { return String(doc.path) !== '' ? doc.fullName.fsName : null; } catch (e) { return null; } })(), saved: doc.saved };
   };
 })($.global.AIA);

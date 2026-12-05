@@ -6,7 +6,9 @@
 // the print-product guides; without guides limits.safe from the trim); tint (inks under limits.tints[0] drop out, one
 // ink over tints[1] prints solid); multi_ink (small text and thin strokes in 3+ inks, CMY greys).
 //   npm run build && node test/live-print-checks.mjs   (SHOW=1 prints the findings)
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { deflateSync, crc32 } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { connect, assert, txt } from './live-lib.mjs';
@@ -146,6 +148,25 @@ await call('create_shape', { x: 10, y: 360, w: 20, h: 20, fill: 'cmyk(0,100,0,0)
 await call('export', { format: 'pdf', preset: '[PDF/X-1a:2001]', path: join(dir, 'x1a.pdf') }, { check: (v, r) => assert(/flattens transparency/.test(txt(r)), 'X-1a + opacity warns ' + txt(r).slice(0, 300)) });
 await call('export', { format: 'pdf', path: join(dir, 'x4.pdf') }, { check: (v, r) => assert(!/flattens/.test(txt(r)), 'X-4 does not warn') });
 await call('delete_items', { refs: 'layer:Glass' });
+
+// ── image_profile: a CMYK TIFF in "Generic CMYK Profile" placed linked in a FOGRA39 document ──
+const generic = '/System/Library/ColorSync/Profiles/Generic CMYK Profile.icc';
+if (process.platform === 'darwin' && existsSync(generic)) {
+  const w = 32, rows = [];
+  for (let y = 0; y < w; y++) { const r = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++) r.set([x * 8, y * 8, 128], 1 + x * 3); rows.push(r); }
+  const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const c = Buffer.alloc(4); c.writeUInt32BE(crc32(Buffer.concat([Buffer.from(t), d]))); return Buffer.concat([l, Buffer.from(t), d, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(w, 4); ihdr[8] = 8; ihdr[9] = 2;
+  writeFileSync(join(dir, 'rgb.png'), Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]));
+  execFileSync('sips', ['-m', generic, '-s', 'format', 'tiff', join(dir, 'rgb.png'), '--out', join(dir, 'generic.tif')], { stdio: 'ignore' });
+  await call('place', { path: join(dir, 'generic.tif'), x: 10, y: 380, name: 'generic cmyk' });
+  await call('preflight', { limits: { ink: 0 } }, { check: (v) => {
+    show(v, 'image_profile');
+    assert(/Generic CMYK Profile.*Coated FOGRA39/.test(JSON.stringify(v.checks.image_profile ?? null)), 'image made for another profile ' + JSON.stringify(v.checks.image_profile ?? null));
+    // regression (0.8.4): placed images in CMYK documents skipped low_res / broken_link / rgb_in_cmyk
+    assert((v.checks.low_res?.items ?? []).some((i) => i.name === 'generic cmyk'), 'a 72 ppi placed image is low_res ' + JSON.stringify(v.checks.low_res ?? null));
+  } });
+  await call('delete_items', { refs: 'name:generic cmyk' });
+}
 
 // ── unsafe, no guides: limits.safe (default 3 mm) from the trim ──
 await call('create_text', { text: 'edge', x: 4, y: 20, font: 'Arial', size: 10, fill: 'cmyk(0,0,0,100)', name: 'edge text' });
