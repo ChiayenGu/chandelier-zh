@@ -120,7 +120,7 @@ Chandelier 已收录在官方 [MCP Registry](https://registry.modelcontextprotoc
   一次收尾（`documents save {export: [...]}`）——一页大约八次 Illustrator 调用。
 - **工具不够时也有全部能力。** `run_script` 运行带辅助库的 ExtendScript（`AIA.text`、`AIA.swatch`、
   `AIA.at(artboard, …)` …）、可重复运行并带参数的 `.jsx` 构建脚本，以及现成配方（日历月份、标签页、名片、
-  样式指南、色卡）。
+  样式指南、色卡、可扫描的 EAN-13 / QR 码）。
 - **会检查自己的结果。** `preview` 返回画板、对象或区域的图像。给出参考图时，它会报告内容偏移或缩放了多少，并逐项
   列出差异（移动了多少、缺失、多余或改变）及相关对象。它还能自己查看图片和 PDF 文件（尺寸、带坐标网格的放大、取色），
   智能体无需先安装 Python 图像库。

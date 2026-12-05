@@ -129,7 +129,7 @@ Node, liste d'outils réduite, journal de débogage, compilation depuis les sour
   Illustrator par page.
 - **Toute la puissance quand les outils ne suffisent pas.** `run_script` exécute de l'ExtendScript avec une bibliothèque
   d'aides (`AIA.text`, `AIA.swatch`, `AIA.at(artboard, …)` …), des constructeurs `.jsx` réexécutables avec arguments et
-  des recettes prêtes (mois de calendrier, planche d'étiquettes, carte de visite, charte graphique, pastilles de couleur).
+  des recettes prêtes (mois de calendrier, planche d'étiquettes, carte de visite, charte graphique, pastilles de couleur, codes EAN-13 / QR lisibles).
 - **Il regarde son travail.** `preview` renvoie l'image d'un plan de travail, d'objets ou d'une zone. Avec une image de
   référence, il indique de combien le contenu est décalé ou mis à l'échelle et liste chaque différence (déplacé et de
   combien, manquant, en trop ou modifié) avec les objets concernés. Il examine aussi lui-même images et PDF (taille,

@@ -5,7 +5,7 @@
   var SEV = { missing_font: 'error', broken_link: 'error', rgb_in_cmyk: 'error', overset_text: 'error', white_overprint: 'error',
     registration_color: 'warning', low_res: 'warning', empty_text: 'warning', default_text: 'warning', off_artboard: 'warning',
     small_text: 'warning', variable_font: 'warning', hairline: 'warning', no_bleed: 'warning', low_contrast: 'warning', off_token: 'warning',
-    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning', unsafe: 'warning', tint: 'warning', multi_ink: 'warning', spot_duplicate: 'warning',
+    trap: 'warning', black_knockout: 'warning', rich_black: 'warning', ink_limit: 'warning', special_plate: 'warning', reversed: 'warning', unsafe: 'warning', tint: 'warning', multi_ink: 'warning', spot_duplicate: 'warning', barcode: 'warning',
     spot_color: 'info', overprint: 'info', transparency: 'info', live_text: 'info', empty_group: 'info' };
   var RASTER_EXT = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 
@@ -102,6 +102,21 @@
     return lo >= 10 && hi - lo <= 10;
   }
   A.inkCount = inkCount; A.cmyGrey = cmyGrey;
+  A.codeKind = function (name) { var m = /^(barcode|qr)([\s_-]|$)/i.exec(String(name || '')); return m ? m[1].toLowerCase() : null; };
+  // a bar colour a scanner can't rely on: several inks (registration), or light / warm under red light; null = fine
+  A.codeInk = function (c) {
+    if (!c) return null;
+    var t = c.typename;
+    if (t === 'SpotColor') { try { c = c.spot.color; t = c.typename; } catch (e) { return null; } }
+    if (t === 'CMYKColor') {
+      if (inkCount(c) > 1 && !(c.black >= 95 && c.cyan + c.magenta + c.yellow < 15)) return 'bars in ' + inkCount(c) + ' inks (use K 100 or one dark spot)';
+      if (c.black < 60 && c.cyan < 60) return 'bars light or warm (scanners read with red light: use K, dark blue or green)';
+      return null;
+    }
+    if (t === 'RGBColor') return c.red > 120 ? 'bars light or warm (scanners read with red light)' : null;
+    if (t === 'GrayColor') return c.gray < 60 ? 'bars too light' : null;
+    return null;
+  };
   // one physical ink under two spot names ("PANTONE 185 C" / "PANTONE 185 CV" / "pms185c") makes two plates
   A.spotKey = function (name) {
     return String(name).toLowerCase().replace(/[\s_-]+/g, '').replace(/^(pantone|pms)/, '')
@@ -132,7 +147,7 @@
     var tints = lim.tints || [3, 95], tintLo = tints[0], tintHi = tints[1], doTint = !ignore.tint && (tintLo > 0 || tintHi < 100);
     var safeM = lim.safe === undefined ? 3 * 72 / 25.4 : A.u(lim.safe), keepIn = [];
     var doRev = cmyk && !ignore.reversed && (revPt > 0 || revLine > 0), lights = [], solids = [];
-    var blacks = [], inked = [], doBlack = cmyk && !(ignore.black_knockout && ignore.rich_black);
+    var codes = [], blacks = [], inked = [], doBlack = cmyk && !(ignore.black_knockout && ignore.rich_black);
     var order = 0, texts = [], grounds = [], doContrast = (!cmyk || a.contrast === true) && a.contrast !== false && !ignore.low_contrast;
     // brand tokens (0.2.1): colours (swatch names or colour specs; tints of an allowed swatch pass), fonts, text sizes
     var tok = null, offs = [];
@@ -309,6 +324,7 @@
         }
       } catch (e) {}
       try { if (it.opacity < 100 || String(it.blendingMode) !== 'BlendModes.NORMAL') hit('transparency', it, 'opacity ' + it.opacity + ', ' + String(it.blendingMode).replace('BlendModes.', '').toLowerCase()); } catch (e) {}
+      if (!ignore.barcode && t === 'GroupItem' && A.codeKind(it.name)) codes.push(it);
       // the print checks first: the if / else-if chain below must stay unbroken (0.8.4 bug: an "if" inserted in it made
       // placed and embedded images skip low_res, broken_link and rgb_in_cmyk in CMYK documents)
       if (!ignore.unsafe && ((t === 'TextFrame' && it.contents.length) || /logo|qr|barcode/i.test(it.name || ''))) keepIn.push(it);
@@ -372,6 +388,30 @@
       } catch (e) {}
     }
     if (keepIn.length) safeCheck();
+    for (i = 0; i < codes.length; i++) codeCheck(codes[i]);
+    // barcodes and QR codes (groups named "barcode ..." / "qr ...", as the barcode recipe makes them): one dark ink that
+    // reads under a scanner's red light, and a size scanners can resolve (module / magnification from the recipe's note)
+    function codeCheck(g) {
+      var bad = {}, why = [], k, mm = function (v) { return v * 25.4 / 72; };
+      A.walk(function (it) {
+        var t = it.typename, p = t === 'PathItem' ? it : (t === 'CompoundPathItem' && it.pathItems.length ? it.pathItems[0] : null);
+        if (!p || !p.filled || it.name === 'quiet zone') return;
+        var c = p.fillColor, w = A.codeInk(c);
+        if (w) bad[w] = true;
+      }, g);
+      for (k in bad) why.push(k);
+      var note = String(g.note || ''), qz = null, m;
+      try { qz = g.pathItems.getByName('quiet zone'); } catch (e) {}
+      var b = (qz || g).geometricBounds, wmm = mm(b[2] - b[0]);
+      if ((m = /^qr v\d+ (\d+) modules/.exec(note))) {
+        var mod = wmm / (+m[1] + (qz ? 8 : 0));
+        if (mod < 0.33) why.push('module ' + (Math.round(mod * 100) / 100) + ' mm (min 0.33: make it at least ' + Math.ceil((+m[1] + 8) * 0.33) + ' mm wide)');
+      } else if ((m = /^(ean13|upca) /.exec(note))) {
+        var mag = wmm / (113 * 0.33);
+        if (qz && mag < 0.795) why.push('magnification ' + (Math.round(mag * 100) / 100) + ' (min 0.8 = 29.83 mm wide incl. quiet zone)');
+      }
+      if (why.length) hit('barcode', g, why.join('; '));
+    }
     function safeCheck() {
       var safes = [], folds = [], zones = [], GL = null;
       try { GL = A.findLayer('Print guides'); } catch (e) {}

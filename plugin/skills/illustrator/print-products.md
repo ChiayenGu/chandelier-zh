@@ -45,7 +45,10 @@ Build the design on Artwork: backgrounds to the bleed line, text and logos insid
 
   `multi_ink`: small text or thin lines in 3+ inks, and C+M+Y greys: use K or 1–2 inks. `spot_duplicate`: one ink
   under two spot names (e.g. `185 C` and `185 CV`): merge them. `image_profile`: a linked CMYK image made for
-  another press profile than the document's: convert it or ask the printer.
+  another press profile than the document's: convert it or ask the printer. Barcodes and QR codes: draw them with
+  `run_script {recipe: "barcode", args: [{type: "ean13"|"upca"|"qr", data, x, y, size}]}` (vector, K 100, white quiet
+  zone); `preflight` `barcode` warns on several or warm inks and on sizes scanners can't resolve. Never on a red or
+  yellow ground; QR at least ~15–20 mm, EAN at least 80 %.
 
   Example, flexo labels: `preflight {limits: {ink: 280, reversed: 10, reversed_line: 0.6, tints: [10, 90]}}`.
 

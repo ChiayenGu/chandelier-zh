@@ -156,7 +156,7 @@ Then ask your agent for something (see [what you can ask](#what-you-can-ask)).
   calls to Illustrator for a page.
 - **Full power when tools aren't enough.** `run_script` runs ExtendScript with a helper library (`AIA.text`,
   `AIA.swatch`, `AIA.at(artboard, …)` …), re-runnable `.jsx` builders with arguments, and ready recipes (print
-  product, calendar month, labels sheet, business card, style guide, colour chips).
+  product, calendar month, labels sheet, business card, style guide, colour chips, scannable EAN-13 / QR codes).
 - **It looks at its work.** `preview` returns an image of an artboard, items or a region. Given a reference image, it
   reports how far the content is shifted or scaled and lists each difference — moved (by how much), missing, extra or
   changed — with the items there. It also looks at image and PDF files itself (size, zoom with a coordinate grid,

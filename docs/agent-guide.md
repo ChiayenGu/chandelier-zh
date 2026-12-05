@@ -116,7 +116,10 @@ The `recreate_design` MCP prompt walks through these steps.
   warns when items have opacity or a blend mode (those versions flatten; text near them may be rasterised); keep
   PDF/X-4 unless the printer asks. `image_profile` = a linked CMYK image (JPEG, TIFF, PSD) whose embedded ICC
   profile is not the document's (`Coated FOGRA39` …): its CMYK numbers were made for another press and print
-  unchanged; convert it in Photoshop or ask the printer. Linked TIFFs are now read for `rgb_in_cmyk` too.
+  unchanged; convert it in Photoshop or ask the printer. Linked TIFFs are now read for `rgb_in_cmyk` too. `barcode` =
+  a group named `barcode …` / `qr …` with bars in several inks (registration blurs them) or light / warm (scanners
+  read with red light), a QR module under 0.33 mm, or an EAN under magnification 0.8 (29.83 mm incl. quiet zone).
+  Draw codes with the `barcode` recipe; keep other art out of the white quiet zone.
 - `preview` shows what prints: non-printing layers (e.g. a photo placeholder) are hidden while it renders.
 - `preview` the hardest artboards (most rows, longest title, the last one), not only the first.
 - **One check call:** `preview {artboard: 0, reference, more: [7, 11], preflight: true, info: true}` returns the
@@ -177,6 +180,7 @@ group and returns what it made.
 | `labels-sheet` | A cols × rows grid of labels with centred or left text (`\n` = new line) and optional borders; warns when there are more texts than labels |
 | `business-card` | One card: colour band (left or top) running into the bleed, company, name, title, contact lines; 85 × 55 mm by default |
 | `color-chips` | Chips with name and colour values, from given colours or the document's global and spot swatches |
+| `barcode` | EAN-13 / UPC-A (check digit added, magnification 0.8–2.0, OCR-B digits) or QR (byte mode, UTF-8, ECC L–Q–M–H, versions 1–10) as vector rects in K 100 with a white quiet zone; named `barcode …` / `qr …` so `preflight` `barcode` checks it |
 | `style-guide` | The document's global/spot swatches as chips and every paragraph style as a sample line, fitted to the width |
 
 Use a recipe as a starting point, then adjust with the normal tools (swatches, styles, `modify_items`).

@@ -128,7 +128,7 @@ Node-Version, kleinere Werkzeugliste, Debug-Log, Build aus dem Quellcode: [Setup
   Illustrator-Aufrufe pro Seite.
 - **Volle Kraft, wenn Werkzeuge nicht reichen.** `run_script` führt ExtendScript mit einer Hilfsbibliothek aus
   (`AIA.text`, `AIA.swatch`, `AIA.at(artboard, …)` …), wiederholbare `.jsx`-Builder mit Argumenten und fertige Rezepte
-  (Kalendermonat, Etikettenbogen, Visitenkarte, Styleguide, Farbmuster).
+  (Kalendermonat, Etikettenbogen, Visitenkarte, Styleguide, Farbmuster, scanbare EAN-13- / QR-Codes).
 - **Prüft die eigene Arbeit.** `preview` liefert ein Bild einer Zeichenfläche, von Objekten oder eines Bereichs. Mit
   einem Referenzbild meldet es, wie weit der Inhalt verschoben oder skaliert ist, und listet jeden Unterschied (verschoben
   und um wie viel, fehlend, zusätzlich oder geändert) mit den betroffenen Objekten. Es sieht sich Bilder und PDFs auch

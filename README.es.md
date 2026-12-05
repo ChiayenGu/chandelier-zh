@@ -130,7 +130,7 @@ lista de herramientas reducida, registro de depuración, compilar desde el códi
   Illustrator por página.
 - **Toda la potencia cuando las herramientas no bastan.** `run_script` ejecuta ExtendScript con una biblioteca de
   ayudas (`AIA.text`, `AIA.swatch`, `AIA.at(artboard, …)` …), constructores `.jsx` reutilizables con argumentos y
-  recetas listas (mes de calendario, hoja de etiquetas, tarjeta de visita, guía de estilo, muestras de color).
+  recetas listas (mes de calendario, hoja de etiquetas, tarjeta de visita, guía de estilo, muestras de color, códigos EAN-13 / QR escaneables).
 - **Revisa su propio trabajo.** `preview` devuelve una imagen de una mesa de trabajo, de objetos o de una zona. Con una
   imagen de referencia, indica cuánto se ha desplazado o escalado el contenido y lista cada diferencia (movido y cuánto,
   ausente, sobrante o cambiado) con sus objetos. También examina imágenes y PDF por sí mismo (tamaño, zoom con

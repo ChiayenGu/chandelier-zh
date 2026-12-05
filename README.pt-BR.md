@@ -129,7 +129,7 @@ menor de ferramentas, log de depuração, build a partir do código: [Setup note
   ao Illustrator por página.
 - **Poder total quando as ferramentas não bastam.** `run_script` roda ExtendScript com uma biblioteca de apoio
   (`AIA.text`, `AIA.swatch`, `AIA.at(artboard, …)` …), construtores `.jsx` reutilizáveis com argumentos e receitas
-  prontas (mês de calendário, folha de etiquetas, cartão de visita, guia de estilo, amostras de cor).
+  prontas (mês de calendário, folha de etiquetas, cartão de visita, guia de estilo, amostras de cor, códigos EAN-13 / QR legíveis).
 - **Confere o próprio trabalho.** `preview` devolve a imagem de uma prancheta, de objetos ou de uma área. Com uma imagem
   de referência, informa quanto o conteúdo foi deslocado ou escalado e lista cada diferença (movido e quanto, faltando,
   sobrando ou alterado) com os objetos. Também examina imagens e PDFs sozinho (tamanho, zoom com grade de coordenadas,

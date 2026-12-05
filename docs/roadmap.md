@@ -35,7 +35,9 @@ What printers' preflight rejects beyond trapping: [research/print-requirements.m
 - [x] ✅ Image profile mismatches (2026-12-05): `preflight` `image_profile` (embedded ICC of linked CMYK JPEG / TIFF /
   PSD vs `doc.colorProfileName`); TIFF colour mode read for `rgb_in_cmyk` too; unit (synthetic files) + live (sips);
   found and fixed bug #42 on the way
-- [ ] ⏳ Barcode / QR recipe (vector, K, quiet zone) + a check on `barcode*` / `qr*` items
+- [x] ✅ Barcode / QR (2026-12-05): `barcode` recipe (EAN-13, UPC-A, QR v1–10, K, quiet zone) + `preflight` `barcode`
+  (inks, red-light, module / magnification); unit + live (`test/live-barcode.mjs` reads the PNG export back with
+  Apple Vision)
 - [ ] ⏳ Low: printer's marks beyond crop marks (registration marks, colour bar)
 - [ ] ⏳ Low: a separations view (`preview` of one plate)
 - [ ] ⏳ Low: imposition of saddle-stitched booklets (printer spreads)
