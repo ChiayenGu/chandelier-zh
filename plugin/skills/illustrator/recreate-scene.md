@@ -32,7 +32,7 @@ business-card logo: blotchy bands, a lost bar, a wrong corner; deleted and const
    to keep its shading as ramp hints. **One analyze per job** (and one per part crop): choose crop, map, `max_px` and `photo` once — analyzing again
    with other values gives new region ids, and the edits made so far no longer apply.
    **Flat inks rendered with a material** (gold foil, emboss, print on textured paper, a mockup's lighting): give
-   `colors` = the number of flat inks in the artwork (`colors: 2` for one foil ink on paper). The default splits the
+   `colors` = the number of flat inks in the artwork (`colors: 2` for one foil ink on paper); on a part crop count every ink **inside the crop**, neighbours that run through it included (a globe crop with the figures' outlines at its corners: 4, not 2 — fewer merges them into one mixed ink). The default splits the
    material's shading into a dozen inks and hundreds of specks.
    **Detail settings:** small art in a large image → raise `max_px` (up to 3000; a `max_px` you give also upscales a
    smaller crop, which smooths its edges but adds no detail); a small region of its own colour (lips) gets its own
@@ -44,7 +44,7 @@ business-card logo: blotchy bands, a lost bar, a wrong corner; deleted and const
    `drop < 0.05` drops every tiny region at once, e.g. small text and texture — and with it eyelashes, eyes,
    earrings and finger detail: the reply's `dropped:` line names each cluster it took with its box — `keep in x y w h`
    the detail, `text x y w h` the text — or drop by `drop in x y w h` boxes instead; `… fill none` leaves the gaps empty), `text x y w h` over each text block (in the analyzed crop's pixels; the hint `text? "text x y w h"` boxes straight lines of letters it found),
-   `r8 stroke` on a thin band of one width (a frame, a ring, a line: drawn as a stroke, not a lumpy filled band),
+   `r8 stroke` on a thin band of one width (a frame, a ring, a line: drawn as a stroke, not a lumpy filled band; a band with branches or of uneven width has no single centreline and stays a fill, with a note),
    `split r5 in x y w h` to cut a part off a region, `r10 logo` on marks, `rN circle` / `rect` to force a primitive — only when the **whole** outline is that primitive
    (a disc with a lobe is not a circle: keep it free and fix the round stretch afterwards) —, `c0 = swatch:…` for
    brand inks, `name` the parts.
@@ -62,7 +62,7 @@ business-card logo: blotchy bands, a lost bar, a wrong corner; deleted and const
    letters (`drop out circle cx cy r` takes everything wholly outside the artwork's circle, `drop < …` or ranges) — the
    ring under them fills the gap — and set it on a path (§ 3).
 4. **Refine.** `preview {reference}` once; `scene {action: "refine", id}` corrects inks shifted by colour conversion,
-   re-fits edges that miss and rebuilds; it undoes the kind of fix that makes the scene worse (`reverted: "inks"` or `"edges"`, or `true` for all), reports an ink
+   re-fits edges that miss and rebuilds when it fixed something (`rebuilt: false` otherwise: edits made since the last build need a `build` of their own); it undoes the kind of fix that makes the scene worse (`reverted: "inks"` or `"edges"`, or `true` for all), reports an ink
    that misses by far on its only region instead of moving it, and names inks whose regions disagree (shading: give
    them their own ink or a ramp). A tolerance you set (`tolerance rN 3`) wins. The default tolerance follows each edge's
    contrast (half on black against paper, twice between near tones); `tolerance 1.5` sets one for every edge.

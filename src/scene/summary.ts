@@ -139,7 +139,9 @@ export function summary(s: Scene, o: SummaryOpts = {}): string {
   near.sort((x, y) => x.de - y.de).slice(0, 3).forEach((p) => hints.push(`c${p.b} = c${p.a}? (ΔE ${p.de.toFixed(1)})`));
   regs.filter((r) => r.area >= Math.max(20, total * 5e-4) && (2 * r.area) / r.perim < 2.5).slice(0, 3).forEach((r) => hints.push(`r${r.id} sliver ${((2 * r.area) / r.perim).toFixed(1)} px`));
   regs.filter((r) => !['drop', 'text', 'box'].includes(kindOf(s, r.id)) && r.area > total * 0.002 && conf(s, r.id) < 0.8).slice(0, 3).forEach((r) => hints.push(`r${r.id} conf ${conf(s, r.id).toFixed(2)} (merge? tolerance r${r.id} ${(s.tol / 2).toFixed(1)}?)`));
-  if (o.notes?.length) lines.push('dropped: ' + o.notes.join(' · '));
+  const drops = o.notes?.filter((n) => !n.includes(': no single centreline')) ?? [], other = o.notes?.filter((n) => !drops.includes(n)) ?? [];
+  if (drops.length) lines.push('dropped: ' + drops.join(' · '));
+  for (const n of other) lines.push(n);
   if (hints.length) lines.push('hints: ' + hints.slice(0, 10).join(' · ') + (hints.length > 10 ? ` (+${hints.length - 10})` : ''));
   return lines.join('\n');
 }

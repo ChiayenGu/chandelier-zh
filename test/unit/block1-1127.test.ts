@@ -132,6 +132,19 @@ describe('F18 rN stroke: a thin band as a centreline stroke', () => {
     applyEdits(s, [`r${ringId} fill`]);
     expect(s.shapes.find((sh) => sh.region === ringId)!.stroke).toBeUndefined();
   });
+
+  it('a region with no single centreline stays a fill, with a note (it used to vanish: case 08 v4, v5)', async () => {
+    const { summary } = await import('../../src/scene/summary.js');
+    const im = paint(200, 160, [ellipse(100, 80, 40, 40, [30, 60, 120])], { bg: BG, noise: 1 });
+    const s = analyze(im, P, { dir: '/tmp', path: 'x' });
+    const id = s.seg.regions.find((r) => r.area > 0 && r.b < -20)!.id, before = s.estRmse;
+    const res = applyEdits(s, [`r${id} stroke`]);
+    expect(res.notes?.join(' ')).toMatch(new RegExp(`r${id}: no single centreline`));
+    expect(summary(s, { notes: res.notes })).toMatch(new RegExp(`^r${id}: no single centreline`, 'm'));
+    expect(s.meta[id].stroke).toBe(false);
+    expect(s.shapes.some((sh) => sh.region === id && !sh.stroke)).toBe(true);
+    expect(s.estRmse).toBeLessThan(before + 0.01);
+  });
 });
 
 describe('F29 ramp hints on grainy soft gradients', () => {

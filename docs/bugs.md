@@ -1,6 +1,6 @@
 # Bug list
 
-Last updated: 2026-12-05 (bugs #1–#26, #28–#42 fixed or closed; none open but #27 on its branch) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
+Last updated: 2026-12-09 (bugs #1–#26, #28–#43 fixed or closed; none open but #27 on its branch) · Legend: ⏳ open · 🔍 to verify (not seen failing, not tested either) · ✅ fixed ·
 Severity: 🔴 breaks a job · 🟠 wrong result with a workaround · 🟡 annoyance / limitation
 
 Chandelier's own bugs and gaps, to fix later. **Illustrator's** quirks (crashes on certain API calls, renumbered
@@ -29,6 +29,7 @@ Recent fixes found during work (older ones are in the [changelog](../CHANGELOG.m
 
 | Fixed | Bug | Where it is recorded |
 |-------|-----|----------------------|
+| 2026-12-09 | #43 🟠 (recreate suite 08 v4, v5) `scene` edit `rN stroke` on a band with no single centreline (the figures' outline loops: branches, uneven width) left the region out of the fills and drew no stroke either: the summary said `stroke?` and the region vanished from the render and the build. Centrelines are now fitted first; a region without one goes back to a fill and the reply says so (`rN: no single centreline … kept as a fill`) | unit `block1-1127.test.ts` (fails without the fix) |
 | 2026-12-03 | #39 🟡 (recreate suite 01) `preview {region, reference, sample}` returned `outside: true` for points outside the region: an agent lost a call re-asking. Those points are now read from one more render around just them | live `test/live-bugs-1127.mjs` |
 | 2026-12-03 | #40 🟡 (recreate suite 01) `differences` called a rule that was in place `shifted [0, 4.11]`: moving the compare window onto a neighbouring line matched better. A shift now also needs the ink's centre to move the same way | unit `look.test.ts` (fails without the fix); live `test/live-look.mjs` diff |
 | 2026-12-05 | #42 🔴 (0.8.4 only) In CMYK documents `preflight` skipped `low_res`, `broken_link` and `rgb_in_cmyk` for placed and embedded images: the 0.8.4 black checks inserted an `if` into the item-type `else if` chain, so images took that branch. Found adding `image_profile`; regression check in `test/live-print-checks.mjs` | [changelog](../CHANGELOG.md) |

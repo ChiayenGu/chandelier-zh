@@ -525,6 +525,14 @@ export function recompute(s: Scene): void {
   s.fits = fitEdges(sub, { tolOf: (e) => fitTol(s, e), run: { tol: 1 / 3, len: 15 }, merge: true });
   // P3: same-ink pieces linked through what lies on them are one shape — not a gradient, a translucent layer, a logo,
   // a forced primitive, a named region, one not drawn, one given a z edit: those stay their own
+  // strokes (F18) are fitted first: a region with no single centreline (branches, a loop round a hole of another
+  // shape) goes back to a fill, else it would be left out of the fills and drawn by nothing
+  const lines = new Map<number, ReturnType<typeof centreline>>();
+  for (const [i, m] of s.meta.entries()) {
+    if (!m.stroke || !s.seg.regions[i]?.area || skipped(s).has(i)) continue;
+    const st = centreline(gm, w, h, i, s.seg.regions[i].bbox, m.tol ?? s.tol);
+    if (st) lines.set(i, st); else m.stroke = false;
+  }
   const moved = new Set(s.zMoves.map((m) => m.id)), skipNow = unfilled(s);
   // the background (bottom of the plain order) stays alone: grouped, a paper-coloured dot on a disc would join it and
   // turn the disc (a live shape) into a ring path
@@ -537,9 +545,7 @@ export function recompute(s: Scene): void {
   s.fillers = fillers(s.seg.regions, s.z, skip, given);
   const shapes = stacked(s.pm, s.seg.regions, s.z, s.fits, { tile: s.tile, skip, exact, filler: s.fillers, groups });
   // strokes (F18): one centreline each, slotted into the stack at the region's z
-  for (const [i, m] of s.meta.entries()) {
-    if (!m.stroke || !s.seg.regions[i]?.area || skipped(s).has(i)) continue;
-    const st = centreline(gm, w, h, i, s.seg.regions[i].bbox, m.tol ?? s.tol);
+  for (const [i, st] of lines) {
     if (!st) continue;
     const at = shapes.findIndex((sh) => s.z[sh.region] > s.z[i]);
     shapes.splice(at < 0 ? shapes.length : at, 0, { region: i, loops: strokeOutline(st), raw: [], holes: st.closed, stroke: st });

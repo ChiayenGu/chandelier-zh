@@ -88,9 +88,11 @@ and gaps: [research/trapping.md](research/trapping.md).
   ([recreate-testing.md](recreate-testing.md))
 - [ ] ⏳ Recreate suite: case 03 waits for a better reference; the owner adds a logo, an illustration, a poster and a
   label (cases live in the git-ignored `tmp/recreate-suite/`)
-- [ ] ⏳ Fresh subagent on a second free-form image; target a few minutes in 3–4 rounds (estimate until measured;
-  the ribbons job: ~12 min, 67 calls, 202 k tokens, [benchmarks § 2g](research/benchmarks.md))
-- [ ] ⏳ Fresh-agent trial on a machine without Pillow (PDF pages in `preview {image}` verified live 2026-11-25)
+- [x] ✅ Fresh subagent on a second free-form image; target a few minutes in 3–4 rounds (the ribbons job: ~12 min,
+  67 calls, 202 k tokens): met by the suite's free-form cases (2026-11-27 … 12-03): 09 illustration v8 4.0 min / 33
+  calls, 06 foil logo v4 5.7 min / 40 calls, 05 sign panel v3 4.3 min / 29 calls ([benchmarks § 2i](research/benchmarks.md))
+- [x] ✅ Fresh-agent trial on a machine without Pillow (2026-12-09): suite case 08 v5 on this Mac (no PIL) used only
+  `preview {image}` and `scene` for image work, no Python ([benchmarks § 2i](research/benchmarks.md))
 - [ ] 🧊 Scene speed and quality ideas (analyze is ≤ 2.3 s of 5–11 min runs, so fewer calls first; region-step and
   fitting ideas, ramp hints, render-and-compare) — [scene-plan § 10](research/scene-plan.md#10-future-ideas-speed-and-quality-2026-11-27)
 

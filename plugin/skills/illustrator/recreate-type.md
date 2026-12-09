@@ -52,7 +52,11 @@ Part of the recreate method — the core (every job) is [recreate.md](recreate.m
   radius + cap height / 2. Size from the angle the text spans: measure the arc length of the reference's text at its
   baseline radius and match it with `horizontal_scale` or tracking, not size.
   - The two arcs may have different sizes, and the ring may not share the disc's centre: measure the ring's own
-    centre for the text paths.
+    centre for the text paths. The text need not sit mid-ring either (a bottom arc's centre 8 mm above the ring's):
+    measure the baseline at the middle letter and at both end letters and fit the circle through those three points
+    (a few lines of Node); if a close-up then shows the middle high and the ends low, the radius is too small.
+  - Path text reports no usable box: check its span and baseline in a close-up right after the first build, and
+    expect `size = cap ÷ 0.7` to be off by 10–15 % there. `baseline_shift` adds to the path's radius.
   - Match the span by the **angles of the first and last letters** in a close-up; scale tracking by the ratio of the
     spans. `baseline_shift` in the style moves path text in or out radially.
 - **Size without capitals** (lowercase-heavy text, x-height dominant): font size ≈ x-height ÷ the font's x-height

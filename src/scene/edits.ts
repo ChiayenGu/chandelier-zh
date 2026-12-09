@@ -52,7 +52,7 @@ export function applyEdits(s: Scene, edits: string[]): EditResult {
     recompute(s);
     return { ...after, changed: true };
   }
-  const res: EditResult = { changed: false };
+  const res: EditResult = { changed: false }, asked: number[] = [];
   const R = s.seg.regions;
   list.forEach((raw, i) => {
     const fail = (why: string): never => { throw new Error(`edit ${i + 1} "${raw}": ${why}`); };
@@ -127,7 +127,7 @@ export function applyEdits(s: Scene, edits: string[]): EditResult {
     } else if (reg.test(t[0]) && t[1] === 'stroke') {
       // rN stroke: a thin band of constant width drawn as a stroke along its centreline (F18); "rN fill" = back to a shape
       const id = region(t[0]);
-      s.meta[id].stroke = true; res.changed = true;
+      s.meta[id].stroke = true; res.changed = true; asked.push(id);
     } else if (reg.test(t[0]) && t[1] === 'fill' && t.length === 2) {
       s.meta[region(t[0])].stroke = false; res.changed = true;
     } else if (reg.test(t[0]) && t[1] === 'flat') {
@@ -265,6 +265,8 @@ export function applyEdits(s: Scene, edits: string[]): EditResult {
   });
   s.edits.push(...edits);
   if (res.changed) recompute(s);
+  const kept = asked.filter((id) => !s.meta[id].stroke);
+  if (kept.length) res.notes = [...(res.notes ?? []), `${kept.map((i) => 'r' + i).join(' ')}: no single centreline (branches or a band of uneven width), kept as a fill`];
   return res;
 }
 

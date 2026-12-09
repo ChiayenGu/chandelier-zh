@@ -28,7 +28,7 @@ artwork** (light, folds and perspective drawn as if they were print).
 ## 0. Set up for comparing
 
 `name:` refs match items anywhere in the document: in a document with other versions, give your items unique names
-(your prefix) or use `layer:` / uuids.
+(your prefix — `scene` `name rN …` names included) or use `layer:` / uuids.
 
 Skip what already exists (a document, a reference artboard): reuse it.
 
