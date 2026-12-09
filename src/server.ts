@@ -185,11 +185,23 @@ function slimToolList(server: McpServer): void {
   handlers.set('tools/list', async (req, extra) => {
     const res = await original(req, extra);
     for (const t of res?.tools ?? []) {
-      if (t.inputSchema) { delete t.inputSchema.$schema; delete t.inputSchema.additionalProperties; }
+      if (t.inputSchema) { delete t.inputSchema.$schema; delete t.inputSchema.additionalProperties; dropNoOps(t.inputSchema); }
       delete t.execution;
     }
     return res;
   });
+}
+
+/** Keywords that allow anything and so say nothing (z.record and z.any emit them): JSON object keys are always strings,
+ * `additionalProperties: {}` and `items: {}` are the defaults. Validation stays in zod. */
+export function dropNoOps(s: any): void {
+  if (!s || typeof s !== 'object') return;
+  if (Array.isArray(s)) { for (const x of s) dropNoOps(x); return; }
+  const empty = (v: any) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0;
+  if (s.propertyNames && Object.keys(s.propertyNames).length === 1 && s.propertyNames.type === 'string') delete s.propertyNames;
+  if (empty(s.additionalProperties)) delete s.additionalProperties;
+  if (empty(s.items)) delete s.items;
+  for (const k of Object.keys(s)) if (k !== 'properties') dropNoOps(s[k]); else for (const p of Object.values(s.properties)) dropNoOps(p);
 }
 
 /** The Illustrator skill as resources (chandelier://skill/<name>), for clients whose agents read resources; the same
