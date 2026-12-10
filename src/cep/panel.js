@@ -8,6 +8,42 @@
   var $ = function (id) { return document.getElementById(id); };
   var clients = 0; // connected agents (the chat's Send button needs one)
 
+  // Follow Illustrator's own skin: the panel reads the host's appSkinInfo (panel background, highlight, base font
+  // size) into CSS variables, and again on the theme-changed host event. Dark or light is decided from the
+  // background's luminance; every other colour is derived from the background so the panel always matches.
+  function mix(r, g, b, tr, tg, tb, f) { // colour f of the way from (r,g,b) to (tr,tg,tb)
+    return 'rgb(' + Math.round(r + (tr - r) * f) + ',' + Math.round(g + (tg - g) * f) + ',' + Math.round(b + (tb - b) * f) + ')';
+  }
+  function applyTheme() {
+    try {
+      var skin = (JSON.parse(cep.getHostEnvironment()) || {}).appSkinInfo || {};
+      var c = ((skin.panelBackgroundColorSRGB || skin.panelBackgroundColor || {}).color) || {};
+      var r = Math.round(c.red), g = Math.round(c.green), b = Math.round(c.blue);
+      if (!isFinite(r) || !isFinite(g) || !isFinite(b)) return;
+      var dark = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5;
+      var hi = (skin.systemHighlightColor && skin.systemHighlightColor.color) || null;
+      var accent = hi && isFinite(hi.red) ? 'rgb(' + Math.round(hi.red) + ',' + Math.round(hi.green) + ',' + Math.round(hi.blue) + ')' : '#2d6fd3';
+      var fg = dark ? '#e6e6e6' : '#1d1d1d';
+      var root = document.documentElement.style;
+      root.setProperty('--bg', 'rgb(' + r + ',' + g + ',' + b + ')');
+      root.setProperty('--fg', fg);
+      root.setProperty('--muted', dark ? mix(r, g, b, 255, 255, 255, 0.55) : mix(r, g, b, 0, 0, 0, 0.55));
+      root.setProperty('--faint', dark ? mix(r, g, b, 255, 255, 255, 0.75) : mix(r, g, b, 0, 0, 0, 0.75));
+      root.setProperty('--border', dark ? mix(r, g, b, 255, 255, 255, 0.18) : mix(r, g, b, 0, 0, 0, 0.22));
+      root.setProperty('--line', dark ? mix(r, g, b, 255, 255, 255, 0.09) : mix(r, g, b, 0, 0, 0, 0.10));
+      root.setProperty('--input-bg', dark ? mix(r, g, b, 0, 0, 0, 0.28) : mix(r, g, b, 255, 255, 255, 0.55));
+      root.setProperty('--input-border', dark ? mix(r, g, b, 255, 255, 255, 0.28) : mix(r, g, b, 0, 0, 0, 0.30));
+      root.setProperty('--accent', accent);
+      root.setProperty('--accent-fg', '#ffffff');
+      root.setProperty('--me', dark ? '#8cc8ff' : '#0b5cad');
+      root.setProperty('--agent', dark ? '#9fe0b5' : '#187a3c');
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      if (skin.baseFontSize) document.body.style.fontSize = skin.baseFontSize + 'px';
+    } catch (e) { /* no skin info: keep the built-in dark theme */ }
+  }
+  try { cep.addEventListener('com.adobe.csxs.events.ThemeColorChanged', applyTheme); } catch (e) { /* older hosts */ }
+  applyTheme();
+
   function fail(msg) {
     $('dot').className = 'dot err';
     $('status').textContent = msg;

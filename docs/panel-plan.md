@@ -74,6 +74,10 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   the designer switched documents meanwhile. Saved in `~/.chandelier/chats.json` (0600; 100 messages per document, the
   50 most recently used documents), so chats survive a panel reload or an Illustrator restart. The snapshot now also
   reports `path`.
+- **The panel follows Illustrator's skin (2026-12-10, owner's request):** `applyTheme` reads the host's
+  `appSkinInfo` (panel background, system highlight, base font size) into CSS variables — dark or light from the
+  background's luminance, borders/inputs/muted text mixed from it — and re-reads it on the
+  `com.adobe.csxs.events.ThemeColorChanged` host event. The built-in fallback matches the darkest skin.
 - **Activity line (2026-11-24, owner's request)** under the chat: "Sent · waiting for the agent to pick it up" (a
   message no agent has read), "Agent is thinking…" (the `events` tool handed the message to the agent; protocol op
   `activity` {state: thinking}), "Agent is working in Illustrator…" (its scripts run through the panel; held 1.5 s
