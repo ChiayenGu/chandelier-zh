@@ -13,6 +13,7 @@ import { createServer } from '../../src/server.js';
 
 const require = createRequire(import.meta.url);
 const { createPanel, diff } = require('../../src/cep/panel-core.js');
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=', 'base64');
 const FAKE_BRIDGE = fileURLToPath(new URL('./fake-bridge.mjs', import.meta.url));
 const SNAP = '/*snapshot*/';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -186,6 +187,40 @@ describe('panel socket', () => {
 });
 
 describe('panel chat', () => {
+  it('sends and restores an image-only chat message and retrieves the original bytes by conversation', async () => {
+    makeT();
+    await T!.ensure();
+    const key = panel.newChat();
+    expect(() => panel.message('invalid draft', { name: 'invalid.png', bytes: Buffer.from('text') })).toThrow(/format/);
+    expect(panel.info().chat).toEqual([]);
+    expect(panel.message('', { name: '批注.png', bytes: PNG })).toBe(true);
+    expect(await until(() => T!.events.since(0, ['message']).length > 0)).toBe(true);
+    const event = T!.events.since(0, ['message'])[0];
+    const id = String(event.messageId);
+    expect(event).toMatchObject({ chatKey: key, text: '', image: { name: '批注.png', mimeType: 'image/png' } });
+    expect(event.image).not.toHaveProperty('data');
+    expect(panel.info().chatTitle).toBe('批注.png');
+    expect(readFileSync(fileURLToPath(panel.imageURL(id)))).toEqual(PNG);
+    expect(await T!.chatImage(id, panel.newChat())).toBeNull();
+
+    T!.stop();
+    panel.stop();
+    panel = createPanel({ evalScript: fakeEval, snapshot: SNAP, home });
+    await panel.start();
+    makeT();
+    const { server } = createServer({ transport: T! });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(b);
+    try {
+      expect((await T!.history(key))?.items[0]).toMatchObject({ messageId: id, image: event.image });
+      expect(await client.callTool({ name: 'events', arguments: { image: id, chat_key: key } })).toMatchObject({
+        content: [{ type: 'image', mimeType: 'image/png', data: PNG.toString('base64') }],
+      });
+    } finally { await client.close(); }
+  });
+
   it('the designer writes from the panel; the agent gets a message event (UTF-8 intact)', async () => {
     await until(() => panel.info().doc === 'A.ai'); // the panel's first look at the document (start-up)
     expect(panel.message('make it bolder')).toBe(false); // no agent connected: nothing sent
@@ -421,6 +456,9 @@ describe('channel mode (Claude Code channels)', () => {
     panel.message('make this red');
     expect(await until(() => pushed.length > 0)).toBe(true);
     expect(pushed[0]).toEqual({ content: 'make this red', meta: { doc: 'A.ai', selection: '1: Headline (TextFrame, uuid 683)', chat_key: 'A.ai' } });
+    panel.message('', { name: 'Screenshot', bytes: PNG });
+    expect(await until(() => pushed.length === 2)).toBe(true);
+    expect(pushed[1]).toMatchObject({ content: '[Image attached]', meta: { image_message_id: panel.info().chat.at(-1).messageId } });
     expect(T!.events.since(0, ['message'])).toEqual([]); // delivered once, through the channel
     expect(panel.info().activity).toBe('unread'); // no proof yet that a session got it
     await client.callTool({ name: 'events', arguments: { say: 'Done: it is red.' } });

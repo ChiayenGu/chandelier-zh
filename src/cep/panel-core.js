@@ -25,6 +25,16 @@ const os = require('os');
 const crypto = require('crypto');
 
 const PROTOCOL = 1;
+// A single attachment fits the MCP image reply budget without resizing annotated screenshots.
+const MAX_IMAGE_BYTES = 2.5 * 1024 * 1024;
+const IMAGE_ID = /^[a-f0-9]{24}$/;
+const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+
+function imageType(bytes) {
+  if (PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) return 'image/png';
+  if (bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg';
+  return null;
+}
 
 function discoveryFile(home) { return path.join(home || os.homedir(), '.chandelier', 'panel.json'); }
 
@@ -64,6 +74,12 @@ function createPanel(opts) {
   const recent = [];
 
   const chatFile = path.join(path.dirname(file), 'chats.json');
+  const imageDir = path.join(path.dirname(file), 'chat-images');
+  const imagePath = (id) => path.join(imageDir, id);
+  const retiredImages = new Set();
+  const retireImage = (item) => {
+    if (item.image && IMAGE_ID.test(item.messageId)) retiredImages.add(item.messageId);
+  };
   const chats = Object.create(null);
   let selected = null;
   try {
@@ -89,12 +105,19 @@ function createPanel(opts) {
       fs.mkdirSync(path.dirname(chatFile), { recursive: true, mode: 0o700 });
       fs.writeFileSync(temp, JSON.stringify({ version: 2, selected, sessions: chats }), { mode: 0o600 });
       fs.renameSync(temp, chatFile);
+      for (const id of retiredImages) {
+        try { fs.unlinkSync(imagePath(id)); } catch (e) { if (e.code !== 'ENOENT') continue; }
+        retiredImages.delete(id);
+      }
     } catch (e) { try { fs.unlinkSync(temp); } catch (cleanup) {} }
   };
   const saveChat = () => {
     const ordered = sessions();
     const keep = ordered.filter((key) => key === activeKey() || key === replyKey || Array.from(thinking.values()).includes(key));
-    for (const key of ordered.filter((key) => !keep.includes(key)).slice(Math.max(0, 50 - keep.length))) delete chats[key];
+    for (const key of ordered.filter((key) => !keep.includes(key)).slice(Math.max(0, 50 - keep.length))) {
+      chats[key].items.forEach(retireImage);
+      delete chats[key];
+    }
     if (saveTimer) return;
     saveTimer = setTimeout(flushChat, 200);
     if (saveTimer.unref) saveTimer.unref();
@@ -110,8 +133,9 @@ function createPanel(opts) {
   };
   const titleOf = (chat) => {
     const first = chat.items.find((item) => item.type === 'message');
-    return chat.title || (first && first.text.replace(/\s+/g, ' ').trim().slice(0, 72)) || '';
+    return chat.title || (first && messageTitle(first)) || '';
   };
+  const messageTitle = (item) => (item.text.trim() || (item.image && item.image.name) || '').replace(/\s+/g, ' ').slice(0, 72);
   const info = () => {
     const active = chatInfo();
     return { port, clients: clients.size, sharing, state: last, recent: recent.slice(-30), doc: doc.name,
@@ -122,8 +146,9 @@ function createPanel(opts) {
   const remember = (e) => { recent.push(e); if (recent.length > 50) recent.shift(); };
   const talk = (key, e) => {
     const c = chats[key] || (chats[key] = { docKey: doc.key, name: doc.name, t: 0, items: [] });
-    if (!c.title) c.title = titleOf(c) || (e.type === 'message' ? e.text.replace(/\s+/g, ' ').trim().slice(0, 72) : '');
-    c.items.push(e); if (c.items.length > 100) c.items.shift();
+    if (!c.title) c.title = titleOf(c) || (e.type === 'message' ? messageTitle(e) : '');
+    c.items.push(e);
+    if (c.items.length > 100) retireImage(c.items.shift());
     c.t = e.t;
     saveChat();
   };
@@ -226,6 +251,15 @@ function createPanel(opts) {
         if (m.op === 'js') { queue.push({ sock, id: m.id, code: String(m.code || '') }); pump(); }
         else if (m.op === 'ping') send(sock, { id: m.id, ok: true, result: 'pong' });
         else if (m.op === 'chat') send(sock, { id: m.id, ok: true, chat: chatInfo(m.key) });
+        else if (m.op === 'chat_image') {
+          const items = typeof m.chatKey === 'string' ? chats[m.chatKey]?.items : Object.keys(chats).flatMap((key) => chats[key].items);
+          const item = typeof m.messageId === 'string' && IMAGE_ID.test(m.messageId) && items?.find((item) => item.messageId === m.messageId && item.image);
+          try {
+            if (!item) throw new Error('No matching attachment');
+            const bytes = fs.readFileSync(imagePath(item.messageId));
+            send(sock, { id: m.id, ok: true, image: { ...item.image, data: bytes.toString('base64') } });
+          } catch (e) { send(sock, { id: m.id, ok: false, error: 'The chat image is not available.' }); }
+        }
         else if (m.op === 'say') {
           // the agent's words for the designer: shown in the panel only
           const target = typeof m.chatKey === 'string' ? m.chatKey : (thinking.get(sock) ?? replyKey ?? activeKey());
@@ -284,18 +318,36 @@ function createPanel(opts) {
       // remove the discovery file only if it is still ours (another panel may have replaced it)
       try { if (JSON.parse(fs.readFileSync(file, 'utf8')).token === token) fs.unlinkSync(file); } catch (e) { /* gone */ }
     },
-    /** The designer wrote to the agent from the panel. false (nothing sent) when no agent is connected. */
-    message(text) {
+    /** The designer wrote to the agent. False when disconnected or empty. Attachment errors leave the draft unsent. */
+    message(text, attachment) {
       text = String(text || '').trim().slice(0, MAX_TEXT);
-      if (!text || !clients.size) return false;
+      if ((!text && !attachment) || !clients.size) return false;
       const chatKey = activeKey();
       const e = { type: 'message', text, t: Date.now(), chatKey, messageId: crypto.randomBytes(12).toString('hex') };
+      if (attachment) {
+        if (attachment.bytes.length > MAX_IMAGE_BYTES) throw new Error('Image exceeds the attachment limit.');
+        const mimeType = imageType(attachment.bytes);
+        if (!mimeType) throw new Error('Unsupported attachment format.');
+        const name = String(attachment.name || 'image').split(/[/\\]/).pop().slice(0, 160);
+        fs.mkdirSync(imageDir, { recursive: true, mode: 0o700 });
+        const dest = imagePath(e.messageId);
+        try {
+          fs.writeFileSync(dest, Buffer.from(attachment.bytes), { mode: 0o600, flag: 'wx' });
+        } catch (error) {
+          if (error.code !== 'EEXIST') try { fs.unlinkSync(dest); } catch (cleanup) {}
+          throw error;
+        }
+        e.image = { name, mimeType };
+      }
       replyKey = chatKey;
       unreadKey = chatKey;
       talk(chatKey, e);
       broadcast({ event: e });
       changed();
       return true;
+    },
+    imageURL(id) {
+      return IMAGE_ID.test(id) ? require('url').pathToFileURL(imagePath(id)).href : '';
     },
     /** Something happened in Illustrator (a CSXS event): look now instead of at the next tick. */
     poke() {
@@ -330,4 +382,4 @@ function createPanel(opts) {
   };
 }
 
-module.exports = { createPanel, diff, discoveryFile, PROTOCOL };
+module.exports = { createPanel, diff, discoveryFile, imageType, MAX_IMAGE_BYTES, PROTOCOL };

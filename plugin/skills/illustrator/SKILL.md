@@ -134,6 +134,7 @@ Only when the `events` tool is listed (the server runs with `CHANDELIER_TRANSPOR
   wait: 300, types: ["message"]}`. In channel mode skip the waiting: act, then answer with `events {say}`.
 - The panel keeps multiple conversations across restarts. Use `events {history: true, chat_key}` to read the context
   and `events {say, chat_key}` to reply, matching `chatKey` in the event or `chat_key` in the channel tag.
+- For a message with an attachment, view it with `events {image: messageId, chat_key}` before acting. In channel mode use `image_message_id` as `image`.
 - Keep answers short; ask in the panel when the request is ambiguous; stop when the designer says they are done.
 
 ## When done, tell the user

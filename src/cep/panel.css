@@ -73,8 +73,12 @@ h2 { margin: 16px 0 5px; font-size: 12px; }
 .bubble-meta { display: flex; gap: 7px; align-items: baseline; color: var(--muted); font-size: 10px; }
 .bubble-meta b { color: var(--fg); }
 .bubble-body { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
+.bubble-image { display: block; width: min(240px, 100%); height: 150px; object-fit: contain; object-position: left center; margin-top: 4px; border-radius: 4px; }
 
 .compose-area { display: flex; flex-direction: column; gap: 4px; flex: none; min-width: 0; padding: 6px var(--gutter) var(--chat-gap); border-top: 1px solid var(--line); }
+.image-draft { display: flex; align-items: center; gap: 6px; padding: 3px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+.image-draft img { width: 40px; height: 32px; object-fit: contain; border-radius: 3px; }
+.image-draft span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .activity { min-width: 0; color: var(--muted); font-size: 10px; }
 .activity { display: flex; gap: 6px; align-items: center; }
 .activity .dot { color: var(--strong); animation: pulse 1.2s ease-in-out infinite alternate; }

@@ -5,8 +5,10 @@
   var $ = function (id) { return document.getElementById(id); };
   var i18n = window.ChandelierI18n;
   var preferenceKey = 'chandelier.locale';
-  var panel, problem, info, locale, chatShown, sessionsShown, eventsShown, renderFrame;
+  var core, panel, problem, info, locale, chatShown, sessionsShown, eventsShown, renderFrame;
   var drafts = Object.create(null);
+  var imageDrafts = Object.create(null);
+  var pickerChat;
   var page = 'chat';
   var tabButtons = document.querySelectorAll('[data-page]');
   var shortcut = /Mac/i.test(window.navigator.platform) ? '⌘ + Enter' : 'Ctrl + Enter';
@@ -113,7 +115,14 @@
         meta.appendChild(element('b', translate(mine ? 'you' : 'agent')));
         appendTime(meta, entry.t, true);
         item.appendChild(meta);
-        item.appendChild(element('div', entry.text, 'bubble-body'));
+        if (entry.text) item.appendChild(element('div', entry.text, 'bubble-body'));
+        if (entry.image) {
+          var image = element('img', null, 'bubble-image');
+          image.alt = image.title = entry.image.name;
+          image.loading = 'lazy';
+          image.src = panel.imageURL(entry.messageId);
+          item.appendChild(image);
+        }
         row.appendChild(item);
         messages.appendChild(row);
       });
@@ -204,9 +213,58 @@
 
   function updateSend() {
     var online = info && info.clients;
-    $('send').disabled = !online || !$('msg').value.trim();
+    var draft = chatShown && imageDrafts[chatShown.key];
+    var image = draft && draft.image;
+    $('attach-image').disabled = !chatShown || Boolean(problem);
+    $('send').disabled = !online || Boolean(draft && draft.pending) || (!image && !$('msg').value.trim());
     $('send').title = online ? translate('send') + ' (' + shortcut + ')' : translate('offline');
     $('msg').placeholder = translate(online ? 'placeholder' : 'offline');
+    $('image-draft').hidden = !image;
+    if (image) {
+      if ($('image-thumb').src !== image.url) $('image-thumb').src = image.url;
+      $('image-name').textContent = $('image-name').title = image.name;
+    } else $('image-thumb').removeAttribute('src');
+    var status = draft && (draft.pending ? 'imageLoading' : draft.error);
+    $('image-status').textContent = status ? translate(status) : '';
+    $('image-status').hidden = !status;
+  }
+  function attachImage(file, key, name) {
+    var previous = imageDrafts[key];
+    var draft = imageDrafts[key] = { image: previous && previous.image, pending: true };
+    function finish(error, image) {
+      if (imageDrafts[key] !== draft) {
+        if (image) URL.revokeObjectURL(image.url);
+        return;
+      }
+      if (image) {
+        if (draft.image) URL.revokeObjectURL(draft.image.url);
+        draft.image = image;
+      }
+      draft.pending = false;
+      draft.error = error;
+      updateSend();
+    }
+    if (file.size > core.MAX_IMAGE_BYTES) return finish('imageSize');
+    var reader = new FileReader();
+    reader.onerror = function () { finish('imageReadError'); };
+    reader.onload = function () {
+      var bytes = new Uint8Array(reader.result);
+      var type = core.imageType(bytes);
+      if (!type) return finish('imageFormat');
+      var url = URL.createObjectURL(new Blob([bytes], { type: type }));
+      var check = new Image();
+      check.onload = function () { finish(null, { bytes: bytes, url: url, name: name || file.name }); };
+      check.onerror = function () { URL.revokeObjectURL(url); finish('imageReadError'); };
+      check.src = url;
+    };
+    updateSend();
+    reader.readAsArrayBuffer(file);
+  }
+  function clearImage(key) {
+    var draft = imageDrafts[key];
+    if (draft && draft.image) URL.revokeObjectURL(draft.image.url);
+    delete imageDrafts[key];
+    updateSend();
   }
   function openChat(key) {
     if (!panel) return;
@@ -228,14 +286,43 @@
   $('share').addEventListener('change', function () { if (panel) panel.setSharing(this.checked); });
   $('msg').addEventListener('input', updateSend);
   $('msg').addEventListener('compositionend', updateSend);
+  $('attach-image').addEventListener('click', function () {
+    pickerChat = chatShown.key;
+    $('image-file').click();
+  });
+  $('image-file').addEventListener('change', function () {
+    if (this.files.length) attachImage(this.files[0], pickerChat);
+    this.value = '';
+  });
+  $('msg').addEventListener('paste', function (event) {
+    if (!chatShown || !event.clipboardData) return;
+    var file = Array.prototype.find.call(event.clipboardData.files, function (file) { return /^image\//.test(file.type); });
+    if (!file) return;
+    event.preventDefault();
+    attachImage(file, chatShown.key, translate('pastedImage'));
+  });
+  $('remove-image').addEventListener('click', function () {
+    clearImage(chatShown.key);
+    $('msg').focus();
+  });
   $('compose').addEventListener('submit', function (event) { event.preventDefault(); sendMessage(); });
   $('msg').addEventListener('keydown', function (event) {
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); sendMessage(); }
   });
   function sendMessage() {
-    if (panel && panel.message($('msg').value)) $('msg').value = '';
-    updateSend();
+    if (!panel || !chatShown || info.chatKey !== chatShown.key || $('send').disabled) return;
+    var key = chatShown.key;
+    var draft = imageDrafts[key];
+    try {
+      if (panel.message($('msg').value, draft && draft.image)) {
+        $('msg').value = '';
+        clearImage(key);
+      }
+    } catch (error) {
+      if (draft) draft.error = 'imageSendError';
+      updateSend();
+    }
   }
   function fail(key, detail) { problem = { key: key, detail: detail }; show('status'); }
   if (!cep) return fail('noHost');
@@ -249,7 +336,8 @@
     if (!/^[A-Za-z]:/.test(ext) && ext.charAt(0) !== '/') ext = '/' + ext;
     var version = '';
     try { version = JSON.parse(fs.readFileSync(path.join(ext, 'version.json'), 'utf8')).version; } catch (error) {}
-    panel = req(path.join(ext, 'panel-core.js')).createPanel({
+    core = req(path.join(ext, 'panel-core.js'));
+    panel = core.createPanel({
       evalScript: function (code, callback) { cep.evalScript(code, callback); },
       snapshot: fs.readFileSync(path.join(ext, 'host', 'snapshot.jsx'), 'utf8'),
       version: version,

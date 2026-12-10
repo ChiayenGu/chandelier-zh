@@ -66,6 +66,13 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   selected conversation; protocol `chat {key?}` reads it or a specific conversation, and `say {chatKey?, replyTo?}`
   addresses replies, even if the panel has switched to another conversation. The standalone `chandelier-codex` bridge
   includes recent messages from the chosen conversation when it starts a fresh Codex run.
+- **Images:** click the image button or paste a screenshot into the message box. Each message can include one
+  PNG or JPEG up to 2.5 MiB. Preview or remove it before sending. Captions are optional and drafts follow their
+  conversation. The panel saves original images under `~/.chandelier/chat-images/` and prunes them with the
+  corresponding chat entries. Events and history carry `image: {name, mimeType}` alongside `messageId`.
+  `events {image: messageId, chat_key}` returns the image as MCP image content via protocol `chat_image {messageId, chatKey?}`.
+  Claude Code channels carry `image_message_id` in the notification metadata. The standalone Codex bridge fetches
+  the current attachment and supplies it to `codex exec --image`.
 - **Sessions:** `+` opens a separate conversation without clearing the old one. Pick a saved chat to continue it, or
   return to the active document's default chat. The default follows Illustrator (by path, or by name if unsaved); a
   manually opened session stays selected until changed. Opening an old conversation does not open or switch documents.

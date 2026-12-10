@@ -9,7 +9,8 @@ export const events: ToolDef = {
   description: `What the designer does in Illustrator, reported by the Chandelier panel: selection (count, first 10 items with uuids — usable as refs — names, text), document (active document changed, opened, closed), saved, edited, message (text the designer wrote to you in the panel: treat it as their request; "this"/"it" = the current selection), panel (connected/disconnected), paused/resumed (the designer stopped or resumed sharing).
 Returns {events, next, state}: state = current document and selection. Pass since = the previous next to get only newer events; wait = seconds to block until one arrives (max 300) — e.g. "select the headline and I'll fix it". after_agent: true marks a change that followed your own call.
 say = text shown to the designer in the panel (an answer, a question, "done"), sent before waiting. To work from the panel: loop events {since, wait: 300, types: ["message"]} → do the request → events {since, say: "…", wait: 300, types: ["message"]}.
-history: true returns the selected panel conversation. Set chat_key to the message event's chatKey when reading history or replying, so you use the right conversation even if the designer switches.`,
+history: true returns the selected panel conversation. Set chat_key to the message event's chatKey when reading history or replying, so you use the right conversation even if the designer switches.
+If a message has an image, call events {image: messageId, chat_key: chatKey} to see the attached image before acting on its annotations.`,
   shape: {
     since: z.number().int().min(0).optional(),
     wait: z.number().min(0).max(300).optional(),
@@ -17,9 +18,15 @@ history: true returns the selected panel conversation. Set chat_key to the messa
     say: z.string().min(1).max(2000).optional(),
     history: z.boolean().optional(),
     chat_key: z.string().optional(),
+    image: z.string().regex(/^[a-f0-9]{24}$/).optional(),
   },
   async run(a, { T }) {
     if (!(T instanceof PanelTransport)) return fail('Events need the Chandelier panel: start the server with CHANDELIER_TRANSPORT=panel and open Window > Extensions > Chandelier in Illustrator.');
+    if (a.image) {
+      const image = await T.chatImage(a.image, a.chat_key);
+      if (!image) return fail('The chat image is not available. Check the message ID, conversation, and panel connection.');
+      return { content: [{ type: 'image', data: image.data, mimeType: image.mimeType }] };
+    }
     await T.ensure();
     const said = a.say ? await T.say(a.say, a.chat_key) : undefined;
     // the panel's "thinking" line: waiting = listening; handing over the designer's message = thinking

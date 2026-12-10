@@ -215,6 +215,7 @@ Windows, il faut Illustrator x64.
 - **Chat** — écrivez à l'agent depuis Illustrator. Si quelque chose est sélectionné, « mets ça en rouge » désigne la
   sélection : l'agent reçoit les identifiants des objets avec votre message et modifie exactement ceux-là. Il répond
   dans le panneau.
+- **Images jointes** — cliquez sur le bouton d’image ou collez une capture d’écran dans le champ de message. Vous pouvez la vérifier avant l’envoi et la retrouver dans l’historique.
 - **Conversations / langue** — démarrez une autre conversation avec `+` ou reprenez-en une dans **Sessions**. Dans **Status**, choisissez l’anglais ou le chinois simplifié.
 - **Événements** — l'agent voit ce que vous sélectionnez, quel document est au premier plan et quand vous enregistrez,
   et peut vous attendre.

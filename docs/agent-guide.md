@@ -276,6 +276,7 @@ Extensions > Chandelier). Design and trials: [panel plan](panel-plan.md).
 - **Requests** from the designer come as `message` events — or, in channel mode (`CHANDELIER_CHANNEL=1`), straight into
   the conversation as `<channel source="…" doc="…" selection="1: Headline (TextFrame, uuid 683)">make this red</channel>`.
   "This"/"it" = the selection: its uuids are refs, no search needed.
+- **Attachments** can clarify where the designer wants an edit. For an event with `image`, call `events {image: messageId, chat_key: chatKey}` before acting. For a channel message, use its `image_message_id` and `chat_key`.
 - **Loop** (listening mode): `events {since, wait: 300, types: ["message"]}` → do the request → check briefly →
   `events {since: next, say: "Done: … (what changed)", wait: 300, types: ["message"]}`. Messages written before your
   first call are not lost: unread ones are always returned. In channel mode don't wait: act, then `events {say}`.

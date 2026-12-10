@@ -13,6 +13,8 @@
     <symbol id="icon-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="icon-send" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
     <symbol id="icon-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z M14 3v5h4"/></symbol>
+    <symbol id="icon-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 16-5-5-9 10"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   </svg>
   <nav class="tabs" data-label="navigation">
@@ -35,7 +37,15 @@
     </div>
     <footer class="compose-area">
       <div id="activity" class="activity" role="status" hidden><span class="dot"></span><span id="activity-text"></span></div>
+      <div id="image-draft" class="image-draft" hidden>
+        <img id="image-thumb" alt="">
+        <span id="image-name"></span>
+        <button id="remove-image" class="icon-button" type="button" data-label="removeImage" data-title="removeImage"><svg><use href="#icon-close" xlink:href="#icon-close"/></svg></button>
+      </div>
+      <p id="image-status" class="quiet" role="status" hidden></p>
       <form id="compose" class="compose">
+        <input id="image-file" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+        <button id="attach-image" class="icon-button" type="button" data-label="attachImage" data-title="attachImage" disabled><svg><use href="#icon-image" xlink:href="#icon-image"/></svg></button>
         <textarea id="msg" rows="2" maxlength="2000" data-label="message"></textarea>
         <button id="send" class="icon-button send" type="submit" data-label="send" disabled><svg><use href="#icon-send" xlink:href="#icon-send"/></svg></button>
       </form>

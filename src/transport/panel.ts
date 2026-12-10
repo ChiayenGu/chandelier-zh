@@ -17,14 +17,18 @@ export const panelFile = (home = homedir()) => join(home, '.chandelier', 'panel.
 
 export interface PanelEvent { seq: number; t: number; type: string; [k: string]: unknown }
 
+interface PanelImageInfo { name: string; mimeType: 'image/png' | 'image/jpeg' }
+interface PanelImage extends PanelImageInfo { data: string }
+
 /** A panel conversation, kept across restarts. */
 export interface PanelChat {
   key: string;
   name: string | null;
   title?: string;
-  items: { type: string; text: string; t: number; messageId?: string; replyTo?: string }[];
+  items: { type: string; text: string; t: number; messageId?: string; replyTo?: string; image?: PanelImageInfo }[];
 }
-interface PanelMessage { text: string; t?: number; chatKey?: string; messageId?: string }
+interface PanelMessage { text: string; t?: number; chatKey?: string; messageId?: string; image?: PanelImageInfo }
+interface PanelReply extends BridgeReply { chat?: PanelChat; image?: PanelImage }
 
 /** Ring buffer of events with sequence numbers and long-poll waiting. */
 export class EventLog {
@@ -75,7 +79,7 @@ export class PanelTransport extends Transport {
   chat: PanelChat | null = null;
   panelVersion = '';
   private sock: Socket | null = null;
-  private pending = new Map<number, (m: BridgeReply) => void>();
+  private pending = new Map<number, (m: PanelReply) => void>();
   private nextId = 0;
   private queue: Promise<unknown> = Promise.resolve();
   private connecting: Promise<boolean> | null = null;
@@ -196,34 +200,32 @@ export class PanelTransport extends Transport {
 
   /** Show the agent's words in the panel (the chat). false when the panel isn't open. */
   say(text: string, chatKey?: string, replyTo?: string): Promise<boolean> {
-    return this.panelOp({ op: 'say', text, chatKey, replyTo }); // plain UTF-8: shown, not run as a script (no ascii escaping)
+    return this.panelRequest({ op: 'say', text, chatKey, replyTo }).then((m) => Boolean(m));
   }
 
   /** The selected conversation (or one by key). null when the panel is closed. */
   async history(key?: string): Promise<PanelChat | null> {
-    if (!(await this.ensure()) || !this.sock) return null;
-    const s = this.sock;
-    const id = ++this.nextId;
-    return new Promise<PanelChat | null>((resolve) => {
-      const t = setTimeout(() => { this.pending.delete(id); resolve(null); }, 3000);
-      this.pending.set(id, (m: any) => { clearTimeout(t); resolve(m.ok ? (m.chat ?? null) : null); });
-      s.write(JSON.stringify({ id, op: 'chat', ...(key === undefined ? {} : { key }) }) + '\n');
-    });
+    return (await this.panelRequest({ op: 'chat', key }))?.chat ?? null;
+  }
+
+  /** The original bytes for a designer's chat attachment. */
+  async chatImage(messageId: string, chatKey?: string): Promise<PanelImage | null> {
+    return (await this.panelRequest({ op: 'chat_image', messageId, chatKey }))?.image ?? null;
   }
 
   /** Tell the panel what the agent is doing, for its "thinking" line: it read a message, or it waits for the next. */
   activity(state: 'thinking' | 'listening', chatKey?: string): Promise<boolean> {
-    return this.panelOp({ op: 'activity', state, chatKey });
+    return this.panelRequest({ op: 'activity', state, chatKey }).then((m) => Boolean(m));
   }
 
-  /** A small request the panel answers at once (not queued behind scripts). */
-  private async panelOp(req: Record<string, unknown>): Promise<boolean> {
-    if (!(await this.ensure()) || !this.sock) return false;
+  /** A request the panel answers without queuing an Illustrator script. */
+  private async panelRequest(req: Record<string, unknown>): Promise<PanelReply | null> {
+    if (!(await this.ensure()) || !this.sock) return null;
     const s = this.sock;
     const id = ++this.nextId;
-    return new Promise<boolean>((resolve) => {
-      const t = setTimeout(() => { this.pending.delete(id); resolve(false); }, 3000);
-      this.pending.set(id, (m) => { clearTimeout(t); resolve(!!m.ok); });
+    return new Promise((resolve) => {
+      const t = setTimeout(() => { this.pending.delete(id); resolve(null); }, 3000);
+      this.pending.set(id, (m) => { clearTimeout(t); resolve(m.ok ? m : null); });
       s.write(JSON.stringify({ id, ...req }) + '\n');
     });
   }
