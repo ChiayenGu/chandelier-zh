@@ -244,6 +244,8 @@ x64 Illustrator (Illustrator on Windows ARM loads only Adobe's own panels).
   ("select the headline and I'll fix it").
 - **Wake-up** — with Claude Code [channels](https://code.claude.com/docs/en/channels) (research preview), a message in
   the panel wakes an idle session; no need to ask the agent to listen first.
+- **Codex** — run `chandelier-mcp codex-bridge` with Codex CLI installed. Panel messages start a Codex run with the
+  current selection and any attached image. [Codex bridge setup](docs/panel-plan.md#codex-bridge).
 
 **Set up** (Claude Code):
 

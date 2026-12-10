@@ -31,6 +31,7 @@ jobs:
       - run: npm run build
       - run: npm run lint:jsx
       - run: npm test
+      - run: npm run test:codex-bridge
       # trusted publishing needs npm >= 11.5
       - run: npm install -g npm@latest
       - name: npm

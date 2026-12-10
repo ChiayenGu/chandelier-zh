@@ -64,14 +64,14 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   can loop on `events {since, wait: 300, types: ["message"]}` or use channel mode. Read `events {history: true, chat_key}`
   for context and answer with `events {say, chat_key}`, using the event's `chatKey`. The hello reply carries the
   selected conversation; protocol `chat {key?}` reads it or a specific conversation, and `say {chatKey?, replyTo?}`
-  addresses replies, even if the panel has switched to another conversation. The standalone `chandelier-codex` bridge
-  includes recent messages from the chosen conversation when it starts a fresh Codex run.
+  addresses replies, even if the panel has switched to another conversation. `chandelier-mcp codex-bridge` includes
+  recent messages from the chosen conversation when it starts a fresh Codex run.
 - **Images:** click the image button or paste a screenshot into the message box. Each message can include one
   PNG or JPEG up to 2.5 MiB. Preview or remove it before sending. Captions are optional and drafts follow their
   conversation. The panel saves original images under `~/.chandelier/chat-images/` and prunes them with the
   corresponding chat entries. Events and history carry `image: {name, mimeType}` alongside `messageId`.
   `events {image: messageId, chat_key}` returns the image as MCP image content via protocol `chat_image {messageId, chatKey?}`.
-  Claude Code channels carry `image_message_id` in the notification metadata. The standalone Codex bridge fetches
+  Claude Code channels carry `image_message_id` in the notification metadata. The Codex bridge fetches
   the current attachment and supplies it to `codex exec --image`.
 - **Sessions:** `+` opens a separate conversation without clearing the old one. Pick a saved chat to continue it, or
   return to the active document's default chat. The default follows Illustrator (by path, or by name if unsaved); a
@@ -137,6 +137,28 @@ claude mcp add chandelier-panel -s local -e CHANDELIER_TRANSPORT=panel -- node "
 
 After `npm run build` reload the panel (close and reopen it, or `location.reload()` in DevTools). Switching branches
 leaves `dist/` stale: rebuild first. Undo: `node scripts/cep/install.mjs --uninstall`.
+
+### Codex bridge
+
+Install Codex CLI and configure its authentication, then open the Chandelier panel and run
+`chandelier-mcp codex-bridge`. From a checkout, build first and run `node dist/index.js codex-bridge`.
+Use `--status` to see the panel connection and queue and Ctrl+C to stop the foreground bridge.
+
+Each new panel message starts `codex exec` with the current selection, recent messages in that conversation,
+and the original attachment when present. The bridge queues requests and writes the reply to the originating
+conversation. Codex runs with the bridge's `~/.codex-chandelier/` profile, which is generated from the user's
+Codex configuration and uses Chandelier in panel mode. The bridge retains the standalone launcher’s approval
+behavior. By default it uses `--dangerously-bypass-approvals-and-sandbox`. Set `CODEX_YOLO=0` to use
+`--approve-for-me`. `CODEX_JS` selects a specific npm CLI entry point and `CODEX_TIMEOUT_MS` sets the job timeout.
+`--prepare` regenerates the bridge profile. Status and logs live in `~/.chandelier/`.
+
+On Windows, from a built checkout, run `powershell -File scripts/codex-bridge/install-autostart.ps1` to install
+or update the sign-in shortcut. To start immediately in the background, run
+`wscript scripts/codex-bridge/start-hidden.vbs`. Stop the old standalone bridge before starting this entry point.
+Both use the same panel chat history and bridge profile. Remove the shortcut with the install script's `-Uninstall` flag.
+
+`npm run test:codex-bridge` exercises the built CLI with a fake panel and Codex process. It covers reply routing,
+queued requests, image-only input, profile isolation, and duplicate start protection.
 
 ## 5. Steps
 

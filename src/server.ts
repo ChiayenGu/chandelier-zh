@@ -255,7 +255,7 @@ More tools than are listed: tools {} (catalog), {query}, {name} (schema), {call,
 
 /** CHANDELIER_TRANSPORT=panel: scripts through the Chandelier panel when it is open (phase 8 MVP), else the OS bridge. */
 export function makeTransport(kind = process.env.CHANDELIER_TRANSPORT): Transport {
-  return kind === 'panel' ? new PanelTransport() : new Transport();
+  return kind === 'panel' ? new PanelTransport({ file: process.env.CHANDELIER_PANEL_FILE }) : new Transport();
 }
 
 const CHANNEL_NOTE = `

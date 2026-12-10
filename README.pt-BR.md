@@ -211,6 +211,7 @@ precisa do Illustrator x64.
 - **Chat** — escreva para o agente de dentro do Illustrator. Com algo selecionado, «deixe isto vermelho» se refere à
   seleção: o agente recebe os IDs dos objetos com a mensagem e muda exatamente esses. Ele responde no painel.
 - **Imagens anexadas** — clique no botão de imagem ou cole uma captura de tela no campo de mensagem. Você pode ver a imagem antes de enviá-la e revê-la no histórico.
+- **Codex** — instale o Codex CLI e execute `chandelier-mcp codex-bridge`. Cada mensagem do painel inicia uma tarefa do Codex com a seleção atual e a imagem anexada. [Configuração](docs/panel-plan.md#codex-bridge).
 - **Conversas / idioma** — use `+` para iniciar outra conversa ou **Sessions** para retomar uma anterior. Em **Status**, escolha inglês ou chinês simplificado.
 - **Eventos** — o agente vê o que você seleciona, qual documento está na frente e quando você salva, e pode esperar por você.
 - **Despertar** — com os [channels](https://code.claude.com/docs/en/channels) do Claude Code, uma mensagem no painel
