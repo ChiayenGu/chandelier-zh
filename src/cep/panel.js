@@ -139,7 +139,10 @@
     updateSend();
   }
   $('msg').addEventListener('input', updateSend);
+  $('msg').addEventListener('compositionend', updateSend); // IME input (中文 etc.) commits without an input event on some hosts
   $('msg').addEventListener('keydown', function (ev) {
+    // never touch keys while an IME composition is open (Enter picks a candidate there, it must not send)
+    if (ev.isComposing || ev.keyCode === 229) return;
     if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); sendMessage(); }
   });
   $('send').addEventListener('click', sendMessage);

@@ -25,6 +25,10 @@
           <CEFCommandLine>
             <Parameter>--enable-nodejs</Parameter>
             <Parameter>--mixed-context</Parameter>
+            <!-- Chinese/Japanese/Korean IME in the chat box: drop back from the TSF input path to IMM32, the
+                 documented workaround for IME trouble in embedded Chromium on Windows (unknown flags are ignored
+                 on hosts whose CEF predates the TSF path). See docs/panel-plan.md. -->
+            <Parameter>--disable-features=TSFImeSupport</Parameter>
           </CEFCommandLine>
         </Resources>
         <Lifecycle>

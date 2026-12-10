@@ -78,6 +78,12 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   `appSkinInfo` (panel background, system highlight, base font size) into CSS variables — dark or light from the
   background's luminance, borders/inputs/muted text mixed from it — and re-reads it on the
   `com.adobe.csxs.events.ThemeColorChanged` host event. The built-in fallback matches the darkest skin.
+- **CJK input in the chat box (2026-12-10, owner's request):** the manifest passes
+  `--disable-features=TSFImeSupport` (embedded Chromium on Windows drops back from the TSF input path to IMM32, the
+  documented workaround for IME trouble; unknown flags are ignored on hosts whose CEF predates TSF), and the Send
+  shortcut ignores keys during an IME composition (`isComposing` / keyCode 229, so Enter that picks a candidate never
+  sends). If an IME still fails, the user-side fallback is Windows' "use the previous version of Microsoft IME"
+  compatibility toggle (Settings → Time & language → Language → Microsoft Pinyin → General → Compatibility).
 - **Activity line (2026-11-24, owner's request)** under the chat: "Sent · waiting for the agent to pick it up" (a
   message no agent has read), "Agent is thinking…" (the `events` tool handed the message to the agent; protocol op
   `activity` {state: thinking}), "Agent is working in Illustrator…" (its scripts run through the panel; held 1.5 s
