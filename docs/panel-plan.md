@@ -86,6 +86,8 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   work and restart Illustrator after a manifest update; reloading the HTML alone does not update native geometry.
   Illustrator can still limit resizing in a shared dock; drag the Chandelier tab out and resize it as a floating panel
   if the divider is constrained. The transcript and composer use the available width; only the transcript scrolls.
+  The composer groups the draft image, text field and actions in one surface. Short panels move the actions beside
+  the text field to leave room for the transcript. Attachment controls retain their accessible names at every size.
   CEP builds that support `content-visibility` skip layout of older offscreen messages while keeping the chat tail ready.
   The root paints an opaque host-themed background; the connection indicator lives in Status, secondary hints are
   tooltips, and empty chat uses one line.

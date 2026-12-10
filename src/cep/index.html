@@ -37,17 +37,17 @@
     </div>
     <footer class="compose-area">
       <div id="activity" class="activity" role="status" hidden><span class="dot"></span><span id="activity-text"></span></div>
-      <div id="image-draft" class="image-draft" hidden>
-        <img id="image-thumb" alt="">
-        <span id="image-name"></span>
-        <button id="remove-image" class="icon-button" type="button" data-label="removeImage" data-title="removeImage"><svg><use href="#icon-close" xlink:href="#icon-close"/></svg></button>
-      </div>
-      <p id="image-status" class="quiet" role="status" hidden></p>
       <form id="compose" class="compose">
+        <div id="image-draft" class="image-draft" hidden>
+          <img id="image-thumb" alt="">
+          <span id="image-name"></span>
+          <button id="remove-image" class="compose-button remove-image" type="button" data-label="removeImage" data-title="removeImage"><svg><use href="#icon-close" xlink:href="#icon-close"/></svg></button>
+        </div>
+        <p id="image-status" class="compose-feedback quiet" role="status" hidden></p>
         <input id="image-file" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
-        <button id="attach-image" class="icon-button" type="button" data-label="attachImage" data-title="attachImage" disabled><svg><use href="#icon-image" xlink:href="#icon-image"/></svg></button>
         <textarea id="msg" rows="2" maxlength="2000" data-label="message"></textarea>
-        <button id="send" class="icon-button send" type="submit" data-label="send" disabled><svg><use href="#icon-send" xlink:href="#icon-send"/></svg></button>
+        <button id="attach-image" class="compose-button attach-image" type="button" data-label="attachImage" data-title="attachImage" disabled><svg><use href="#icon-image" xlink:href="#icon-image"/></svg><span data-text="attachImage"></span></button>
+        <button id="send" class="compose-button send" type="submit" data-label="send" disabled><svg><use href="#icon-send" xlink:href="#icon-send"/></svg></button>
       </form>
     </footer>
   </main>

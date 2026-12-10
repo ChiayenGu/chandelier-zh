@@ -392,3 +392,4 @@ One row per change, oldest first, kept since the project started (2026-11-22). N
 | 2026-12-10 | Panel: compact navigation, single-line empty state, responsive transcript and composer spacing, and Illustrator-style neutral grays in light and dark themes. |
 | 2026-12-10 | Panel: explicit native width and height ranges; reduce resize work by skipping offscreen transcript layout, coalescing UI updates and deferring background snapshots. |
 | 2026-12-10 | Panel chat: attach a PNG/JPEG or paste a screenshot, preview it with an optional caption, and reopen it from the transcript. `events {image}` retrieves original attachments from panel listening and channel modes. |
+| 2026-12-10 | Panel chat: group the attachment preview, message field and actions in one composer, with a compact layout for short docks and visible keyboard focus. |

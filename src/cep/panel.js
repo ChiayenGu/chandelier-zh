@@ -225,8 +225,12 @@
       $('image-name').textContent = $('image-name').title = image.name;
     } else $('image-thumb').removeAttribute('src');
     var status = draft && (draft.pending ? 'imageLoading' : draft.error);
-    $('image-status').textContent = status ? translate(status) : '';
-    $('image-status').hidden = !status;
+    var feedback = $('image-status');
+    var message = status ? translate(status) : '';
+    if (feedback.textContent !== message) feedback.textContent = message;
+    feedback.hidden = !status;
+    if (status && !draft.pending) feedback.setAttribute('data-error', '');
+    else feedback.removeAttribute('data-error');
   }
   function attachImage(file, key, name) {
     var previous = imageDrafts[key];
@@ -318,6 +322,7 @@
       if (panel.message($('msg').value, draft && draft.image)) {
         $('msg').value = '';
         clearImage(key);
+        $('msg').focus();
       }
     } catch (error) {
       if (draft) draft.error = 'imageSendError';

@@ -75,23 +75,43 @@ h2 { margin: 16px 0 5px; font-size: 12px; }
 .bubble-body { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
 .bubble-image { display: block; width: min(240px, 100%); height: 150px; object-fit: contain; object-position: left center; margin-top: 4px; border-radius: 4px; }
 
-.compose-area { display: flex; flex-direction: column; gap: 4px; flex: none; min-width: 0; padding: 6px var(--gutter) var(--chat-gap); border-top: 1px solid var(--line); }
-.image-draft { display: flex; align-items: center; gap: 6px; padding: 3px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
-.image-draft img { width: 40px; height: 32px; object-fit: contain; border-radius: 3px; }
-.image-draft span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.activity { min-width: 0; color: var(--muted); font-size: 10px; }
-.activity { display: flex; gap: 6px; align-items: center; }
+.compose-area { display: flex; flex-direction: column; gap: 4px; flex: none; min-width: 0; padding: 4px var(--gutter) var(--chat-gap); }
+.activity { display: flex; gap: 6px; align-items: center; min-width: 0; padding-inline: 4px; color: var(--muted); font-size: 10px; }
 .activity .dot { color: var(--strong); animation: pulse 1.2s ease-in-out infinite alternate; }
 @keyframes pulse { to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .activity .dot { animation: none; } }
-.compose { display: flex; align-items: flex-end; gap: 6px; min-width: 0; padding: 4px; border: 1px solid var(--border); border-radius: 7px; background: var(--input); }
-.compose:focus-within { border-color: var(--strong); }
-#msg { display: block; flex: 1 1 0; width: 0; min-width: 0; resize: none; padding: 4px; border: 0; background: transparent; }
+.compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "draft draft" "feedback feedback" "message message" "attach send";
+  align-items: center;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--input);
+}
+.compose:focus-within { border-color: var(--muted); }
+#msg { grid-area: message; display: block; width: 100%; min-width: 0; padding: 4px 6px; resize: none; border: 0; background: transparent; font-size: 13px; line-height: 1.5; }
 #msg:focus { outline: 0; }
 #msg::placeholder { color: var(--muted); opacity: 1; }
-.send { background: var(--strong); color: var(--strong-ink); border-color: transparent; }
-.send:hover:not(:disabled) { background: var(--fg); }
-.send:disabled { background: var(--raised); color: var(--muted); }
+.compose-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
+.compose-button:hover:not(:disabled) { background: var(--raised); color: var(--fg); }
+.compose-button:disabled { opacity: .65; }
+.attach-image { grid-area: attach; justify-self: start; white-space: nowrap; font-size: 11px; }
+.send { grid-area: send; width: 28px; padding: 0; background: var(--strong); color: var(--strong-ink); }
+.send:hover:not(:disabled) { background: var(--fg); color: var(--strong-ink); }
+.send:disabled { background: var(--line); color: var(--muted); }
+.image-draft { grid-area: draft; justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 3px; border-radius: 8px; background: var(--surface); }
+.image-draft img { width: 36px; height: 26px; flex: none; object-fit: contain; border-radius: 5px; background: var(--input); }
+.image-draft span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; }
+.remove-image { flex: none; width: 26px; height: 26px; padding: 0; }
+.remove-image svg { width: 12px; height: 12px; }
+.compose-feedback { grid-area: feedback; margin: 4px 6px 0; }
+.compose-feedback[data-error] { color: var(--danger); }
+@media (prefers-reduced-motion: no-preference) {
+  .compose-button { transition: background-color .12s, color .12s; }
+  .compose-button:active:not(:disabled) { transform: translateY(1px); }
+}
 
 .follow, .session { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; text-align: left; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
 .follow:hover, .session:hover { background: var(--raised); }
@@ -119,8 +139,20 @@ h2 { margin: 16px 0 5px; font-size: 12px; }
   .tab { gap: 3px; }
   .tab svg { width: 12px; height: 12px; }
   .session time { display: none; }
+  .attach-image span { display: none; }
 }
-@media (max-height: 210px) {
+@media (max-height: 240px) {
   :root { --chat-gap: 6px; }
-  #msg { height: 26px; }
+  .compose-area { padding-block: 2px 4px; }
+  .compose { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "draft draft draft" "feedback feedback feedback" "attach message send"; padding: 3px; }
+  #msg { height: 26px; padding: 2px 4px; line-height: 22px; }
+  #msg::-webkit-scrollbar { width: 4px; }
+  #msg::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--border); }
+  .compose-button { height: 26px; }
+  .attach-image { padding-inline: 6px; }
+  .attach-image span { display: none; }
+  .send { width: 26px; }
+  .image-draft { padding: 2px; }
+  .image-draft img { width: 30px; height: 20px; }
+  .remove-image { height: 22px; }
 }
