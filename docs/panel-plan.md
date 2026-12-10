@@ -73,7 +73,11 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   document events even with no agent connected. An agent's answer goes to the chat of the message it answers, even if
   the designer switched documents meanwhile. Saved in `~/.chandelier/chats.json` (0600; 100 messages per document, the
   50 most recently used documents), so chats survive a panel reload or an Illustrator restart. The snapshot now also
-  reports `path`.
+  reports `path`. **The agent gets the conversation too (2026-12-10, owner's request):** the hello reply carries
+  `{chat:{key,name,items}}` for the document in front and the protocol op `chat {key?}` returns any document's
+  conversation, so a fresh agent session picks up where the last one left off; `events {history: true}` returns it on
+  demand. A "New" button by the chat title starts the conversation of the document in front over (panel-core
+  `clearChat`), on disk too.
 - **The panel follows Illustrator's skin (2026-12-10, owner's request):** `applyTheme` reads the host's
   `appSkinInfo` (panel background, system highlight, base font size) into CSS variables — dark or light from the
   background's luminance, borders/inputs/muted text mixed from it — and re-reads it on the

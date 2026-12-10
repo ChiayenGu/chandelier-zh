@@ -14,6 +14,10 @@
 // - Chat, one per document (key: the file path, or the name while never saved; kept in ~/.chandelier/chats.json):
 //   the designer's text from the panel goes to every client as {"event":{type:"message", text}};
 //   a client's {"id","op":"say","text"} is shown in the panel (the agent's answer) → {"id","ok":true}.
+//   The conversation survives restarts, so the agent gets it too: the hello reply carries {chat:{key,name,items}}
+//   for the document in front and {"id","op":"chat","key"?} returns any document's conversation, letting a fresh
+//   agent session pick up where the last one left off. The panel's "New" button (clearChat) starts a conversation
+//   over for the document in front.
 // - Activity for the panel's "thinking" line: {"id","op":"activity","state":"thinking"|"listening"} from a client
 //   (thinking = it has read the designer's message; listening = it waits for the next one); "working" while its
 //   scripts run (and WORKING_HOLD_MS after, so quick calls don't flicker). info().activity: working | thinking |
@@ -102,6 +106,11 @@ function createPanel(opts) {
     if (key !== doc.key || cur.doc !== doc.name) { doc = { key, name: cur.doc }; return true; }
     return false;
   };
+  /** The stored conversation of one document (the one in front when key is omitted), as sent to clients. */
+  const chatInfo = (key) => {
+    key = key === undefined ? doc.key : String(key);
+    return { key, name: chats[key] ? chats[key].name : (key === doc.key ? doc.name : null), items: chatOf(key).slice() };
+  };
   const MAX_TEXT = 2000;
   const changed = () => { if (opts.onChange) try { opts.onChange(info()); } catch (e) { /* UI errors never stop the server */ } };
   const send = (sock, obj) => { try { sock.write(JSON.stringify(obj) + '\n'); } catch (e) { /* closed */ } };
@@ -180,13 +189,14 @@ function createPanel(opts) {
           if (!ok) { send(sock, { id: 0, ok: false, error: 'bad token' }); sock.destroy(); return; }
           authed = true;
           clients.add(sock);
-          send(sock, { id: 0, ok: true, result: 'ready', panel: { version: opts.version || '', protocol: PROTOCOL }, state: sharing ? last : null });
+          send(sock, { id: 0, ok: true, result: 'ready', panel: { version: opts.version || '', protocol: PROTOCOL }, state: sharing ? last : null, chat: chatInfo() });
           changed();
           poll();
           continue;
         }
         if (m.op === 'js') { queue.push({ sock, id: m.id, code: String(m.code || '') }); pump(); }
         else if (m.op === 'ping') send(sock, { id: m.id, ok: true, result: 'pong' });
+        else if (m.op === 'chat') send(sock, { id: m.id, ok: true, chat: chatInfo(m.key) });
         else if (m.op === 'say') {
           // the agent's words for the designer: shown in the panel only
           const key = replyKey !== null ? replyKey : doc.key;
@@ -249,6 +259,15 @@ function createPanel(opts) {
     },
     /** Something happened in Illustrator (a CSXS event): look now instead of at the next tick. */
     poke() { setTimeout(() => poll(true), 30); },
+    /** The panel's "New" button: start the conversation of the document in front over. false with no document. */
+    clearChat() {
+      if (!doc.key || !chats[doc.key]) return false;
+      delete chats[doc.key];
+      if (replyKey === doc.key) replyKey = null;
+      saveChat();
+      changed();
+      return true;
+    },
     setSharing(on) {
       sharing = !!on;
       if (!sharing) last = null; // resume starts from a fresh state, no stale diff

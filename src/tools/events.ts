@@ -8,12 +8,14 @@ export const events: ToolDef = {
   name: 'events',
   description: `What the designer does in Illustrator, reported by the Chandelier panel: selection (count, first 10 items with uuids — usable as refs — names, text), document (active document changed, opened, closed), saved, edited, message (text the designer wrote to you in the panel: treat it as their request; "this"/"it" = the current selection), panel (connected/disconnected), paused/resumed (the designer stopped or resumed sharing).
 Returns {events, next, state}: state = current document and selection. Pass since = the previous next to get only newer events; wait = seconds to block until one arrives (max 300) — e.g. "select the headline and I'll fix it". after_agent: true marks a change that followed your own call.
-say = text shown to the designer in the panel (an answer, a question, "done"), sent before waiting. To work from the panel: loop events {since, wait: 300, types: ["message"]} → do the request → events {since, say: "…", wait: 300, types: ["message"]}.`,
+say = text shown to the designer in the panel (an answer, a question, "done"), sent before waiting. To work from the panel: loop events {since, wait: 300, types: ["message"]} → do the request → events {since, say: "…", wait: 300, types: ["message"]}.
+history: true also returns the whole panel conversation of the document in front (kept by the panel across restarts, one per document) — read it to pick up where an earlier session left off.`,
   shape: {
     since: z.number().int().min(0).optional(),
     wait: z.number().min(0).max(300).optional(),
     types: z.array(z.enum(['selection', 'document', 'saved', 'edited', 'message', 'panel', 'paused', 'resumed'])).optional(),
     say: z.string().min(1).max(2000).optional(),
+    history: z.boolean().optional(),
   },
   async run(a, { T }) {
     if (!(T instanceof PanelTransport)) return fail('Events need the Chandelier panel: start the server with CHANDELIER_TRANSPORT=panel and open Window > Extensions > Chandelier in Illustrator.');
@@ -31,6 +33,10 @@ say = text shown to the designer in the panel (an answer, a question, "done"), s
     const read = evs.filter((e) => e.type === 'message');
     if (read.length) { T.messagesRead = Math.max(T.messagesRead, ...read.map((e) => e.seq)); await T.activity('thinking'); }
     const body: Record<string, unknown> = { ...(said === undefined ? {} : { said }), events: evs, next: evs.length ? Math.max(since, evs[evs.length - 1].seq) : Math.max(since, T.events.last), state: T.state, panel: T.connected ? 'connected' : 'not connected' };
+    if (a.history) {
+      const chat = await T.history();
+      if (chat) body.chat = { doc: chat.name, items: chat.items };
+    }
     if (!T.connected) body.hint = 'Open Window > Extensions > Chandelier in Illustrator (install it once with node scripts/cep/install.mjs).';
     return text(body);
   },

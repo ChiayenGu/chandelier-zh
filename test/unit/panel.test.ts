@@ -211,6 +211,54 @@ describe('panel chat', () => {
   });
 });
 
+describe('chat history for the agent (sessions continue)', () => {
+  it('a fresh agent session gets the conversation so far: handshake chat and events {history}', async () => {
+    await until(() => panel.info().doc === 'A.ai');
+    makeT();
+    await T!.ensure();
+    panel.message('make the headline serif');
+    await T!.say('Done: Georgia.');
+    expect(await until(() => panel.info().chat.length === 2)).toBe(true);
+    T!.stop(); T = null;
+
+    // a new server/agent session connects: the conversation comes with the handshake
+    const T2 = (T = new PanelTransport({ file: panelFile(home), retryMs: 0, command: process.execPath, args: [FAKE_BRIDGE] }));
+    expect(await T2.ensure()).toBe(true);
+    expect(T2.chat).toMatchObject({ key: 'A.ai', name: 'A.ai' });
+    expect(T2.chat!.items.map((e) => e.text)).toEqual(['make the headline serif', 'Done: Georgia.']);
+
+    // and events {history: true} returns it on demand, with the document's name
+    const { server } = createServer({ transport: T2 });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(b);
+    const r: any = await client.callTool({ name: 'events', arguments: { history: true } });
+    const body = JSON.parse(r.content[0].text);
+    expect(body.chat).toMatchObject({ doc: 'A.ai' });
+    expect(body.chat.items.map((e: any) => [e.type, e.text])).toEqual([['message', 'make the headline serif'], ['agent', 'Done: Georgia.']]);
+    const r2: any = await client.callTool({ name: 'events', arguments: {} });
+    expect(JSON.parse(r2.content[0].text).chat).toBeUndefined(); // only on request
+    await client.close();
+  });
+
+  it("the panel's New button starts the conversation of the document in front over, on disk too", async () => {
+    await until(() => panel.info().doc === 'A.ai');
+    makeT();
+    await T!.ensure();
+    panel.message('first idea');
+    expect(await until(() => panel.info().chat.length === 1)).toBe(true);
+    const f = join(home, '.chandelier', 'chats.json');
+    expect(await until(() => existsSync(f) && readFileSync(f, 'utf8').includes('first idea'))).toBe(true);
+    expect(panel.clearChat()).toBe(true);
+    expect(panel.info().chat).toEqual([]);
+    expect(panel.clearChat()).toBe(false); // nothing left to clear
+    expect(await until(() => existsSync(f) && !readFileSync(f, 'utf8').includes('first idea'))).toBe(true);
+    await T!.say('hi again'); // a fresh chat still works
+    expect(panel.info().chat.map((e: any) => e.text)).toEqual(['hi again']);
+  });
+});
+
 describe('chat history, one per document', () => {
   it('each document has its own chat; the answer goes to the document it answers; kept across restarts', async () => {
     makeT();

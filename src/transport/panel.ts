@@ -17,6 +17,9 @@ export const panelFile = (home = homedir()) => join(home, '.chandelier', 'panel.
 
 export interface PanelEvent { seq: number; t: number; type: string; [k: string]: unknown }
 
+/** One document's panel conversation, kept by the panel in ~/.chandelier/chats.json (survives restarts). */
+export interface PanelChat { key: string; name: string | null; items: { type: string; text: string; t: number }[] }
+
 /** Ring buffer of events with sequence numbers and long-poll waiting. */
 export class EventLog {
   private items: PanelEvent[] = [];
@@ -62,6 +65,8 @@ export class PanelTransport extends Transport {
   readonly events = new EventLog();
   /** latest snapshot the panel sent: active document, selection */
   state: unknown = null;
+  /** conversation of the document in front, as of the handshake (fetch a fresh one with history()) */
+  chat: PanelChat | null = null;
   panelVersion = '';
   private sock: Socket | null = null;
   private pending = new Map<number, (m: BridgeReply) => void>();
@@ -142,6 +147,7 @@ export class PanelTransport extends Transport {
             this.sock = s;
             this.panelVersion = m.panel?.version ?? '';
             if (m.state) this.state = m.state;
+            this.chat = m.chat ?? null;
             this.events.push({ type: 'panel', connected: true });
             resolve(true);
             continue;
@@ -185,6 +191,18 @@ export class PanelTransport extends Transport {
   /** Show the agent's words in the panel (the chat). false when the panel isn't open. */
   say(text: string): Promise<boolean> {
     return this.panelOp({ op: 'say', text }); // plain UTF-8: shown, not run as a script (no ascii escaping)
+  }
+
+  /** The conversation of the document in front (or of key), kept across restarts by the panel. null when closed. */
+  async history(key?: string): Promise<PanelChat | null> {
+    if (!(await this.ensure()) || !this.sock) return null;
+    const s = this.sock;
+    const id = ++this.nextId;
+    return new Promise<PanelChat | null>((resolve) => {
+      const t = setTimeout(() => { this.pending.delete(id); resolve(null); }, 3000);
+      this.pending.set(id, (m: any) => { clearTimeout(t); resolve(m.ok ? (m.chat ?? null) : null); });
+      s.write(JSON.stringify({ id, op: 'chat', ...(key === undefined ? {} : { key }) }) + '\n');
+    });
   }
 
   /** Tell the panel what the agent is doing, for its "thinking" line: it read a message, or it waits for the next. */

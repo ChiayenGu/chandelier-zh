@@ -90,7 +90,7 @@
     $('dot').className = 'dot' + (info.clients ? ' on' : '');
     $('dot').title = info.clients ? 'Agent connected' : 'No agent connected';
     $('status').innerHTML = 'Listening on <code>127.0.0.1:' + info.port + '</code>';
-    $('agents').textContent = info.clients ? (info.clients + (info.clients === 1 ? ' agent connected' : ' agents connected')) : 'No agent connected';
+    $('agents').textContent = info.clients ? (info.clients === 1 ? 'Codex connected' : (info.clients + ' agents connected')) : 'No agent connected';
     var list = info.recent.slice().reverse();
     $('events').innerHTML = list.length ? list.map(function (e) { return '<li>' + describe(e) + '</li>'; }).join('') : '<li class="muted">Nothing yet</li>';
     // chat of the document in front: oldest first, scrolled to the newest when a message arrives or the document changes
@@ -100,7 +100,7 @@
       chatShown = sig;
       $('log').innerHTML = info.chat.map(function (e) {
         var me = e.type === 'message';
-        return '<li class="' + (me ? 'me' : 'agent') + '"><b>' + (me ? 'You' : 'Agent') + '</b> <span class="muted">' +
+        return '<li class="' + (me ? 'me' : 'agent') + '"><b>' + (me ? 'You' : 'Codex') + '</b> <span class="muted">' +
           new Date(e.t).toLocaleTimeString() + '</span>\n' + escapeHtml(e.text) + '</li>';
       }).join('') || '<li class="empty">Write to the agent below. With something selected, "this" means the selection.</li>';
       $('log').scrollTop = $('log').scrollHeight;
@@ -108,7 +108,7 @@
     clients = info.clients;
     updateSend();
     // the "thinking" line under the chat
-    var act = { working: 'Agent is working in Illustrator…', thinking: 'Agent is thinking…', unread: 'Sent · waiting for the agent to pick it up' }[info.activity] || '';
+    var act = { working: 'Codex is working in Illustrator…', thinking: 'Codex is thinking…', unread: 'Sent · waking Codex…' }[info.activity] || '';
     $('activity').className = act ? 'on' + (info.activity === 'unread' ? '' : ' busy') : '';
     $('activity-text').textContent = act;
   }
@@ -131,8 +131,8 @@
   // chat: the designer writes to the agent; the agent reads it with the events tool and answers with events {say}
   function updateSend() {
     $('send').disabled = !clients || !$('msg').value.trim();
-    $('msg').placeholder = clients ? 'Write to the agent… (⌘/Ctrl+Enter)' : 'No agent connected (see Status)';
-    $('hint').textContent = clients ? 'The agent reads chat messages while it waits for events.' : 'No agent connected: start one with CHANDELIER_TRANSPORT=panel.';
+    $('msg').placeholder = clients ? 'Write to Codex… (⌘/Ctrl+Enter)' : 'No agent connected (see Status)';
+    $('hint').textContent = clients ? 'Codex is connected: your message starts a run right away and the answer comes back here.' : 'No agent connected: start the Codex bridge (chandelier-codex).';
   }
   function sendMessage() {
     if (panel.message($('msg').value)) { $('msg').value = ''; }
@@ -146,5 +146,9 @@
     if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); sendMessage(); }
   });
   $('send').addEventListener('click', sendMessage);
+  // "New" starts a fresh conversation for the document in front (the old one is discarded, not kept per message)
+  $('new-chat').addEventListener('click', function () {
+    if (panel.clearChat && panel.clearChat()) { chatShown = ''; render(panel.info()); $('msg').focus(); }
+  });
   window.addEventListener('beforeunload', function () { panel.stop(); });
 })();

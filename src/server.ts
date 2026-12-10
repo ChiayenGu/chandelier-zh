@@ -259,7 +259,7 @@ export function makeTransport(kind = process.env.CHANDELIER_TRANSPORT): Transpor
 }
 
 const CHANNEL_NOTE = `
-The designer writes to you from the Chandelier panel in Illustrator: messages arrive as <channel source="…" doc="…" selection="…">text</channel>. Treat each as their request; "this"/"it" = the selection in the tag (uuids usable as refs). Do it, check briefly, then answer in the panel with events {say: "…"} (short: what you changed, or a question).`;
+The designer writes to you from the Chandelier panel in Illustrator: messages arrive as <channel source="…" doc="…" selection="…">text</channel>. Treat each as their request; "this"/"it" = the selection in the tag (uuids usable as refs). Do it, check briefly, then answer in the panel with events {say: "…"} (short: what you changed, or a question). The panel keeps one conversation per document across restarts: events {history: true} returns it, so a fresh session can pick up where the last one left off.`;
 
 /** "2: Headline (TextFrame, uuid 683), Sun (PathItem, uuid 681)" from the panel's state, for channel tags. */
 function selectionText(state: unknown): { doc?: string; selection: string; selected_text?: string } {

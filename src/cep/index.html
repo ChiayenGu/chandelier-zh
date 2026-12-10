@@ -26,7 +26,11 @@
   .dot.err { background: #d9534f; }
   .muted { color: var(--muted); }
   /* Chat */
-  #chat-doc { flex: none; margin-bottom: 4px; color: var(--muted); font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #chat-head { flex: none; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  #chat-doc { flex: 1; min-width: 0; color: var(--muted); font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #new-chat { flex: none; padding: 1px 7px; font: inherit; font-size: 11px; color: var(--muted); background: none;
+    border: 1px solid var(--border); border-radius: 3px; cursor: pointer; }
+  #new-chat:hover { color: var(--fg); border-color: var(--muted); }
   #log { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
   #log li { padding: 5px 0; border-bottom: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
   #log li b { font-weight: 600; }
@@ -63,7 +67,10 @@
   </nav>
 
   <section class="page active" id="page-chat">
-    <div id="chat-doc"></div>
+    <div id="chat-head">
+      <div id="chat-doc"></div>
+      <button id="new-chat" title="Start a new conversation for this document (the current one is cleared)">New</button>
+    </div>
     <ol id="log"><li class="empty">Write to Codex below. With something selected, "this" means the selection.</li></ol>
     <div id="activity"><span class="dots"><i></i><i></i><i></i></span><span id="activity-text"></span></div>
     <div id="compose">
