@@ -282,6 +282,7 @@ plugin brings. Found when the owner installed Chandelier on Codex and found no s
 
 ### Platforms and panel
 
+- [x] Chandelier CEP: aligned chat and status layout, icon to send, Simplified Chinese and English, and non-destructive new chats with a resumable sessions list ([panel plan](panel-plan.md)).
 - [x] ✅ GitHub Packages (owner, 2026-11-29): publishing a GitHub release runs `.github/workflows/github-packages.yml`,
   which publishes `@acidka/chandelier-mcp` to GitHub's npm registry (the scoped name only there; npmjs keeps
   `chandelier-mcp`); 0.7.0 published through it; in the release order in AGENTS.md

@@ -38,7 +38,8 @@
           <Type>Panel</Type>
           <Menu>Chandelier</Menu>
           <Geometry>
-            <Size><Height>320</Height><Width>280</Width></Size>
+            <Size><Height>440</Height><Width>360</Width></Size>
+            <MaxSize><Height>2160</Height><Width>2560</Width></MaxSize>
             <MinSize><Height>160</Height><Width>200</Width></MinSize>
           </Geometry>
         </UI>

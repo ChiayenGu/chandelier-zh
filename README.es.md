@@ -211,6 +211,7 @@ Windows necesita Illustrator x64.
 
 - **Chat** — escribe al agente desde Illustrator. Con algo seleccionado, «ponlo en rojo» se refiere a la selección: el
   agente recibe los identificadores de los objetos con tu mensaje y cambia exactamente esos. Responde en el panel.
+- **Conversaciones / idioma** — inicia otra conversación con `+` o retoma una anterior en **Sessions**. En **Status** puedes elegir inglés o chino simplificado.
 - **Eventos** — el agente ve lo que seleccionas, qué documento está delante y cuándo guardas, y puede esperarte.
 - **Despertar** — con los [channels](https://code.claude.com/docs/en/channels) de Claude Code, un mensaje en el panel
   despierta una sesión inactiva.

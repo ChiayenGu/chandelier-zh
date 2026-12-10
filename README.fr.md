@@ -215,6 +215,7 @@ Windows, il faut Illustrator x64.
 - **Chat** — écrivez à l'agent depuis Illustrator. Si quelque chose est sélectionné, « mets ça en rouge » désigne la
   sélection : l'agent reçoit les identifiants des objets avec votre message et modifie exactement ceux-là. Il répond
   dans le panneau.
+- **Conversations / langue** — démarrez une autre conversation avec `+` ou reprenez-en une dans **Sessions**. Dans **Status**, choisissez l’anglais ou le chinois simplifié.
 - **Événements** — l'agent voit ce que vous sélectionnez, quel document est au premier plan et quand vous enregistrez,
   et peut vous attendre.
 - **Réveil** — avec les [channels](https://code.claude.com/docs/en/channels) de Claude Code, un message dans le panneau

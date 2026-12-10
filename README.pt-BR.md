@@ -210,6 +210,7 @@ precisa do Illustrator x64.
 
 - **Chat** — escreva para o agente de dentro do Illustrator. Com algo selecionado, «deixe isto vermelho» se refere à
   seleção: o agente recebe os IDs dos objetos com a mensagem e muda exatamente esses. Ele responde no painel.
+- **Conversas / idioma** — use `+` para iniciar outra conversa ou **Sessions** para retomar uma anterior. Em **Status**, escolha inglês ou chinês simplificado.
 - **Eventos** — o agente vê o que você seleciona, qual documento está na frente e quando você salva, e pode esperar por você.
 - **Despertar** — com os [channels](https://code.claude.com/docs/en/channels) do Claude Code, uma mensagem no painel
   acorda uma sessão ociosa.

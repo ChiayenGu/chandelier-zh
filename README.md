@@ -236,7 +236,9 @@ x64 Illustrator (Illustrator on Windows ARM loads only Adobe's own panels).
 
 - **Chat** — write to the agent from Illustrator. With something selected, "make this red" means the selection: the
   agent gets the item ids with your message and changes exactly those. It answers in the panel; a line under the chat
-  shows whether it has read your message, is thinking, or is working in Illustrator. Each document keeps its own chat.
+  shows whether it has read your message, is thinking, or is working in Illustrator. Send with the arrow or ⌘/Ctrl+Enter.
+- **Sessions / language** — use `+` to start a separate conversation or **Sessions** to continue an earlier one.
+  Choose English or Simplified Chinese under **Status**.
 - **Events** — the agent can see what you select, which document is in front and when you save, and wait for you
   ("select the headline and I'll fix it").
 - **Wake-up** — with Claude Code [channels](https://code.claude.com/docs/en/channels) (research preview), a message in

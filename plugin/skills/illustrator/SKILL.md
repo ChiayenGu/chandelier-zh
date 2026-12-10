@@ -132,8 +132,8 @@ Only when the `events` tool is listed (the server runs with `CHANDELIER_TRANSPOR
   `<channel source="…" selection="…">text</channel>` in the conversation. "This"/"it" = the selection (uuids are refs).
 - Loop: `events {since, wait: 300, types: ["message"]}` → do it → check briefly → `events {since, say: "what changed",
   wait: 300, types: ["message"]}`. In channel mode skip the waiting: act, then answer with `events {say}`.
-- The panel keeps one conversation per document across restarts: `events {history: true}` returns it — read it to
-  pick up where an earlier session left off.
+- The panel keeps multiple conversations across restarts. Use `events {history: true, chat_key}` to read the context
+  and `events {say, chat_key}` to reply, matching `chatKey` in the event or `chat_key` in the channel tag.
 - Keep answers short; ask in the panel when the request is ambiguous; stop when the designer says they are done.
 
 ## When done, tell the user

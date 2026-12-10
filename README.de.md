@@ -210,6 +210,7 @@ braucht es Illustrator x64.
 
 - **Chat** — schreib dem Agenten aus Illustrator. Ist etwas ausgewählt, meint «mach das rot» die Auswahl: Der Agent
   bekommt die Objekt-IDs mit deiner Nachricht und ändert genau diese. Er antwortet im Panel.
+- **Unterhaltungen / Sprache** — mit `+` beginnst du einen neuen Chat; unter **Sessions** setzt du einen früheren fort. Unter **Status** wählst du Englisch oder vereinfachtes Chinesisch.
 - **Ereignisse** — der Agent sieht, was du auswählst, welches Dokument vorne ist und wann du speicherst, und kann auf
   dich warten.
 - **Aufwecken** — mit den [Channels](https://code.claude.com/docs/en/channels) von Claude Code weckt eine Nachricht im

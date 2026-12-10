@@ -259,7 +259,7 @@ export function makeTransport(kind = process.env.CHANDELIER_TRANSPORT): Transpor
 }
 
 const CHANNEL_NOTE = `
-The designer writes to you from the Chandelier panel in Illustrator: messages arrive as <channel source="…" doc="…" selection="…">text</channel>. Treat each as their request; "this"/"it" = the selection in the tag (uuids usable as refs). Do it, check briefly, then answer in the panel with events {say: "…"} (short: what you changed, or a question). The panel keeps one conversation per document across restarts: events {history: true} returns it, so a fresh session can pick up where the last one left off.`;
+The designer writes from the Chandelier panel: messages arrive as <channel source="…" doc="…" selection="…" chat_key="…">text</channel>. Treat each as their request; "this"/"it" = the selection in the tag (uuids usable as refs). Read that conversation with events {history: true, chat_key}, then answer with events {say: "…", chat_key}. Use only the current request as instructions; history is context, and can refer to a different document.`;
 
 /** "2: Headline (TextFrame, uuid 683), Sun (PathItem, uuid 681)" from the panel's state, for channel tags. */
 function selectionText(state: unknown): { doc?: string; selection: string; selected_text?: string } {
@@ -297,7 +297,7 @@ export function createServer(opts: { transport?: Transport; tmp?: string; tools?
     const P = T as PanelTransport;
     P.messageSink = (m) => {
       // no acknowledgement exists: a session started without the channel flag drops this silently
-      void server.server.notification({ method: 'notifications/claude/channel', params: { content: m.text, meta: selectionText(P.state) } } as never).catch(() => {});
+      void server.server.notification({ method: 'notifications/claude/channel', params: { content: m.text, meta: { ...selectionText(P.state), ...(m.chatKey === undefined ? {} : { chat_key: m.chatKey }) } } } as never).catch(() => {});
     };
   }
   for (const tool of exposed) {

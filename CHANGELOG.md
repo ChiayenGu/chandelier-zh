@@ -388,3 +388,6 @@ One row per change, oldest first, kept since the project started (2026-11-22). N
 | 2026-12-10 | Panel, owner's request: the panel follows Illustrator's skin (appSkinInfo → CSS variables, re-read on ThemeColorChanged; dark/light from the background's luminance) |
 | 2026-12-10 | Panel, owner's request: CJK input in the chat box (`--disable-features=TSFImeSupport` for the IMM32 path; the Send shortcut ignores keys during an IME composition) |
 | 2026-12-10 | Panel, owner's request: conversations reach the agent (hello reply carries the document's chat, protocol op `chat`, `events {history: true}`), and a "New" button starts the conversation of the document in front over (panel-core `clearChat`); unit tests 32 in panel.test.ts |
+| 2026-12-10 | Panel: redesigned chat, status and sessions views, icon to send, English and Simplified Chinese; old transcripts are retained, and `chat_key` targets the right history and replies when switching conversations. |
+| 2026-12-10 | Panel: compact navigation, single-line empty state, responsive transcript and composer spacing, and Illustrator-style neutral grays in light and dark themes. |
+| 2026-12-10 | Panel: explicit native width and height ranges; reduce resize work by skipping offscreen transcript layout, coalescing UI updates and deferring background snapshots. |

@@ -36,8 +36,8 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
 
 - **Opt-in:** `CHANDELIER_TRANSPORT=panel`. Without it nothing changes, and the `events` tool isn't listed (tool-list
   budget, [plan D13](plan.md#d13--tool-profiles-full-by-default-lean-on-request--decided-03)).
-- **Panel** (`src/cep/`): `panel-core.js` (socket server, handshake, request queue, snapshot diffing; plain CommonJS,
-  testable in Node), `panel.js` + `index.html` (UI: connection, a "share my selection" switch, recent events),
+- **Panel** (`src/cep/`): `panel-core.js` (socket server, handshake, request queue, snapshot diffing and saved sessions;
+  plain CommonJS, testable in Node), `panel.js`, `panel-i18n.js`, `index.html` and `panel.css` (UI),
   `host/snapshot.jsx` (ES3, linted), `CSXS/manifest.xml` (Illustrator 25+, CSXS 9+, Node enabled).
 - **Discovery and auth:** the panel listens on a random port on 127.0.0.1 and writes `{port, token}` to
   `~/.chandelier/panel.json` (mode 0600). A client must send the token first or is dropped. The trust level is the
@@ -52,36 +52,39 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   pause sharing (`paused` / `resumed` events; no state is sent while paused). The panel pushes the whole snapshot
   (`{state}`) with its first look after a connect or a resume and before every batch of events, so the server never
   patches state together; a document switch reports a selection only when something is selected in the new document.
+  Live panel resizing defers background snapshots until 150 ms after the last resize event; agent commands still run.
 - **Server:** `PanelTransport` (`src/transport/panel.ts`) extends `Transport`: scripts through the panel when it is
   connected, else the OS bridge; reconnects every 3 s while the panel is closed; keeps an `EventLog` (200 events,
   sequence numbers, long-poll wait) and the latest state. A panel that closes mid-call fails the call with a clear
   message and logs a `panel` event.
 - **Tool `events {since, wait, types}`** → `{events, next, state, panel}`. `wait` (≤ 300 s) blocks until an event
   arrives, so an agent can wait for the designer.
-- **Chat (2026-11-24, owner's request):** a text box and Send button (⌘/Ctrl+Enter) in the panel. The designer's text
-  goes to every connected agent as a `message` event (`{type: "message", text}`; "this"/"it" = the current selection);
-  `events {say}` shows the agent's answer in the panel (protocol op `say`, plain UTF-8). The panel list shows both
-  sides. Limit: the panel can't wake an idle agent — a message is read when the agent next calls `events`, so to work
-  from the panel the agent loops `events {since, wait: 300, types: ["message"]}` (answering with `say` in the same call).
-  Send is disabled while no agent is connected; messages are kept in the event log (200) until read.
-- **Two tabs (2026-11-24, owner's request):** *Chat* (opens first) holds only the message log (oldest first, scrolled
-  to the newest), the text box and Send; *Status* holds the connection, the agent count, the sharing switch and recent
-  events, with a connection dot on its tab. The chat history (100 messages) is kept apart from events, so selection
-  changes don't push messages out. **One chat per document** (owner's request): keyed by the file path (the name while
-  never saved, so two `Poster.ai` files keep separate chats); the Chat tab shows the chat of the document in front
-  ("Chat about Poster.ai") and switches with it — the panel looks at the document at start-up and on Illustrator's
-  document events even with no agent connected. An agent's answer goes to the chat of the message it answers, even if
-  the designer switched documents meanwhile. Saved in `~/.chandelier/chats.json` (0600; 100 messages per document, the
-  50 most recently used documents), so chats survive a panel reload or an Illustrator restart. The snapshot now also
-  reports `path`. **The agent gets the conversation too (2026-12-10, owner's request):** the hello reply carries
-  `{chat:{key,name,items}}` for the document in front and the protocol op `chat {key?}` returns any document's
-  conversation, so a fresh agent session picks up where the last one left off; `events {history: true}` returns it on
-  demand. A "New" button by the chat title starts the conversation of the document in front over (panel-core
-  `clearChat`), on disk too.
-- **The panel follows Illustrator's skin (2026-12-10, owner's request):** `applyTheme` reads the host's
-  `appSkinInfo` (panel background, system highlight, base font size) into CSS variables — dark or light from the
-  background's luminance, borders/inputs/muted text mixed from it — and re-reads it on the
-  `com.adobe.csxs.events.ThemeColorChanged` host event. The built-in fallback matches the darkest skin.
+- **Chat:** an icon sends the message (keyboard shortcut: ⌘/Ctrl+Enter). Send is disabled without a connected client.
+  The event carries `{type: "message", text, chatKey, messageId}`; "this" refers to the current selection. An agent
+  can loop on `events {since, wait: 300, types: ["message"]}` or use channel mode. Read `events {history: true, chat_key}`
+  for context and answer with `events {say, chat_key}`, using the event's `chatKey`. The hello reply carries the
+  selected conversation; protocol `chat {key?}` reads it or a specific conversation, and `say {chatKey?, replyTo?}`
+  addresses replies, even if the panel has switched to another conversation. The standalone `chandelier-codex` bridge
+  includes recent messages from the chosen conversation when it starts a fresh Codex run.
+- **Sessions:** `+` opens a separate conversation without clearing the old one. Pick a saved chat to continue it, or
+  return to the active document's default chat. The default follows Illustrator (by path, or by name if unsaved); a
+  manually opened session stays selected until changed. Opening an old conversation does not open or switch documents.
+  The panel imports the old single-chat-per-document format from `~/.chandelier/chats.json` and saves the selected
+  session and transcripts there (0600; up to 50 recent conversations, 100 messages per conversation).
+- **Status:** connection details, sharing, interface language and recent events. Simplified Chinese and English are
+  available; Illustrator's language is the default, and a manual choice persists. Strings live in `panel-i18n.js`.
+  The neutral gray palette follows Illustrator's light or dark skin: `applyTheme` reads `appSkinInfo` at startup
+  and on `com.adobe.csxs.events.ThemeColorChanged`.
+- **Layout:** the CEP manifest declares min/default/max dimensions (200×160 / 360×440 / 2560×2160). Save your
+  work and restart Illustrator after a manifest update; reloading the HTML alone does not update native geometry.
+  Illustrator can still limit resizing in a shared dock; drag the Chandelier tab out and resize it as a floating panel
+  if the divider is constrained. The transcript and composer use the available width; only the transcript scrolls.
+  CEP builds that support `content-visibility` skip layout of older offscreen messages while keeping the chat tail ready.
+  The root paints an opaque host-themed background; the connection indicator lives in Status, secondary hints are
+  tooltips, and empty chat uses one line.
+- **Resize check (2026-12-10, Windows 11 x64, Illustrator 29.5.1, CEP 12.1, Node 26.13.1):** 50 viewport size
+  changes with 100 synthetic messages showed 792 → 253 ms aggregate renderer layout, with 11 → 0 snapshot calls.
+  This exercises the CEP renderer; it does not measure the native window's presentation during a drag.
 - **CJK input in the chat box (2026-12-10, owner's request):** the manifest passes
   `--disable-features=TSFImeSupport` (embedded Chromium on Windows drops back from the TSF input path to IMM32, the
   documented workaround for IME trouble; unknown flags are ignored on hosts whose CEF predates TSF), and the Send
@@ -97,9 +100,9 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   [docs](https://code.claude.com/docs/en/channels-reference)) let an MCP server push messages into a running session.
   With `CHANDELIER_TRANSPORT=panel CHANDELIER_CHANNEL=1` the server declares `experimental: {"claude/channel": {}}`
   and pushes each panel message as `notifications/claude/channel` — `{content: text, meta: {doc, selection,
-  selected_text}}` (Claude sees `<channel source="…" doc="…" selection="1: Headline (TextFrame, uuid 683)">make this
+  selected_text, chat_key}}` (Claude sees `<channel source="…" doc="…" selection="1: Headline (TextFrame, uuid 683)" chat_key="…">make this
   red</channel>`); an idle session wakes up, a busy one gets it on its next turn. Messages then go only to the
-  channel, not to `events` (each request arrives once); the agent answers with `events {say}`. Pushes are not
+  channel, not to `events` (each request arrives once); the agent answers with `events {say, chat_key}`. Pushes are not
   acknowledged, so the panel shows "thinking" only once the agent makes its next tool call — a session started
   without the channel flag leaves "Sent · waiting for the agent to pick it up". During the preview a custom channel
   needs an interactive session started with `claude --dangerously-load-development-channels server:<name>` (ignored

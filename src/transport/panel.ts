@@ -17,8 +17,14 @@ export const panelFile = (home = homedir()) => join(home, '.chandelier', 'panel.
 
 export interface PanelEvent { seq: number; t: number; type: string; [k: string]: unknown }
 
-/** One document's panel conversation, kept by the panel in ~/.chandelier/chats.json (survives restarts). */
-export interface PanelChat { key: string; name: string | null; items: { type: string; text: string; t: number }[] }
+/** A panel conversation, kept across restarts. */
+export interface PanelChat {
+  key: string;
+  name: string | null;
+  title?: string;
+  items: { type: string; text: string; t: number; messageId?: string; replyTo?: string }[];
+}
+interface PanelMessage { text: string; t?: number; chatKey?: string; messageId?: string }
 
 /** Ring buffer of events with sequence numbers and long-poll waiting. */
 export class EventLog {
@@ -65,7 +71,7 @@ export class PanelTransport extends Transport {
   readonly events = new EventLog();
   /** latest snapshot the panel sent: active document, selection */
   state: unknown = null;
-  /** conversation of the document in front, as of the handshake (fetch a fresh one with history()) */
+  /** Selected conversation as of the handshake (fetch a fresh one with history()). */
   chat: PanelChat | null = null;
   panelVersion = '';
   private sock: Socket | null = null;
@@ -92,7 +98,7 @@ export class PanelTransport extends Transport {
    * Channel mode (CHANDELIER_CHANNEL=1): the designer's panel messages go to this sink (pushed into the Claude Code
    * session) instead of the event log, so the agent gets each request once. Set by createServer.
    */
-  messageSink: ((m: { text: string; t?: number }) => void) | null = null;
+  messageSink: ((m: PanelMessage) => void) | null = null;
   /** seq of the last designer message handed to the agent: newer ones are unread and never skipped */
   messagesRead = 0;
   private pickup = false;
@@ -156,7 +162,7 @@ export class PanelTransport extends Transport {
           if (m.event) {
             const { type, ...rest } = m.event;
             if (type === 'paused') this.state = null;
-            if (type === 'message' && this.messageSink) { this.pickup = true; this.messageSink(rest as { text: string; t?: number }); continue; }
+            if (type === 'message' && this.messageSink) { this.pickup = true; this.messageSink(rest as PanelMessage); continue; }
             this.events.push({ type, ...rest });
             continue;
           }
@@ -189,11 +195,11 @@ export class PanelTransport extends Transport {
   }
 
   /** Show the agent's words in the panel (the chat). false when the panel isn't open. */
-  say(text: string): Promise<boolean> {
-    return this.panelOp({ op: 'say', text }); // plain UTF-8: shown, not run as a script (no ascii escaping)
+  say(text: string, chatKey?: string, replyTo?: string): Promise<boolean> {
+    return this.panelOp({ op: 'say', text, chatKey, replyTo }); // plain UTF-8: shown, not run as a script (no ascii escaping)
   }
 
-  /** The conversation of the document in front (or of key), kept across restarts by the panel. null when closed. */
+  /** The selected conversation (or one by key). null when the panel is closed. */
   async history(key?: string): Promise<PanelChat | null> {
     if (!(await this.ensure()) || !this.sock) return null;
     const s = this.sock;
@@ -206,8 +212,8 @@ export class PanelTransport extends Transport {
   }
 
   /** Tell the panel what the agent is doing, for its "thinking" line: it read a message, or it waits for the next. */
-  activity(state: 'thinking' | 'listening'): Promise<boolean> {
-    return this.panelOp({ op: 'activity', state });
+  activity(state: 'thinking' | 'listening', chatKey?: string): Promise<boolean> {
+    return this.panelOp({ op: 'activity', state, chatKey });
   }
 
   /** A small request the panel answers at once (not queued behind scripts). */
