@@ -241,16 +241,21 @@ runtime se recharge tout seul quand Illustrator redémarre. En mode panneau, les
 <a id="status"></a>
 ## État
 
-Version actuelle : **0.8.6** (2026-12-09) sur macOS et Windows — npm, MCP Registry, plugin Claude Code et paquet Claude
+Version actuelle : **0.8.7** (2026-12-11) sur macOS et Windows — npm, MCP Registry, plugin Claude Code et paquet Claude
 Desktop. Nouveau en 0.8.0 : une vectorisation `scene` plus propre — les franges des JPEG et les encres sombres isolées
 se fondent dans leurs voisines, les traits fins et les tiges restent entiers, les petits points (trous, reflets) gardent
 leur taille. Benchmark PerfectVector : points d'ancrage 8 324 → 7 399, pixels identiques 98,04 → 98,81 %. Et aussi : exigences et préparation de 28 imprimés
-(recette `print-product`). La 0.8.1 ajoute six produits (accroche-portes, chevalets de table, couvertures dos carré collé ; 34 en tout) et corrige ce qu'un test terrain a trouvé : l'export PDF contient tous les plans de travail et `preflight` signale les polices variables. La 0.8.2 corrige la comparaison avec la référence et complète le guide de reconstruction. Avec la 0.8.3, un calendrier avec une couleur par mois garde ces couleurs (recette `calendar-month`). La 0.8.4 ajoute le grossi/maigri : automatique avec le Trap d'Illustrator sur un calque « Traps », noir en surimpression et de nouveaux contrôles `preflight` (noir en défonce, bords sans grossi). La 0.8.5 ajoute d'autres contrôles d'impression (encrage, plaques spéciales, petit texte en réserve, zone de sécurité, trames, tons directs en double, profils d'image, codes-barres), une recette de codes EAN/QR, des repères d'impression, l'imposition en piqûre à cheval et un aperçu des séparations. 0.8.6 apporte des correctifs : `scene` ne perd plus une région impossible à tracer en contour, et la liste d'outils est plus légère.
+(recette `print-product`). La 0.8.1 ajoute six produits (accroche-portes, chevalets de table, couvertures dos carré collé ; 34 en tout) et corrige ce qu'un test terrain a trouvé : l'export PDF contient tous les plans de travail et `preflight` signale les polices variables. La 0.8.2 corrige la comparaison avec la référence et complète le guide de reconstruction. Avec la 0.8.3, un calendrier avec une couleur par mois garde ces couleurs (recette `calendar-month`). La 0.8.4 ajoute le grossi/maigri : automatique avec le Trap d'Illustrator sur un calque « Traps », noir en surimpression et de nouveaux contrôles `preflight` (noir en défonce, bords sans grossi). La 0.8.5 ajoute d'autres contrôles d'impression (encrage, plaques spéciales, petit texte en réserve, zone de sécurité, trames, tons directs en double, profils d'image, codes-barres), une recette de codes EAN/QR, des repères d'impression, l'imposition en piqûre à cheval et un aperçu des séparations. 0.8.6 apporte des correctifs : `scene` ne perd plus une région impossible à tracer en contour, et la liste d'outils est plus légère. La 0.8.7 apporte un panneau revu (thème clair/sombre, saisie CJK, conversations, images jointes, chinois) et le pont `codex-bridge` vers Codex.
 
 Toutes les versions : [CHANGELOG](CHANGELOG.md) ; la suite : [roadmap](docs/roadmap.md) ; toute la documentation (en
 anglais) : [docs](docs/README.md).
 
 <a id="support"></a>
+## Contributeurs
+
+Merci à [ChiayenGu](https://github.com/ChiayenGu) pour la refonte du panneau, les conversations, les images jointes, la saisie CJK, le thème
+clair/sombre, le chinois simplifié et le pont vers Codex ([#1](https://github.com/acidka/chandelier/pull/1)).
+
 ## Soutenir
 
 Chandelier est gratuit et open source, développé sur mon temps libre. S'il vous fait gagner du temps dans Illustrator,

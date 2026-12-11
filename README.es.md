@@ -235,16 +235,21 @@ por llamada), y el panel envía al servidor lo que seleccionas y escribes. Arqui
 <a id="status"></a>
 ## Estado
 
-Versión actual: **0.8.6** (2026-12-09) en macOS y Windows — npm, MCP Registry, plugin de Claude Code y paquete de
+Versión actual: **0.8.7** (2026-12-11) en macOS y Windows — npm, MCP Registry, plugin de Claude Code y paquete de
 Claude Desktop. Novedades de 0.8.0: un calco `scene` más limpio — las franjas de halo JPEG y las tintas oscuras sueltas
 se funden con sus vecinas, las líneas finas y los tallos quedan enteros y los puntos pequeños (agujeros, brillos)
 conservan su tamaño. Benchmark de PerfectVector: anclas 8 324 → 7 399, coincidencia 98,04 → 98,81 %. Además: requisitos y preparación de 28 productos de imprenta
-(receta `print-product`). La 0.8.1 añade seis productos (colgadores de puerta, displays de mesa, cubiertas para encuadernación rústica; 34 en total) y corrige lo hallado en una prueba de campo: la exportación PDF incluye todas las mesas de trabajo y `preflight` avisa de las fuentes variables. La 0.8.2 corrige la comparación con la referencia y amplía la guía de recreación. Con la 0.8.3, un calendario con un color por mes conserva esos colores (receta `calendar-month`). La 0.8.4 añade reventados: automáticos con el Trap de Illustrator en una capa «Traps», negro en sobreimpresión y nuevas comprobaciones de `preflight` (negro calado, bordes sin reventar). La 0.8.5 añade más comprobaciones de impresión (carga de tinta, planchas especiales, texto calado pequeño, zona segura, tramas, tintas planas duplicadas, perfiles de imagen, códigos de barras), una receta de códigos EAN/QR, marcas de impresión, imposición para grapado y una vista de separaciones. 0.8.6 trae correcciones: `scene` ya no pierde una región que no puede dibujarse como trazo, y la lista de herramientas es más pequeña.
+(receta `print-product`). La 0.8.1 añade seis productos (colgadores de puerta, displays de mesa, cubiertas para encuadernación rústica; 34 en total) y corrige lo hallado en una prueba de campo: la exportación PDF incluye todas las mesas de trabajo y `preflight` avisa de las fuentes variables. La 0.8.2 corrige la comparación con la referencia y amplía la guía de recreación. Con la 0.8.3, un calendario con un color por mes conserva esos colores (receta `calendar-month`). La 0.8.4 añade reventados: automáticos con el Trap de Illustrator en una capa «Traps», negro en sobreimpresión y nuevas comprobaciones de `preflight` (negro calado, bordes sin reventar). La 0.8.5 añade más comprobaciones de impresión (carga de tinta, planchas especiales, texto calado pequeño, zona segura, tramas, tintas planas duplicadas, perfiles de imagen, códigos de barras), una receta de códigos EAN/QR, marcas de impresión, imposición para grapado y una vista de separaciones. 0.8.6 trae correcciones: `scene` ya no pierde una región que no puede dibujarse como trazo, y la lista de herramientas es más pequeña. La 0.8.7 trae un panel renovado (tema claro/oscuro, entrada CJK, conversaciones, imágenes adjuntas, chino) y el puente `codex-bridge` a Codex.
 
 Todas las versiones: [CHANGELOG](CHANGELOG.md); lo próximo: [roadmap](docs/roadmap.md); toda la documentación (en
 inglés): [docs](docs/README.md).
 
 <a id="support"></a>
+## Colaboradores
+
+Gracias a [ChiayenGu](https://github.com/ChiayenGu) por el nuevo diseño del panel, las conversaciones, los adjuntos de imagen, la entrada CJK, el tema
+claro/oscuro, el chino simplificado y el puente a Codex ([#1](https://github.com/acidka/chandelier/pull/1)).
+
 ## Apoyo
 
 Chandelier es gratuito y de código abierto, hecho en tiempo libre. Si te ahorra tiempo en Illustrator, puedes
