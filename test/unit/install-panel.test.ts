@@ -1,6 +1,6 @@
 // npx chandelier-mcp install-panel (phase 8 panel): copies the panel, sets PlayerDebugMode per CSXS version, uninstalls.
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { installPanel, extensionsDir, isArm, PANEL_ID } from '../../src/install-panel.js';
@@ -15,6 +15,19 @@ function fixture() {
 }
 
 describe('install-panel', () => {
+  it('declares native resize headroom on both axes', () => {
+    const manifest = readFileSync(new URL('../../src/cep/CSXS/manifest.xml', import.meta.url), 'utf8');
+    const dimensions = (tag: string) => {
+      const size = manifest.match(new RegExp(`<${tag}>\\s*<Height>(\\d+)</Height>\\s*<Width>(\\d+)</Width>\\s*</${tag}>`));
+      expect(size).not.toBeNull();
+      return { height: Number(size?.[1]), width: Number(size?.[2]) };
+    };
+    const min = dimensions('MinSize'), preferred = dimensions('Size'), max = dimensions('MaxSize');
+    for (const axis of ['width', 'height'] as const) {
+      expect(min[axis]).toBeLessThan(preferred[axis]);
+      expect(max[axis]).toBeGreaterThan(preferred[axis]);
+    }
+  });
   it('macOS: copies the panel (without .debug) and sets PlayerDebugMode for CSXS 9-14', () => {
     const f = fixture();
     const calls: string[][] = [], lines: string[] = [];

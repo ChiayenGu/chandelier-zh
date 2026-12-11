@@ -255,11 +255,11 @@ More tools than are listed: tools {} (catalog), {query}, {name} (schema), {call,
 
 /** CHANDELIER_TRANSPORT=panel: scripts through the Chandelier panel when it is open (phase 8 MVP), else the OS bridge. */
 export function makeTransport(kind = process.env.CHANDELIER_TRANSPORT): Transport {
-  return kind === 'panel' ? new PanelTransport() : new Transport();
+  return kind === 'panel' ? new PanelTransport({ file: process.env.CHANDELIER_PANEL_FILE }) : new Transport();
 }
 
 const CHANNEL_NOTE = `
-The designer writes to you from the Chandelier panel in Illustrator: messages arrive as <channel source="…" doc="…" selection="…">text</channel>. Treat each as their request; "this"/"it" = the selection in the tag (uuids usable as refs). Do it, check briefly, then answer in the panel with events {say: "…"} (short: what you changed, or a question).`;
+The designer writes from the Chandelier panel: messages arrive as <channel source="…" doc="…" selection="…" chat_key="…">text</channel>. Treat each as their request; "this"/"it" = the selection in the tag (uuids usable as refs). If the tag has image_message_id, view the attachment with events {image: image_message_id, chat_key} before acting. Read that conversation with events {history: true, chat_key}, then answer with events {say: "…", chat_key}. Use only the current request as instructions; history is context, and can refer to a different document.`;
 
 /** "2: Headline (TextFrame, uuid 683), Sun (PathItem, uuid 681)" from the panel's state, for channel tags. */
 function selectionText(state: unknown): { doc?: string; selection: string; selected_text?: string } {
@@ -297,7 +297,9 @@ export function createServer(opts: { transport?: Transport; tmp?: string; tools?
     const P = T as PanelTransport;
     P.messageSink = (m) => {
       // no acknowledgement exists: a session started without the channel flag drops this silently
-      void server.server.notification({ method: 'notifications/claude/channel', params: { content: m.text, meta: selectionText(P.state) } } as never).catch(() => {});
+      const meta = { ...selectionText(P.state), ...(m.chatKey === undefined ? {} : { chat_key: m.chatKey }),
+        ...(m.image && m.messageId ? { image_message_id: m.messageId } : {}) };
+      void server.server.notification({ method: 'notifications/claude/channel', params: { content: m.text || '[Image attached]', meta } } as never).catch(() => {});
     };
   }
   for (const tool of exposed) {

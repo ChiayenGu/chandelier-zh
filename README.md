@@ -236,11 +236,16 @@ x64 Illustrator (Illustrator on Windows ARM loads only Adobe's own panels).
 
 - **Chat** — write to the agent from Illustrator. With something selected, "make this red" means the selection: the
   agent gets the item ids with your message and changes exactly those. It answers in the panel; a line under the chat
-  shows whether it has read your message, is thinking, or is working in Illustrator. Each document keeps its own chat.
+  shows whether it has read your message, is thinking, or is working in Illustrator. Send with the arrow or ⌘/Ctrl+Enter.
+- **Image attachments** — click the image button or paste a screenshot into the message box. Preview it before sending and see it again in the conversation history.
+- **Sessions / language** — use `+` to start a separate conversation or **Sessions** to continue an earlier one.
+  Choose English or Simplified Chinese under **Status**.
 - **Events** — the agent can see what you select, which document is in front and when you save, and wait for you
   ("select the headline and I'll fix it").
 - **Wake-up** — with Claude Code [channels](https://code.claude.com/docs/en/channels) (research preview), a message in
   the panel wakes an idle session; no need to ask the agent to listen first.
+- **Codex** — run `chandelier-mcp codex-bridge` with Codex CLI installed. Panel messages start a Codex run with the
+  current selection and any attached image. [Codex bridge setup](docs/panel-plan.md#codex-bridge).
 
 **Set up** (Claude Code):
 

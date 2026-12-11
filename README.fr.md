@@ -215,6 +215,9 @@ Windows, il faut Illustrator x64.
 - **Chat** — écrivez à l'agent depuis Illustrator. Si quelque chose est sélectionné, « mets ça en rouge » désigne la
   sélection : l'agent reçoit les identifiants des objets avec votre message et modifie exactement ceux-là. Il répond
   dans le panneau.
+- **Images jointes** — cliquez sur le bouton d’image ou collez une capture d’écran dans le champ de message. Vous pouvez la vérifier avant l’envoi et la retrouver dans l’historique.
+- **Codex** — installez Codex CLI puis lancez `chandelier-mcp codex-bridge`. Chaque message du panneau lance une tâche Codex avec la sélection active et l’image jointe. [Configuration](docs/panel-plan.md#codex-bridge).
+- **Conversations / langue** — démarrez une autre conversation avec `+` ou reprenez-en une dans **Sessions**. Dans **Status**, choisissez l’anglais ou le chinois simplifié.
 - **Événements** — l'agent voit ce que vous sélectionnez, quel document est au premier plan et quand vous enregistrez,
   et peut vous attendre.
 - **Réveil** — avec les [channels](https://code.claude.com/docs/en/channels) de Claude Code, un message dans le panneau

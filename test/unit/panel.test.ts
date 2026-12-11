@@ -13,6 +13,7 @@ import { createServer } from '../../src/server.js';
 
 const require = createRequire(import.meta.url);
 const { createPanel, diff } = require('../../src/cep/panel-core.js');
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=', 'base64');
 const FAKE_BRIDGE = fileURLToPath(new URL('./fake-bridge.mjs', import.meta.url));
 const SNAP = '/*snapshot*/';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -142,6 +143,22 @@ describe('panel socket', () => {
     expect(T!.events.since(0, ['selection', 'document'])).toEqual([]);
   });
 
+  it('defers both timed and host-triggered snapshots during resize, without holding up agent scripts', async () => {
+    makeT();
+    await T!.ensure();
+    expect(await until(() => T!.state !== null)).toBe(true);
+    for (const step of [1, 2, 3]) {
+      panel.deferSnapshot();
+      world.count = step;
+      panel.poke();
+      await sleep(35);
+      expect(T!.events.since(0, ['selection'])).toEqual([]);
+    }
+    expect(await T!.js('during resize')).toMatchObject({ ok: true, result: 'ran:during resize' });
+    expect(await until(() => (T!.state as any)?.count === 3)).toBe(true);
+    expect(T!.events.since(0, ['selection']).map((event) => event.count)).toEqual([3]);
+  });
+
   it('pausing stops events; the designer decides', async () => {
     makeT();
     await T!.ensure();
@@ -170,6 +187,40 @@ describe('panel socket', () => {
 });
 
 describe('panel chat', () => {
+  it('sends and restores an image-only chat message and retrieves the original bytes by conversation', async () => {
+    makeT();
+    await T!.ensure();
+    const key = panel.newChat();
+    expect(() => panel.message('invalid draft', { name: 'invalid.png', bytes: Buffer.from('text') })).toThrow(/format/);
+    expect(panel.info().chat).toEqual([]);
+    expect(panel.message('', { name: '批注.png', bytes: PNG })).toBe(true);
+    expect(await until(() => T!.events.since(0, ['message']).length > 0)).toBe(true);
+    const event = T!.events.since(0, ['message'])[0];
+    const id = String(event.messageId);
+    expect(event).toMatchObject({ chatKey: key, text: '', image: { name: '批注.png', mimeType: 'image/png' } });
+    expect(event.image).not.toHaveProperty('data');
+    expect(panel.info().chatTitle).toBe('批注.png');
+    expect(readFileSync(fileURLToPath(panel.imageURL(id)))).toEqual(PNG);
+    expect(await T!.chatImage(id, panel.newChat())).toBeNull();
+
+    T!.stop();
+    panel.stop();
+    panel = createPanel({ evalScript: fakeEval, snapshot: SNAP, home });
+    await panel.start();
+    makeT();
+    const { server } = createServer({ transport: T! });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(b);
+    try {
+      expect((await T!.history(key))?.items[0]).toMatchObject({ messageId: id, image: event.image });
+      expect(await client.callTool({ name: 'events', arguments: { image: id, chat_key: key } })).toMatchObject({
+        content: [{ type: 'image', mimeType: 'image/png', data: PNG.toString('base64') }],
+      });
+    } finally { await client.close(); }
+  });
+
   it('the designer writes from the panel; the agent gets a message event (UTF-8 intact)', async () => {
     await until(() => panel.info().doc === 'A.ai'); // the panel's first look at the document (start-up)
     expect(panel.message('make it bolder')).toBe(false); // no agent connected: nothing sent
@@ -208,6 +259,89 @@ describe('panel chat', () => {
     expect(body.events[0]).toMatchObject({ type: 'message', text: 'now the sun' });
     expect(panel.info().chat.map((e: any) => e.type)).toEqual(['agent', 'message']);
     await client.close();
+  });
+});
+
+describe('chat history for the agent (sessions continue)', () => {
+  it('a fresh agent session gets the conversation so far: handshake chat and events {history}', async () => {
+    await until(() => panel.info().doc === 'A.ai');
+    makeT();
+    await T!.ensure();
+    panel.message('make the headline serif');
+    await T!.say('Done: Georgia.');
+    expect(await until(() => panel.info().chat.length === 2)).toBe(true);
+    T!.stop(); T = null;
+
+    // a new server/agent session connects: the conversation comes with the handshake
+    const T2 = (T = new PanelTransport({ file: panelFile(home), retryMs: 0, command: process.execPath, args: [FAKE_BRIDGE] }));
+    expect(await T2.ensure()).toBe(true);
+    expect(T2.chat).toMatchObject({ key: 'A.ai', name: 'A.ai' });
+    expect(T2.chat!.items.map((e) => e.text)).toEqual(['make the headline serif', 'Done: Georgia.']);
+
+    // and events {history: true} returns it on demand, with the document's name
+    const { server } = createServer({ transport: T2 });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(b);
+    const other = panel.newChat();
+    const r: any = await client.callTool({ name: 'events', arguments: { history: true, chat_key: 'A.ai' } });
+    const body = JSON.parse(r.content[0].text);
+    expect(body.chat).toMatchObject({ key: 'A.ai', doc: 'A.ai' });
+    expect(body.chat.items.map((e: any) => [e.type, e.text])).toEqual([['message', 'make the headline serif'], ['agent', 'Done: Georgia.']]);
+    await client.callTool({ name: 'events', arguments: { say: 'Continue from Georgia.', chat_key: 'A.ai' } });
+    expect(panel.info()).toMatchObject({ chatKey: other, chat: [] });
+    expect((await T2.history('A.ai'))?.items.at(-1)?.text).toBe('Continue from Georgia.');
+    const r2: any = await client.callTool({ name: 'events', arguments: {} });
+    expect(JSON.parse(r2.content[0].text).chat).toBeUndefined(); // only on request
+    await client.close();
+  });
+
+  it('creates multiple conversations in one document and routes replies to the originating conversation', async () => {
+    await until(() => panel.info().doc === 'A.ai');
+    makeT();
+    await T!.ensure();
+    const first = panel.newChat();
+    panel.message('第一稿');
+    const second = panel.newChat();
+    panel.message('第二稿');
+    expect(await until(() => T!.events.since(0, ['message']).length === 2)).toBe(true);
+    const [original, current] = T!.events.since(0, ['message']);
+    expect(original).toMatchObject({ chatKey: first, text: '第一稿' });
+    expect(current).toMatchObject({ chatKey: second, text: '第二稿' });
+    expect(original.messageId).not.toBe(current.messageId);
+    await T!.activity('thinking', first);
+    expect(panel.info().activity).toBe('unread');
+    await T!.say('回复第一稿', first, String(original.messageId));
+    expect(panel.info().chat.map((entry: any) => entry.text)).toEqual(['第二稿']);
+    expect(panel.selectChat('missing')).toBe(false);
+    expect(panel.selectChat(first)).toBe(true);
+    expect(panel.info().chat.at(-1)).toMatchObject({ text: '回复第一稿', replyTo: original.messageId });
+    expect(panel.info().sessions).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: first, name: 'A.ai', title: '第一稿' }),
+      expect.objectContaining({ key: second, name: 'A.ai', title: '第二稿' }),
+    ]));
+  });
+
+  it('loads legacy chat, restores the selected session after restart, and follows documents on demand', async () => {
+    const file = join(home, '.chandelier', 'chats.json');
+    panel.stop();
+    writeFileSync(file, JSON.stringify({ 'A.ai': { name: 'A.ai', t: 42, items: [{ type: 'message', text: 'legacy', t: 42 }] } }));
+    panel = createPanel({ evalScript: fakeEval, snapshot: SNAP, home });
+    await panel.start();
+    expect(await until(() => panel.info().chatTitle === 'legacy')).toBe(true);
+    const extra = panel.newChat();
+    panel.selectChat('A.ai');
+    panel.stop();
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ version: 2, selected: 'A.ai' });
+    world.doc = 'B.ai';
+    panel = createPanel({ evalScript: fakeEval, snapshot: SNAP, home });
+    await panel.start();
+    expect(await until(() => panel.info().doc === 'B.ai')).toBe(true);
+    expect(panel.info()).toMatchObject({ chatKey: 'A.ai', chatTitle: 'legacy', otherDoc: true });
+    expect(panel.info().sessions.map((session: any) => session.key)).toEqual([extra, 'A.ai']);
+    panel.selectChat(null);
+    expect(panel.info()).toMatchObject({ chatKey: 'B.ai', otherDoc: false, chat: [] });
   });
 });
 
@@ -321,7 +455,10 @@ describe('channel mode (Claude Code channels)', () => {
     await until(() => (T!.state as any)?.count === 1);
     panel.message('make this red');
     expect(await until(() => pushed.length > 0)).toBe(true);
-    expect(pushed[0]).toEqual({ content: 'make this red', meta: { doc: 'A.ai', selection: '1: Headline (TextFrame, uuid 683)' } });
+    expect(pushed[0]).toEqual({ content: 'make this red', meta: { doc: 'A.ai', selection: '1: Headline (TextFrame, uuid 683)', chat_key: 'A.ai' } });
+    panel.message('', { name: 'Screenshot', bytes: PNG });
+    expect(await until(() => pushed.length === 2)).toBe(true);
+    expect(pushed[1]).toMatchObject({ content: '[Image attached]', meta: { image_message_id: panel.info().chat.at(-1).messageId } });
     expect(T!.events.since(0, ['message'])).toEqual([]); // delivered once, through the channel
     expect(panel.info().activity).toBe('unread'); // no proof yet that a session got it
     await client.callTool({ name: 'events', arguments: { say: 'Done: it is red.' } });

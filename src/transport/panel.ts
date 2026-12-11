@@ -17,6 +17,19 @@ export const panelFile = (home = homedir()) => join(home, '.chandelier', 'panel.
 
 export interface PanelEvent { seq: number; t: number; type: string; [k: string]: unknown }
 
+interface PanelImageInfo { name: string; mimeType: 'image/png' | 'image/jpeg' }
+interface PanelImage extends PanelImageInfo { data: string }
+
+/** A panel conversation, kept across restarts. */
+export interface PanelChat {
+  key: string;
+  name: string | null;
+  title?: string;
+  items: { type: string; text: string; t: number; messageId?: string; replyTo?: string; image?: PanelImageInfo }[];
+}
+interface PanelMessage { text: string; t?: number; chatKey?: string; messageId?: string; image?: PanelImageInfo }
+interface PanelReply extends BridgeReply { chat?: PanelChat; image?: PanelImage }
+
 /** Ring buffer of events with sequence numbers and long-poll waiting. */
 export class EventLog {
   private items: PanelEvent[] = [];
@@ -62,9 +75,11 @@ export class PanelTransport extends Transport {
   readonly events = new EventLog();
   /** latest snapshot the panel sent: active document, selection */
   state: unknown = null;
+  /** Selected conversation as of the handshake (fetch a fresh one with history()). */
+  chat: PanelChat | null = null;
   panelVersion = '';
   private sock: Socket | null = null;
-  private pending = new Map<number, (m: BridgeReply) => void>();
+  private pending = new Map<number, (m: PanelReply) => void>();
   private nextId = 0;
   private queue: Promise<unknown> = Promise.resolve();
   private connecting: Promise<boolean> | null = null;
@@ -87,7 +102,7 @@ export class PanelTransport extends Transport {
    * Channel mode (CHANDELIER_CHANNEL=1): the designer's panel messages go to this sink (pushed into the Claude Code
    * session) instead of the event log, so the agent gets each request once. Set by createServer.
    */
-  messageSink: ((m: { text: string; t?: number }) => void) | null = null;
+  messageSink: ((m: PanelMessage) => void) | null = null;
   /** seq of the last designer message handed to the agent: newer ones are unread and never skipped */
   messagesRead = 0;
   private pickup = false;
@@ -142,6 +157,7 @@ export class PanelTransport extends Transport {
             this.sock = s;
             this.panelVersion = m.panel?.version ?? '';
             if (m.state) this.state = m.state;
+            this.chat = m.chat ?? null;
             this.events.push({ type: 'panel', connected: true });
             resolve(true);
             continue;
@@ -150,7 +166,7 @@ export class PanelTransport extends Transport {
           if (m.event) {
             const { type, ...rest } = m.event;
             if (type === 'paused') this.state = null;
-            if (type === 'message' && this.messageSink) { this.pickup = true; this.messageSink(rest as { text: string; t?: number }); continue; }
+            if (type === 'message' && this.messageSink) { this.pickup = true; this.messageSink(rest as PanelMessage); continue; }
             this.events.push({ type, ...rest });
             continue;
           }
@@ -183,23 +199,33 @@ export class PanelTransport extends Transport {
   }
 
   /** Show the agent's words in the panel (the chat). false when the panel isn't open. */
-  say(text: string): Promise<boolean> {
-    return this.panelOp({ op: 'say', text }); // plain UTF-8: shown, not run as a script (no ascii escaping)
+  say(text: string, chatKey?: string, replyTo?: string): Promise<boolean> {
+    return this.panelRequest({ op: 'say', text, chatKey, replyTo }).then((m) => Boolean(m));
+  }
+
+  /** The selected conversation (or one by key). null when the panel is closed. */
+  async history(key?: string): Promise<PanelChat | null> {
+    return (await this.panelRequest({ op: 'chat', key }))?.chat ?? null;
+  }
+
+  /** The original bytes for a designer's chat attachment. */
+  async chatImage(messageId: string, chatKey?: string): Promise<PanelImage | null> {
+    return (await this.panelRequest({ op: 'chat_image', messageId, chatKey }))?.image ?? null;
   }
 
   /** Tell the panel what the agent is doing, for its "thinking" line: it read a message, or it waits for the next. */
-  activity(state: 'thinking' | 'listening'): Promise<boolean> {
-    return this.panelOp({ op: 'activity', state });
+  activity(state: 'thinking' | 'listening', chatKey?: string): Promise<boolean> {
+    return this.panelRequest({ op: 'activity', state, chatKey }).then((m) => Boolean(m));
   }
 
-  /** A small request the panel answers at once (not queued behind scripts). */
-  private async panelOp(req: Record<string, unknown>): Promise<boolean> {
-    if (!(await this.ensure()) || !this.sock) return false;
+  /** A request the panel answers without queuing an Illustrator script. */
+  private async panelRequest(req: Record<string, unknown>): Promise<PanelReply | null> {
+    if (!(await this.ensure()) || !this.sock) return null;
     const s = this.sock;
     const id = ++this.nextId;
-    return new Promise<boolean>((resolve) => {
-      const t = setTimeout(() => { this.pending.delete(id); resolve(false); }, 3000);
-      this.pending.set(id, (m) => { clearTimeout(t); resolve(!!m.ok); });
+    return new Promise((resolve) => {
+      const t = setTimeout(() => { this.pending.delete(id); resolve(null); }, 3000);
+      this.pending.set(id, (m) => { clearTimeout(t); resolve(m.ok ? m : null); });
       s.write(JSON.stringify({ id, ...req }) + '\n');
     });
   }

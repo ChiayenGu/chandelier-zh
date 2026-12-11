@@ -46,12 +46,13 @@
     "build": "tsc -p . && node scripts/copy-assets.mjs",
     "start": "node dist/index.js",
     "test": "vitest run",
+    "test:codex-bridge": "node test/codex-bridge.mjs",
     "test:live": "npm run build && node test/live.mjs && node test/live-edit.mjs && node test/live-print.mjs && node test/live-release.mjs",
     "typecheck": "tsc -p . --noEmit",
     "lint:jsx": "node scripts/lint-jsx.mjs",
     "bench": "node bench/micro.mjs",
     "bench:macro": "node bench/macro-metrics.mjs",
-    "prepublishOnly": "npm run build && npm test && npm run lint:jsx",
+    "prepublishOnly": "npm run build && npm test && npm run test:codex-bridge && npm run lint:jsx",
     "build:mcpb": "npm run build && node scripts/build-mcpb.mjs"
   },
   "dependencies": {
