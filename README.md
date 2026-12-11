@@ -239,7 +239,7 @@ x64 Illustrator (Illustrator on Windows ARM loads only Adobe's own panels).
   shows whether it has read your message, is thinking, or is working in Illustrator. Send with the arrow or ⌘/Ctrl+Enter.
 - **Image attachments** — click the image button or paste a screenshot into the message box. Preview it before sending and see it again in the conversation history.
 - **Sessions / language** — use `+` to start a separate conversation or **Sessions** to continue an earlier one.
-  Choose English or Simplified Chinese under **Status**.
+  The panel speaks the README's nine languages (Illustrator's language by default; change it under **Status**).
 - **Events** — the agent can see what you select, which document is in front and when you save, and wait for you
   ("select the headline and I'll fix it").
 - **Wake-up** — with Claude Code [channels](https://code.claude.com/docs/en/channels) (research preview), a message in

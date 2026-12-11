@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const root = new URL('../../src/cep/', import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, root), 'utf8');
-const sandbox = { window: {} as { ChandelierI18n: { resolve: (...values: string[]) => string; text: (locale: string, key: string, values?: Record<string, unknown>) => string } } };
+const sandbox = { window: {} as { ChandelierI18n: { locales: string[]; resolve: (...values: string[]) => string; text: (locale: string, key: string, values?: Record<string, unknown>) => string } } };
 runInNewContext(read('panel-i18n.js'), sandbox);
 const locale = sandbox.window.ChandelierI18n;
 
@@ -13,7 +13,12 @@ describe('CEP localization', () => {
     expect(locale.resolve('en', 'zh_CN', 'zh-CN')).toBe('en');
     expect(locale.resolve('', 'zh_CN', 'en-US')).toBe('zh-CN');
     expect(locale.resolve('toString', '', 'zh-Hans')).toBe('zh-CN');
-    expect(locale.resolve('', 'fr_FR', 'zh-CN')).toBe('en');
+    expect(locale.resolve('', 'fr_FR', 'zh-CN')).toBe('fr');
+    expect(locale.resolve('', 'uk_UA', '')).toBe('uk');
+    expect(locale.resolve('', 'pt_BR', '')).toBe('pt-BR');
+    expect(locale.resolve('', 'ja_JP', '')).toBe('ja');
+    expect(locale.resolve('', 'it_IT', 'it-IT')).toBe('en');
+    expect(locale.resolve('de', 'ko_KR', '')).toBe('de');
   });
 
   it('translates static controls, dynamic strings, and placeholders in both languages', () => {
@@ -25,5 +30,23 @@ describe('CEP localization', () => {
     }
     expect(locale.text('zh-CN', 'agentCount', { count: 3 })).toBe('已连接 3 个客户端');
     expect(locale.text('en', 'activeDocument', { doc: '$&' })).toBe('Active: $&');
+  });
+
+  it('has every string in all nine languages, with the same placeholders', () => {
+    expect(locale.locales.sort()).toEqual(['de', 'en', 'es', 'fr', 'ja', 'ko', 'pt-BR', 'uk', 'zh-CN']);
+    const source = read('panel-i18n.js');
+    const keys = Array.from(source.slice(source.indexOf('en: {'), source.indexOf("'zh-CN': {")).matchAll(/(\w+): '/g), (m) => m[1]);
+    expect(keys.length).toBeGreaterThan(40);
+    const placeholders = (t: string) => (t.match(/\{\w+\}/g) || []).sort().join();
+    const menu = read('index.html');
+    for (const l of locale.locales) {
+      expect(menu).toContain(`<option value="${l}"`);
+      for (const key of keys) {
+        const t = locale.text(l, key, {});
+        expect(t, `${l}.${key}`).not.toBe(key);
+        expect(placeholders(t), `${l}.${key}`).toBe(placeholders(locale.text('en', key, {})));
+        if (l !== 'en' && !['chat', 'status', 'message', 'error', 'agent', 'afterAgent'].includes(key)) expect(t, `${l}.${key} translated`).not.toBe(locale.text('en', key));
+      }
+    }
   });
 });

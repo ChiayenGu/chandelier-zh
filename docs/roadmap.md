@@ -282,7 +282,7 @@ plugin brings. Found when the owner installed Chandelier on Codex and found no s
 
 ### Platforms and panel
 
-- [x] Chandelier CEP: aligned chat and status layout, icon to send, Simplified Chinese and English, and non-destructive new chats with a resumable sessions list ([panel plan](panel-plan.md)).
+- [x] Chandelier CEP: aligned chat and status layout, icon to send, nine interface languages (0.8.8; Chinese and English from PR #1), and non-destructive new chats with a resumable sessions list ([panel plan](panel-plan.md)).
 - [x] Chandelier CEP chat attachments: select a PNG/JPEG or paste a screenshot, review it in the draft and transcript, and deliver it to the agent ([panel plan](panel-plan.md)).
 - [x] Package the optional Codex bridge with Chandelier and run its CLI integration test in CI ([panel plan](panel-plan.md#codex-bridge)).
 - [x] ✅ GitHub Packages (owner, 2026-11-29): publishing a GitHub release runs `.github/workflows/github-packages.yml`,

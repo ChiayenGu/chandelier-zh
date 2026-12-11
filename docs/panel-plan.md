@@ -78,8 +78,11 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   manually opened session stays selected until changed. Opening an old conversation does not open or switch documents.
   The panel imports the old single-chat-per-document format from `~/.chandelier/chats.json` and saves the selected
   session and transcripts there (0600; up to 50 recent conversations, 100 messages per conversation).
-- **Status:** connection details, sharing, interface language and recent events. Simplified Chinese and English are
-  available; Illustrator's language is the default, and a manual choice persists. Strings live in `panel-i18n.js`.
+- **Status:** connection details, sharing, interface language and recent events. Nine languages, the README's
+  (English, Ukrainian, Simplified Chinese, Japanese, Korean, Spanish, Brazilian Portuguese, German, French; 0.8.8);
+  Illustrator's language (`appLocale`, by its language part) is the default, anything else is English, and a manual
+  choice persists. Strings live in `panel-i18n.js`; a unit test checks every key and placeholder in every language.
+  Tab names shorten with an ellipsis, and their icons hide below 300 px (checked at 200/240/280 px, 2026-12-11).
   The neutral gray palette follows Illustrator's light or dark skin: `applyTheme` reads `appSkinInfo` at startup
   and on `com.adobe.csxs.events.ThemeColorChanged`.
 - **Layout:** the CEP manifest declares min/default/max dimensions (200×160 / 360×440 / 2560×2160). Save your

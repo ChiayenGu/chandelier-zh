@@ -217,7 +217,7 @@ Windows, il faut Illustrator x64.
   dans le panneau.
 - **Images jointes** — cliquez sur le bouton d’image ou collez une capture d’écran dans le champ de message. Vous pouvez la vérifier avant l’envoi et la retrouver dans l’historique.
 - **Codex** — installez Codex CLI puis lancez `chandelier-mcp codex-bridge`. Chaque message du panneau lance une tâche Codex avec la sélection active et l’image jointe. [Configuration](docs/panel-plan.md#codex-bridge).
-- **Conversations / langue** — démarrez une autre conversation avec `+` ou reprenez-en une dans **Sessions**. Dans **Status**, choisissez l’anglais ou le chinois simplifié.
+- **Conversations / langue** — démarrez une autre conversation avec `+` ou reprenez-en une dans **Sessions**. Le panneau parle les neuf langues de ce README : par défaut celle d’Illustrator, à changer dans **État**.
 - **Événements** — l'agent voit ce que vous sélectionnez, quel document est au premier plan et quand vous enregistrez,
   et peut vous attendre.
 - **Réveil** — avec les [channels](https://code.claude.com/docs/en/channels) de Claude Code, un message dans le panneau
