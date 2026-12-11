@@ -94,7 +94,7 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
 - **Resize check (2026-12-10, Windows 11 x64, Illustrator 29.5.1, CEP 12.1, Node 26.13.1):** 50 viewport size
   changes with 100 synthetic messages showed 792 → 253 ms aggregate renderer layout, with 11 → 0 snapshot calls.
   This exercises the CEP renderer; it does not measure the native window's presentation during a drag.
-- **CJK input in the chat box (2026-12-10, owner's request):** the manifest passes
+- **CJK input in the chat box (2026-12-10, PR #1):** the manifest passes
   `--disable-features=TSFImeSupport` (embedded Chromium on Windows drops back from the TSF input path to IMM32, the
   documented workaround for IME trouble; unknown flags are ignored on hosts whose CEF predates TSF), and the Send
   shortcut ignores keys during an IME composition (`isComposing` / keyCode 229, so Enter that picks a candidate never
@@ -140,6 +140,8 @@ leaves `dist/` stale: rebuild first. Undo: `node scripts/cep/install.mjs --unins
 
 ### Codex bridge
 
+Contributed by [ChiayenGu](https://github.com/ChiayenGu) in PR #1 (2026-12-10), with the panel changes above.
+
 Install Codex CLI and configure its authentication, then open the Chandelier panel and run
 `chandelier-mcp codex-bridge`. From a checkout, build first and run `node dist/index.js codex-bridge`.
 Use `--status` to see the panel connection and queue and Ctrl+C to stop the foreground bridge.
@@ -147,15 +149,17 @@ Use `--status` to see the panel connection and queue and Ctrl+C to stop the fore
 Each new panel message starts `codex exec` with the current selection, recent messages in that conversation,
 and the original attachment when present. The bridge queues requests and writes the reply to the originating
 conversation. Codex runs with the bridge's `~/.codex-chandelier/` profile, which is generated from the user's
-Codex configuration and uses Chandelier in panel mode. The bridge retains the standalone launcher’s approval
-behavior. By default it uses `--dangerously-bypass-approvals-and-sandbox`. Set `CODEX_YOLO=0` to use
-`--approve-for-me`. `CODEX_JS` selects a specific npm CLI entry point and `CODEX_TIMEOUT_MS` sets the job timeout.
+Codex configuration (its `auth.json` is linked, or copied when a link fails) and uses Chandelier in panel mode.
+Nobody watches the run, so by default it uses `--approve-for-me`: a workspace-write sandbox in the scratch folder and
+a review model that approves each request. The prompt carries document text and chat history, which could steer a run
+without approvals into any shell command: `CODEX_YOLO=1` (`--dangerously-bypass-approvals-and-sandbox`) only on a
+machine you trust with that. The prompt is in English and Codex answers in the designer's language. `CODEX_JS`
+selects a specific npm CLI entry point and `CODEX_TIMEOUT_MS` sets the job timeout.
 `--prepare` regenerates the bridge profile. Status and logs live in `~/.chandelier/`.
 
 On Windows, from a built checkout, run `powershell -File scripts/codex-bridge/install-autostart.ps1` to install
 or update the sign-in shortcut. To start immediately in the background, run
-`wscript scripts/codex-bridge/start-hidden.vbs`. Stop the old standalone bridge before starting this entry point.
-Both use the same panel chat history and bridge profile. Remove the shortcut with the install script's `-Uninstall` flag.
+`wscript scripts/codex-bridge/start-hidden.vbs`. Remove the shortcut with the install script's `-Uninstall` flag.
 
 `npm run test:codex-bridge` exercises the built CLI with a fake panel and Codex process. It covers reply routing,
 queued requests, image-only input, profile isolation, and duplicate start protection.

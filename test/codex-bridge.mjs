@@ -40,6 +40,8 @@ const env = {
   CHANDELIER_CODEX_HOME: join(home, 'codex-home'),
   CHANDELIER_CODEX_BASE: join(home, 'base'),
   CODEX_IDLE_SAY: '',
+  CODEX_YOLO: '',
+  STUB_MODE_FILE: join(home, 'stub-modes.txt'),
 };
 const baseConfig = 'model = "stub"\n[mcp_servers.chandelier]\ncommand = "old"\n[mcp_servers.other]\ncommand = "other"\n';
 mkdirSync(env.CHANDELIER_CODEX_BASE);
@@ -76,6 +78,7 @@ try {
   assert.equal(panel.message('把这个标题改成红色'), true, 'panel accepted the message');
   const first = await until('the first answer', () => replies().length >= 1 && replies()[0], 30000);
   assert.match(first, /收到：把这个标题改成红色/);
+  assert.equal(readFileSync(env.STUB_MODE_FILE, 'utf8').trim(), 'approve', 'approvals and sandbox stay on unless CODEX_YOLO=1');
   const config = readFileSync(join(env.CHANDELIER_CODEX_HOME, 'config.toml'), 'utf8');
   assert.ok(config.includes(`args = [${JSON.stringify(entry)}]`));
   assert.ok(config.includes(`CHANDELIER_PANEL_FILE = ${JSON.stringify(panel.file)}`));
