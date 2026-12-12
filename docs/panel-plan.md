@@ -108,7 +108,9 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   `--disable-features=TSFImeSupport` (embedded Chromium on Windows drops back from the TSF input path to IMM32, the
   documented workaround for IME trouble; unknown flags are ignored on hosts whose CEF predates TSF), and the Send
   shortcut ignores keys during an IME composition (`isComposing` / keyCode 229, so Enter that picks a candidate never
-  sends). If an IME still fails, the user-side fallback is Windows' "use the previous version of Microsoft IME"
+  sends). On Windows, switching away from the focused chat box releases its IME focus. When the panel regains
+  keyboard focus, the chat box regains focus with its draft and caret intact unless another control took focus.
+  If an IME still fails, the user-side fallback is Windows' "use the previous version of Microsoft IME"
   compatibility toggle (Settings → Time & language → Language → Microsoft Pinyin → General → Compatibility).
 - **Activity line (2026-11-24, owner's request)** under the chat: "Sent · waiting for the agent to pick it up" (a
   message no agent has read), "Agent is thinking…" (the `events` tool handed the message to the agent; protocol op

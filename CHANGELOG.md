@@ -405,3 +405,4 @@ One row per change, oldest first, kept since the project started (2026-11-22). N
 | 2026-12-12 | CEP context sharing defers automatic snapshots while a mouse button is held and refreshes on release. Button checks run outside Illustrator on Windows and macOS. |
 | 2026-12-12 | On Windows, CEP context sharing also defers automatic snapshots while Illustrator's native color picker is open, preserving the canvas preview after the mouse button is released. |
 | 2026-12-12 | Panel Status detects local Codex and Claude Code, remembers the selected assistant, routes new messages to it, and starts the Codex bridge on selection. |
+| 2026-12-12 | Windows CEP chat refreshes IME focus when returning to the composer after switching windows, preserving the draft and caret. |
