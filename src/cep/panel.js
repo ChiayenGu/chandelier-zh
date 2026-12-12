@@ -5,7 +5,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var i18n = window.ChandelierI18n;
   var preferenceKey = 'chandelier.locale';
+  var agentKey = 'chandelier.agent';
   var core, panel, problem, info, locale, chatShown, sessionsShown, eventsShown, renderFrame;
+  var localAgents, panelReady, codexAttempt, codexProblem;
+  var detected = {};
+  var agentNames = { codex: 'Codex', claude: 'Claude Code' };
   var drafts = Object.create(null);
   var imageDrafts = Object.create(null);
   var pickerChat;
@@ -172,8 +176,59 @@
     if (event.type === 'document' && !event.doc) return doc;
     return translate(event.type, { doc: doc });
   }
+
+  function renderAgents() {
+    var choice = $('agent-choice');
+    var agent = info ? info.agent : 'auto';
+    choice.disabled = !panelReady || Boolean(problem);
+    choice.value = agent;
+    $('agent-refresh').disabled = choice.disabled || (agent === 'codex' && Boolean(codexAttempt));
+    $('agent-refresh').textContent = translate(agent === 'codex' && !info.agentClients.codex && detected.codex && !codexAttempt && panelReady
+      ? 'retryAssistant' : 'detectAssistants');
+    ['codex', 'claude'].forEach(function (id, index) {
+      var status = info && info.agentClients[id] ? 'online' : (detected[id] ? 'assistantInstalled' : 'assistantMissing');
+      choice.options[index + 1].textContent = agentNames[id] + ' · ' + translate(status);
+    });
+    var count = info ? info.chatClients : 0;
+    $('agents').textContent = translate(count === 1 ? 'oneAgent' : (count ? 'agentCount' : 'noAgent'), { count: count });
+    var status = $('status');
+    if (problem) status.textContent = translate(problem.key, { detail: problem.detail });
+    else if (!panelReady) status.textContent = translate('starting');
+    else if (count) status.textContent = translate('listening', { port: info.port });
+    else if (agent === 'codex' && codexAttempt) status.textContent = translate('codexStarting');
+    else if (agent === 'codex' && codexProblem) status.textContent = translate(codexProblem);
+    else if (agent === 'codex' && !detected.codex) status.textContent = translate('codexMissing');
+    else if (agent === 'codex') status.textContent = translate('codexWaiting');
+    else if (agent === 'claude') status.textContent = translate(detected.claude ? 'claudeWaiting' : 'claudeMissing');
+    else status.textContent = translate('bridgeHint');
+  }
+
+  function finishCodexAttempt(attempt, problemKey) {
+    if (attempt !== codexAttempt) return;
+    clearTimeout(attempt.timer);
+    codexAttempt = null;
+    codexProblem = problemKey;
+    render();
+  }
+
+  function detectAssistants() {
+    if (!panelReady || problem) return;
+    detected = localAgents.detect();
+    codexProblem = null;
+    if (info.agent === 'codex' && !info.agentClients.codex && detected.codex && !codexAttempt) {
+      var attempt = {};
+      codexAttempt = attempt;
+      attempt.timer = setTimeout(function () { finishCodexAttempt(attempt, 'codexTimeout'); }, 15000);
+      localAgents.startCodex().catch(function (error) {
+        var known = ['codexMissing', 'bridgeRuntimeMissing', 'bridgeLaunchFailed'];
+        finishCodexAttempt(attempt, known.indexOf(error.code) >= 0 ? error.code : 'bridgeLaunchFailed');
+      });
+    }
+    render();
+  }
+
   function render() {
-    var connection = problem ? 'error' : (info && info.clients ? 'online' : 'offline');
+    var connection = problem ? 'error' : (info && info.chatClients ? 'online' : 'offline');
     $('connection').setAttribute('data-state', connection);
     $('connection').title = translate(connection);
     $('connection').setAttribute('aria-label', translate('status') + ' · ' + translate(connection));
@@ -181,10 +236,7 @@
     if (page === 'chat' && info) renderChat();
     if (page === 'sessions' && info) renderSessions();
     if (page !== 'status') return;
-    var count = info ? info.clients : 0;
-    $('agents').textContent = translate(count === 1 ? 'oneAgent' : (count ? 'agentCount' : 'noAgent'), { count: count });
-    $('status').textContent = problem ? translate(problem.key, { detail: problem.detail })
-      : (info && info.port ? translate(count ? 'listening' : 'bridgeHint', { port: info.port }) : translate('starting'));
+    renderAgents();
     $('share').disabled = !panel || Boolean(problem);
     if (info) $('share').checked = info.sharing;
     var recent = info ? info.recent : [];
@@ -204,6 +256,10 @@
 
   function scheduleRender(next) {
     info = next;
+    if (info.agentClients.codex) {
+      if (codexAttempt) clearTimeout(codexAttempt.timer);
+      codexAttempt = codexProblem = null;
+    }
     if (renderFrame != null) return;
     renderFrame = window.requestAnimationFrame(function () {
       renderFrame = null;
@@ -212,7 +268,7 @@
   }
 
   function updateSend() {
-    var online = info && info.clients;
+    var online = info && info.chatClients;
     var draft = chatShown && imageDrafts[chatShown.key];
     var image = draft && draft.image;
     $('attach-image').disabled = !chatShown || Boolean(problem);
@@ -278,13 +334,23 @@
     $('msg').focus();
   }
 
-  var preference;
-  try { preference = window.localStorage.getItem(preferenceKey); } catch (error) {}
+  var preference, savedAgent;
+  try {
+    preference = window.localStorage.getItem(preferenceKey);
+    savedAgent = window.localStorage.getItem(agentKey);
+  } catch (error) {}
   localize(i18n.resolve(preference, environment().appLocale, window.navigator.language));
   $('language').addEventListener('change', function () {
     try { window.localStorage.setItem(preferenceKey, this.value); } catch (error) {}
     localize(this.value);
   });
+  $('agent-choice').addEventListener('change', function () {
+    if (!panelReady) return;
+    panel.setAgent(this.value);
+    try { window.localStorage.setItem(agentKey, this.value); } catch (error) {}
+    detectAssistants();
+  });
+  $('agent-refresh').addEventListener('click', detectAssistants);
   $('follow-doc').addEventListener('click', function () { openChat(null); });
   [$('new-chat'), $('history-new')].forEach(function (button) { button.addEventListener('click', function () { openChat(); }); });
   $('share').addEventListener('change', function () { if (panel) panel.setSharing(this.checked); });
@@ -342,21 +408,27 @@
     var version = '';
     try { version = JSON.parse(fs.readFileSync(path.join(ext, 'version.json'), 'utf8')).version; } catch (error) {}
     core = req(path.join(ext, 'panel-core.js'));
+    localAgents = req(path.join(ext, 'local-agents.js')).createLocalAgents({ extensionDir: ext });
     var mouseButtons = req(path.join(ext, 'mouse-buttons.js')).createMouseButtons();
     panel = core.createPanel({
       evalScript: function (code, callback) { cep.evalScript(code, callback); },
       snapshot: fs.readFileSync(path.join(ext, 'host', 'snapshot.jsx'), 'utf8'),
       mousePressed: mouseButtons.pressed,
       version: version,
+      agent: savedAgent,
       onChange: scheduleRender,
     });
-    panel.start().catch(function (error) { fail('startupError', error.message); });
+    panel.start().then(function () {
+      panelReady = true;
+      detectAssistants();
+    }).catch(function (error) { fail('startupError', error.message); });
     ['documentAfterActivate', 'documentAfterDeactivate', 'documentAfterSave', 'applicationActivate'].forEach(function (type) {
       try { cep.addEventListener(type, function () { panel.poke(); }); } catch (error) {}
     });
     window.addEventListener('resize', function () { panel.deferSnapshot(); });
     window.addEventListener('beforeunload', function () {
       if (renderFrame != null) window.cancelAnimationFrame(renderFrame);
+      if (codexAttempt) clearTimeout(codexAttempt.timer);
       panel.stop();
       mouseButtons.stop();
     });

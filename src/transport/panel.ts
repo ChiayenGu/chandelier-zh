@@ -69,6 +69,8 @@ export interface PanelOptions extends TransportOptions {
   file?: string;
   /** ms between reconnect attempts while the panel is closed; 0 = only on demand (tests) */
   retryMs?: number;
+  /** Identify a client that can handle messages for an explicitly selected assistant. */
+  agent?: 'codex' | 'claude';
 }
 
 export class PanelTransport extends Transport {
@@ -86,10 +88,12 @@ export class PanelTransport extends Transport {
   private retry: NodeJS.Timeout | null = null;
   private stopped = false;
   private readonly file: string;
+  private agent: PanelOptions['agent'];
 
   constructor(opt: PanelOptions = {}) {
     super(opt);
     this.file = opt.file ?? panelFile();
+    this.agent = opt.agent;
     const every = opt.retryMs ?? 3000;
     if (every > 0) {
       this.retry = setInterval(() => { if (!this.sock) void this.ensure(); }, every);
@@ -108,6 +112,14 @@ export class PanelTransport extends Transport {
   private pickup = false;
 
   get connected(): boolean { return this.sock !== null; }
+
+  /** A channel server can claim its role even if it was given an already connected transport. */
+  setAgent(agent: NonNullable<PanelOptions['agent']>): void {
+    if (this.agent === agent) return;
+    this.agent = agent;
+    const connected = this.sock ? Promise.resolve(true) : this.connecting;
+    if (connected) void connected.then((ok) => { if (ok) void this.panelRequest({ op: 'identify', agent }); });
+  }
 
   /** Any tool call after a pushed message proves the agent got it: the panel shows "thinking". */
   noteAgentCall(): void {
@@ -173,7 +185,7 @@ export class PanelTransport extends Transport {
           const r = this.pending.get(m.id); if (r) { this.pending.delete(m.id); r(m); }
         }
       });
-      s.on('connect', () => s.write(JSON.stringify({ op: 'hello', token: info.token, client: 'chandelier-mcp' }) + '\n'));
+      s.on('connect', () => s.write(JSON.stringify({ op: 'hello', token: info.token, client: 'chandelier-mcp', agent: this.agent }) + '\n'));
     });
   }
 

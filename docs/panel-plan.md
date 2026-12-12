@@ -152,9 +152,18 @@ leaves `dist/` stale: rebuild first. Undo: `node scripts/cep/install.mjs --unins
 
 Contributed by [ChiayenGu](https://github.com/ChiayenGu) in PR #1 (2026-12-10), with the panel changes above.
 
-Install Codex CLI and configure its authentication, then open the Chandelier panel and run
-`chandelier-mcp codex-bridge`. From a checkout, build first and run `node dist/index.js codex-bridge`.
-Use `--status` to see the panel connection and queue and Ctrl+C to stop the foreground bridge.
+The Status tab detects local Codex and Claude Code installations and remembers the assistant you select. Explicitly
+selecting an assistant sends new chat messages to its most recently connected handler. Automatic keeps the existing
+broadcast to connected clients. The same panel conversation and attachment history is available across selections.
+Claude Code needs a running session with [channels enabled](#4-set-it-up). Detection checks common install
+locations and the panel’s `PATH`. Use the refresh control to scan again after installing an assistant.
+
+Install Codex CLI and configure its authentication, then select Codex in Status. The panel starts its local bridge
+in the background if it needs one, including when reopening with Codex selected. A copied panel uses the local
+Chandelier installation and Node executable recorded by `install-panel`. If the CLI was installed from a temporary
+`npx` cache and later removed, install Chandelier locally and run `install-panel` again. The bridge can also run
+manually with `chandelier-mcp codex-bridge` or, from a built checkout, `node dist/index.js codex-bridge`.
+Use `--status` to see the panel connection and queue and Ctrl+C to stop a foreground bridge.
 
 Each new panel message starts `codex exec` with the current selection, recent messages in that conversation,
 and the original attachment when present. The bridge queues requests and writes the reply to the originating

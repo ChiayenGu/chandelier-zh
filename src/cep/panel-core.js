@@ -12,6 +12,8 @@
 //   edited, selection (count, first 10 items with uuids, text cursor). after_agent:true marks a change seen right
 //   after an agent request (probably the agent's own doing). The designer can pause sharing from the panel.
 //   A mouse hold defers snapshots until release to keep evalScript out of hand edits.
+// - The optional agent field in hello identifies the Codex bridge or a Claude Code channel. Auto mode sends
+//   new messages to all clients; an explicit selection sends to the latest connection for that agent.
 // - The panel keeps conversations in ~/.chandelier/chats.json. Messages carry a chatKey and messageId;
 //   op chat reads that conversation, and op say can target it even after the designer switches chats.
 // - Activity for the panel's "thinking" line: {"id","op":"activity","state":"thinking"|"listening"} from a client
@@ -30,6 +32,8 @@ const PROTOCOL = 1;
 const MAX_IMAGE_BYTES = 2.5 * 1024 * 1024;
 const IMAGE_ID = /^[a-f0-9]{24}$/;
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+
+const knownAgent = (agent) => agent === 'codex' || agent === 'claude';
 
 function imageType(bytes) {
   if (PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) return 'image/png';
@@ -61,14 +65,21 @@ function diff(prev, cur) {
 
 /**
  * opts: evalScript(code, cb(result: string)) · snapshot (ExtendScript source) · home (for the discovery file) ·
- * pollMs (default 500) · mousePressed() (boolean or promise, independent of Illustrator) · version ·
+ * pollMs (default 500) · mousePressed() (boolean or promise, independent of Illustrator) · version · agent ·
  * onChange(info) for the panel UI.
  */
 function createPanel(opts) {
   const pollMs = opts.pollMs || 500;
   const token = crypto.randomBytes(24).toString('hex');
   const file = discoveryFile(opts.home);
-  const clients = new Set();
+  const clients = new Map();
+  let agent = knownAgent(opts.agent) ? opts.agent : 'auto';
+  const chatRecipients = () => {
+    if (agent === 'auto') return Array.from(clients.keys());
+    let latest;
+    for (const [sock, role] of clients) if (role === agent) latest = sock;
+    return latest ? [latest] : [];
+  };
   const queue = [];
   let server = null, port = 0, timer = null, pokeTimer = null, resizeTimer = null;
   let stopped = false, mouseTimer = null, mouseForce = false;
@@ -132,7 +143,7 @@ function createPanel(opts) {
     const key = activeKey();
     const forChat = Array.from(thinking.values()).includes(key);
     if ((busy || Date.now() - lastJobEnd < WORKING_HOLD_MS) && clients.size && (forChat || (replyKey ?? key) === key)) return 'working';
-    return forChat ? 'thinking' : (unreadKey === key && clients.size ? 'unread' : '');
+    return forChat ? 'thinking' : (unreadKey === key && chatRecipients().length ? 'unread' : '');
   };
   const titleOf = (chat) => {
     const first = chat.items.find((item) => item.type === 'message');
@@ -141,7 +152,10 @@ function createPanel(opts) {
   const messageTitle = (item) => (item.text.trim() || (item.image && item.image.name) || '').replace(/\s+/g, ' ').slice(0, 72);
   const info = () => {
     const active = chatInfo();
-    return { port, clients: clients.size, sharing, state: last, recent: recent.slice(-30), doc: doc.name,
+    const agentClients = { codex: 0, claude: 0 };
+    for (const role of clients.values()) if (knownAgent(role)) agentClients[role]++;
+    return { port, clients: clients.size, agent, agentClients, chatClients: chatRecipients().length,
+      sharing, state: last, recent: recent.slice(-30), doc: doc.name,
       chat: active.items, chatKey: active.key, chatName: active.name, chatTitle: active.title,
       otherDoc: Boolean(active.docKey && active.docKey !== doc.key),
       sessions: sessions().map((key) => ({ key, name: chats[key].name, title: titleOf(chats[key]), t: chats[key].t })), activity: activity() };
@@ -170,7 +184,7 @@ function createPanel(opts) {
   const MAX_TEXT = 2000;
   const changed = () => { if (opts.onChange) try { opts.onChange(info()); } catch (e) { /* UI errors never stop the server */ } };
   const send = (sock, obj) => { try { sock.write(JSON.stringify(obj) + '\n'); } catch (e) { /* closed */ } };
-  const broadcast = (obj) => { for (const c of clients) send(c, obj); };
+  const broadcast = (obj) => { for (const c of clients.keys()) send(c, obj); };
 
   function evalScript(code) {
     return new Promise((resolve) => opts.evalScript(code, (r) => resolve(r === undefined || r === null ? '' : String(r))));
@@ -276,7 +290,7 @@ function createPanel(opts) {
             crypto.timingSafeEqual(Buffer.from(m.token), Buffer.from(token));
           if (!ok) { send(sock, { id: 0, ok: false, error: 'bad token' }); sock.destroy(); return; }
           authed = true;
-          clients.add(sock);
+          clients.set(sock, knownAgent(m.agent) ? m.agent : null);
           send(sock, { id: 0, ok: true, result: 'ready', panel: { version: opts.version || '', protocol: PROTOCOL }, state: sharing ? last : null, chat: chatInfo() });
           changed();
           poll();
@@ -284,6 +298,14 @@ function createPanel(opts) {
         }
         if (m.op === 'js') { queue.push({ sock, id: m.id, code: String(m.code || '') }); pump(); }
         else if (m.op === 'ping') send(sock, { id: m.id, ok: true, result: 'pong' });
+        else if (m.op === 'identify' && knownAgent(m.agent)) {
+          if (clients.get(sock) !== m.agent) {
+            clients.delete(sock);
+            clients.set(sock, m.agent);
+            changed();
+          }
+          send(sock, { id: m.id, ok: true, result: 'ok' });
+        }
         else if (m.op === 'chat') send(sock, { id: m.id, ok: true, chat: chatInfo(m.key) });
         else if (m.op === 'chat_image') {
           const items = typeof m.chatKey === 'string' ? chats[m.chatKey]?.items : Object.keys(chats).flatMap((key) => chats[key].items);
@@ -348,7 +370,7 @@ function createPanel(opts) {
       if (mouseTimer) clearTimeout(mouseTimer);
       if (holdTimer) clearTimeout(holdTimer);
       if (saveTimer) flushChat();
-      for (const c of clients) c.destroy();
+      for (const c of clients.keys()) c.destroy();
       clients.clear();
       if (server) server.close();
       // remove the discovery file only if it is still ours (another panel may have replaced it)
@@ -357,7 +379,8 @@ function createPanel(opts) {
     /** The designer wrote to the agent. False when disconnected or empty. Attachment errors leave the draft unsent. */
     message(text, attachment) {
       text = String(text || '').trim().slice(0, MAX_TEXT);
-      if ((!text && !attachment) || !clients.size) return false;
+      const recipients = chatRecipients();
+      if ((!text && !attachment) || !recipients.length) return false;
       const chatKey = activeKey();
       const e = { type: 'message', text, t: Date.now(), chatKey, messageId: crypto.randomBytes(12).toString('hex') };
       if (attachment) {
@@ -378,7 +401,7 @@ function createPanel(opts) {
       replyKey = chatKey;
       unreadKey = chatKey;
       talk(chatKey, e);
-      broadcast({ event: e });
+      for (const recipient of recipients) send(recipient, { event: e });
       changed();
       return true;
     },
@@ -413,6 +436,14 @@ function createPanel(opts) {
       if (!sharing) last = null; // resume starts from a fresh state, no stale diff
       broadcast({ event: { type: sharing ? 'resumed' : 'paused', t: Date.now() } });
       changed();
+    },
+    setAgent(next) {
+      if (next !== 'auto' && !knownAgent(next)) return false;
+      if (next !== agent) {
+        agent = next;
+        changed();
+      }
+      return true;
     },
     info,
   };

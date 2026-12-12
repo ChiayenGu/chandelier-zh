@@ -36,6 +36,9 @@ describe('install-panel', () => {
     expect(target).toContain(join('Library', 'Application Support', 'Adobe', 'CEP', 'extensions'));
     expect(existsSync(join(target, 'CSXS', 'manifest.xml'))).toBe(true);
     expect(existsSync(join(target, '.debug'))).toBe(false);
+    expect(JSON.parse(readFileSync(join(target, 'bridge-launch.json'), 'utf8'))).toMatchObject({
+      node: process.execPath, entry: expect.stringMatching(/index\.js$/),
+    });
     expect(calls.map((c) => c[2])).toEqual(['com.adobe.CSXS.9', 'com.adobe.CSXS.10', 'com.adobe.CSXS.11', 'com.adobe.CSXS.12', 'com.adobe.CSXS.13', 'com.adobe.CSXS.14']);
     expect(lines.join('\n')).toMatch(/Window > Extensions > Chandelier[\s\S]*CHANDELIER_TRANSPORT=panel -- npx -y chandelier-mcp[\s\S]*dangerously-load-development-channels[\s\S]*never receives panel messages[\s\S]*run install-panel again/);
     installPanel({ args: ['--uninstall'], src: f.src, platform: 'darwin', home: f.home, exec: () => {}, log: () => {} });

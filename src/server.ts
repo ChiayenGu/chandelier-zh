@@ -295,6 +295,7 @@ export function createServer(opts: { transport?: Transport; tmp?: string; tools?
     { instructions, ...(channel ? { capabilities: { experimental: { 'claude/channel': {} } } } : {}) });
   if (channel) {
     const P = T as PanelTransport;
+    P.setAgent('claude');
     P.messageSink = (m) => {
       // no acknowledgement exists: a session started without the channel flag drops this silently
       const meta = { ...selectionText(P.state), ...(m.chatKey === undefined ? {} : { chat_key: m.chatKey }),

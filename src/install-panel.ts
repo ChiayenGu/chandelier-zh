@@ -79,6 +79,10 @@ export function installPanel(o: InstallOptions): number {
   remove();
   if (args.has('--link')) symlinkSync(src, target, win ? 'junction' : 'dir');
   else cpSync(src, target, { recursive: true, filter: (f) => !f.endsWith('.debug') });
+  // Adobe may start with a minimal PATH, and a copied panel is no longer beside the CLI.
+  writeFileSync(join(target, 'bridge-launch.json'), JSON.stringify({
+    node: process.execPath, entry: fileURLToPath(new URL('./index.js', import.meta.url)),
+  }) + '\n');
   log(`${args.has('--link') ? 'Linked' : 'Copied'} the Chandelier panel to ${target}`);
   if (args.has('--debug')) {
     writeFileSync(join(target, '.debug'), `<?xml version="1.0" encoding="UTF-8"?>
@@ -97,6 +101,7 @@ export function installPanel(o: InstallOptions): number {
   const npx = win ? 'cmd /c npx -y chandelier-mcp' : 'npx -y chandelier-mcp';
   log('Next:');
   log('  1. Restart Illustrator, then open Window > Extensions > Chandelier.');
+  log('     For Codex CLI, choose Codex in the panel Status tab to start its local bridge.');
   log('  2. Add the server in panel mode (Claude Code; other MCP clients: the same command with CHANDELIER_TRANSPORT=panel):');
   log(`       claude mcp add chandelier-panel -e CHANDELIER_TRANSPORT=panel -- ${npx}`);
   log('     Then tell the agent: "I\'ll write to you from the Chandelier panel."');

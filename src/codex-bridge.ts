@@ -14,8 +14,9 @@ import {
   appendFileSync, copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findCodex } from './cep/local-agents.js';
 import { PanelTransport, panelFile, type PanelChat } from './transport/panel.js';
 
 const PANEL_FILE = resolve(process.env.CHANDELIER_PANEL_FILE || panelFile());
@@ -49,22 +50,6 @@ function log(message: string) {
     if (existsSync(LOG_FILE) && statSync(LOG_FILE).size > MAX_LOG) renameSync(LOG_FILE, `${LOG_FILE}.1`);
     appendFileSync(LOG_FILE, line, { encoding: 'utf8', mode: 0o600 });
   } catch { /* logging never stops the bridge */ }
-}
-
-/** Use the npm entry point or an executable on PATH. Windows npm shims need no shell. */
-function findCodex(): { command: string; args: string[] } | null {
-  const dirs = [dirname(process.execPath), join(dirname(process.execPath), '..', 'lib')];
-  if (process.env.APPDATA) dirs.push(join(process.env.APPDATA, 'npm'));
-  if (process.env.LOCALAPPDATA) dirs.push(join(process.env.LOCALAPPDATA, 'Programs', 'nodejs'));
-  const pathDirs = (process.env.PATH || '').split(delimiter).filter(Boolean);
-  dirs.push(...pathDirs);
-  const candidates = dirs.map((dir) => join(dir, 'node_modules', '@openai', 'codex', 'bin', 'codex.js'));
-  if (process.env.CODEX_JS) candidates.unshift(resolve(process.env.CODEX_JS));
-  const script = candidates.find(existsSync);
-  if (script) return { command: process.execPath, args: [script] };
-  const executable = process.platform === 'win32' ? 'codex.exe' : 'codex';
-  const command = pathDirs.map((dir) => resolve(dir, executable)).find(existsSync);
-  return command ? { command, args: [] } : null;
 }
 
 /** Drop one TOML table (and its sub-tables) from the user's config, so the copy can define its own. */
@@ -171,7 +156,7 @@ let activeChild: ChildProcess | undefined;
 
 function runCodex(prompt: string, imagePath?: string): Promise<{ ok: boolean; text: string }> {
   return new Promise((resolve) => {
-    const codex = findCodex();
+    const codex = findCodex(process.execPath);
     if (!codex) {
       resolve({ ok: false, text: 'Codex CLI not found: install @openai/codex (npm i -g @openai/codex) or set CODEX_JS to its bin/codex.js.' });
       return;
@@ -254,7 +239,7 @@ interface Job {
 
 function startBridge() {
   claimPid();
-  const transport = new PanelTransport({ file: PANEL_FILE, retryMs: 3000 });
+  const transport = new PanelTransport({ file: PANEL_FILE, retryMs: 3000, agent: 'codex' });
   const queue: Job[] = [];
   let busy = false;
   let stopping = false;

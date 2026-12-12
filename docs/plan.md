@@ -108,7 +108,8 @@ there, so Illustrator never shows a dialog and the bridge never sees a raw Apple
 ~5 ms); on Windows the same protocol over a persistent PowerShell + COM bridge (0.2, [windows-plan](windows-plan.md)).
 The `Transport` interface keeps tools independent of the route: the CEP panel transport (0.5, opt-in
 `CHANDELIER_TRANSPORT=panel`) was added that way, for **events** rather than speed — [panel plan](panel-plan.md).
-`chandelier-mcp codex-bridge` uses the same panel transport to queue chat requests and run Codex CLI on demand. [Codex bridge setup](panel-plan.md#codex-bridge).
+The panel Status tab detects Codex CLI and Claude Code and routes new chat messages according to the selected assistant.
+Selecting Codex launches `chandelier-mcp codex-bridge`, which queues chat requests and runs Codex CLI on demand. [Codex bridge setup](panel-plan.md#codex-bridge).
 
 ### D3 — Helper runtime loaded once ✅ decided (verified: `$.global` survives between calls)
 

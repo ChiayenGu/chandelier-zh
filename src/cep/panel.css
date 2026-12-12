@@ -128,7 +128,11 @@ h2 { margin: 16px 0 5px; font-size: 12px; }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; }
 .setting + .setting, .events li + li { border-top: 1px solid var(--line); }
 .setting input { accent-color: var(--strong); margin: 0; flex: none; }
-.setting select { max-width: 100%; padding: 3px 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--input); }
+.setting select, .agent-setting button { max-width: 100%; padding: 3px 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--input); }
+.agent-setting { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.agent-setting-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.agent-setting button:hover:not(:disabled) { background: var(--raised); }
+#status { overflow-wrap: anywhere; }
 .events li { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; padding: 5px 0; overflow-wrap: anywhere; }
 .events time { flex: none; }
 

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { PanelTransport, EventLog, panelFile } from '../../src/transport/panel.js';
+import { PanelTransport, EventLog, panelFile, type PanelOptions } from '../../src/transport/panel.js';
 import { createServer } from '../../src/server.js';
 
 const require = createRequire(import.meta.url);
@@ -85,6 +85,47 @@ describe('panel socket', () => {
     expect(T!.connected).toBe(true);
     expect(T!.panelVersion).toBe('9.9.9');
     expect(T!.spawns).toBe(0); // the OS bridge was never started
+  });
+
+  it('sends new messages only to the selected assistant and one connection per explicit choice', async () => {
+    const connect = (agent?: PanelOptions['agent']) => new PanelTransport({ file: panelFile(home), retryMs: 0, agent });
+    const external = connect();
+    const codex = connect('codex');
+    const firstClaude = connect('claude');
+    const lastClaude = connect('claude');
+    const transports = [external, codex, firstClaude, lastClaude];
+    try {
+      await Promise.all([external.ensure(), codex.ensure()]);
+      expect(panel.setAgent('claude')).toBe(true);
+      expect(panel.info()).toMatchObject({ agent: 'claude', clients: 2, chatClients: 0, agentClients: { codex: 1, claude: 0 } });
+      expect(panel.message('Wait for Claude')).toBe(false);
+      expect(panel.info().chat).toEqual([]);
+
+      await firstClaude.ensure();
+      await lastClaude.ensure();
+      expect(panel.info()).toMatchObject({ chatClients: 1, agentClients: { codex: 1, claude: 2 } });
+      expect(panel.message('Claude only')).toBe(true);
+      expect(panel.setAgent('codex')).toBe(true);
+      expect(panel.message('Codex only')).toBe(true);
+      expect(panel.setAgent('auto')).toBe(true);
+      expect(panel.message('All connected clients')).toBe(true);
+      await Promise.all(transports.map((transport) => transport.history()));
+      expect(transports.map((transport) => transport.events.since(0, ['message']).map((event) => event.text))).toEqual([
+        ['All connected clients'],
+        ['Codex only', 'All connected clients'],
+        ['All connected clients'],
+        ['Claude only', 'All connected clients'],
+      ]);
+
+      lastClaude.stop();
+      expect(await until(() => panel.info().agentClients.claude === 1)).toBe(true);
+      panel.setAgent('claude');
+      expect(panel.message('Claude fallback')).toBe(true);
+      await firstClaude.history();
+      expect(firstClaude.events.since(0, ['message']).at(-1)?.text).toBe('Claude fallback');
+    } finally {
+      for (const transport of transports) transport.stop();
+    }
   });
 
   it('reports a script that threw in the panel engine', async () => {
@@ -539,6 +580,7 @@ describe('unread messages are never skipped', () => {
 describe('channel mode (Claude Code channels)', () => {
   it('pushes panel messages into the session with the selection, not into events; next call = thinking', async () => {
     makeT();
+    await T!.ensure();
     const { server } = createServer({ transport: T!, channel: true });
     const [a, b] = InMemoryTransport.createLinkedPair();
     await server.connect(a);
@@ -548,7 +590,8 @@ describe('channel mode (Claude Code channels)', () => {
     await client.connect(b);
     expect((client.getServerCapabilities() as any).experimental).toEqual({ 'claude/channel': {} });
     expect(client.getInstructions()).toMatch(/<channel source=/);
-    await T!.ensure();
+    panel.setAgent('claude');
+    expect(await until(() => panel.info().chatClients === 1)).toBe(true);
     world.count = 1; world.items = [{ uuid: '683', type: 'TextFrame', name: 'Headline' }];
     await until(() => (T!.state as any)?.count === 1);
     panel.message('make this red');

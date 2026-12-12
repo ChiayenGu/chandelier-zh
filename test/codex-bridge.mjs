@@ -26,6 +26,7 @@ const state = {
 
 const panel = core.createPanel({
   home,
+  agent: 'codex',
   snapshot: SNAPSHOT,
   pollMs: 100,
   version: 'test',
@@ -69,7 +70,7 @@ try {
   await until('the bridge to start with the panel closed', () => log.includes('bridge started'), 10000);
   assert.equal(JSON.parse(invoke('--status')).panelConnected, false);
   await panel.start();
-  await until('the bridge to connect', () => panel.info().clients >= 1, 20000);
+  await until('the bridge to connect as Codex', () => panel.info().agentClients.codex === 1, 20000);
   assert.equal(JSON.parse(invoke('--status')).pid, bridge.pid);
   const duplicate = spawnSync(process.execPath, [entry, 'codex-bridge'], { env, encoding: 'utf8', timeout: 5000 });
   assert.equal(duplicate.status, 1);
