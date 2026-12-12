@@ -11,6 +11,7 @@
 //   pushed to every client as {"event":{type, t, …}}: document (active document changed, opened, closed), saved,
 //   edited, selection (count, first 10 items with uuids, text cursor). after_agent:true marks a change seen right
 //   after an agent request (probably the agent's own doing). The designer can pause sharing from the panel.
+//   A mouse hold defers snapshots until release to keep evalScript out of hand edits.
 // - The panel keeps conversations in ~/.chandelier/chats.json. Messages carry a chatKey and messageId;
 //   op chat reads that conversation, and op say can target it even after the designer switches chats.
 // - Activity for the panel's "thinking" line: {"id","op":"activity","state":"thinking"|"listening"} from a client
@@ -60,7 +61,8 @@ function diff(prev, cur) {
 
 /**
  * opts: evalScript(code, cb(result: string)) · snapshot (ExtendScript source) · home (for the discovery file) ·
- * pollMs (default 500) · version · onChange(info) for the panel UI.
+ * pollMs (default 500) · mousePressed() (boolean or promise, independent of Illustrator) · version ·
+ * onChange(info) for the panel UI.
  */
 function createPanel(opts) {
   const pollMs = opts.pollMs || 500;
@@ -69,6 +71,7 @@ function createPanel(opts) {
   const clients = new Set();
   const queue = [];
   let server = null, port = 0, timer = null, pokeTimer = null, resizeTimer = null;
+  let stopped = false, mouseTimer = null, mouseForce = false;
   let busy = false, polling = false, afterAgent = false, sharing = true;
   let last = null;
   const recent = [];
@@ -192,15 +195,46 @@ function createPanel(opts) {
     pump();
   }
 
+  function retryAfterMouse(force) {
+    if (stopped) return;
+    mouseForce = mouseForce || force;
+    if (mouseTimer) return;
+    mouseTimer = setTimeout(() => {
+      mouseTimer = null;
+      const force = mouseForce;
+      mouseForce = false;
+      poll(force, true);
+    }, 40);
+  }
+
   // force: look even with no agent connected (start-up, host events) — only to know the document for the chat
-  async function poll(force) {
+  async function poll(force, mouseRetry) {
     const share = clients.size && sharing;
-    if (polling || busy || resizeTimer || !opts.snapshot || (!share && !force)) return;
+    if (stopped || !opts.snapshot || (!share && !force)) return;
+    if (mouseTimer || (mouseRetry && (polling || busy || resizeTimer))) {
+      retryAfterMouse(force);
+      return;
+    }
+    if (polling || busy || resizeTimer) return;
     polling = true;
     try {
+      if (opts.mousePressed && await opts.mousePressed()) {
+        retryAfterMouse(force);
+        return;
+      }
+      if (stopped || (!force && (!clients.size || !sharing))) return;
+      if (busy || resizeTimer) {
+        retryAfterMouse(force);
+        return;
+      }
       let cur;
       try { cur = JSON.parse(await evalScript(opts.snapshot)); } catch (e) { cur = { error: 'snapshot: ' + e.message }; }
-      if (resizeTimer) return;
+      // A press can begin while Illustrator is returning a snapshot. Drop that result.
+      if (!stopped && opts.mousePressed && await opts.mousePressed()) {
+        retryAfterMouse(force);
+        return;
+      }
+      if (stopped || resizeTimer) return;
       if (!cur.error && setDoc(cur)) changed();
       // checked again after the look: sharing paused (or the agent left) meanwhile → nothing goes out
       if (!share || !clients.size || !sharing) return;
@@ -307,9 +341,11 @@ function createPanel(opts) {
       });
     },
     stop() {
+      stopped = true;
       if (timer) clearInterval(timer);
       if (pokeTimer) clearTimeout(pokeTimer);
       if (resizeTimer) clearTimeout(resizeTimer);
+      if (mouseTimer) clearTimeout(mouseTimer);
       if (holdTimer) clearTimeout(holdTimer);
       if (saveTimer) flushChat();
       for (const c of clients) c.destroy();

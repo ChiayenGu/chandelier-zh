@@ -342,9 +342,11 @@
     var version = '';
     try { version = JSON.parse(fs.readFileSync(path.join(ext, 'version.json'), 'utf8')).version; } catch (error) {}
     core = req(path.join(ext, 'panel-core.js'));
+    var mouseButtons = req(path.join(ext, 'mouse-buttons.js')).createMouseButtons();
     panel = core.createPanel({
       evalScript: function (code, callback) { cep.evalScript(code, callback); },
       snapshot: fs.readFileSync(path.join(ext, 'host', 'snapshot.jsx'), 'utf8'),
+      mousePressed: mouseButtons.pressed,
       version: version,
       onChange: scheduleRender,
     });
@@ -356,6 +358,7 @@
     window.addEventListener('beforeunload', function () {
       if (renderFrame != null) window.cancelAnimationFrame(renderFrame);
       panel.stop();
+      mouseButtons.stop();
     });
   } catch (error) { fail('startupError', error.message); }
 })();

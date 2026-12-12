@@ -159,6 +159,70 @@ describe('panel socket', () => {
     expect(T!.events.since(0, ['selection']).map((event) => event.count)).toEqual([3]);
   });
 
+  it('skips startup, connection, host, and timed snapshots while a button is held, then refreshes on release', async () => {
+    panel.stop();
+    let pressed = true;
+    let snapshots = 0;
+    panel = createPanel({
+      home, snapshot: SNAP, pollMs: 800,
+      mousePressed: async () => pressed,
+      evalScript: (code: string, cb: (r: string) => void) => {
+        if (code === SNAP) snapshots++;
+        fakeEval(code, cb);
+      },
+    });
+    await panel.start();
+    makeT();
+    await T!.ensure();
+    panel.poke();
+    await sleep(850); // Check beyond a full regular poll interval.
+    expect(snapshots).toBe(0);
+    expect(T!.state).toBeNull();
+    expect(await T!.js('during drag')).toMatchObject({ ok: true, result: 'ran:during drag' });
+
+    world.count = 1;
+    pressed = false;
+    expect(await until(() => (T!.state as any)?.count === 1, 400)).toBe(true);
+    expect(snapshots).toBe(1);
+
+    world.count = 2;
+    expect(await until(() => (T!.state as any)?.count === 2)).toBe(true);
+  });
+
+  it('discards a snapshot when a button is pressed before Illustrator returns it', async () => {
+    panel.stop();
+    let pressed = false;
+    let capture = false;
+    let reply: ((r: string) => void) | undefined;
+    panel = createPanel({
+      home, snapshot: SNAP, pollMs: 800,
+      mousePressed: async () => pressed,
+      evalScript: (code: string, cb: (r: string) => void) => {
+        if (code === SNAP && capture) { reply = cb; return; }
+        fakeEval(code, cb);
+      },
+    });
+    await panel.start();
+    makeT();
+    await T!.ensure();
+    expect(await until(() => (T!.state as any)?.count === 0)).toBe(true);
+
+    capture = true;
+    panel.poke();
+    expect(await until(() => Boolean(reply))).toBe(true);
+    pressed = true;
+    reply!(JSON.stringify({ ...world, count: 1 }));
+    await sleep(100);
+    expect((T!.state as any)?.count).toBe(0);
+    expect(T!.events.since(0, ['selection'])).toEqual([]);
+
+    capture = false;
+    world.count = 2;
+    pressed = false;
+    expect(await until(() => (T!.state as any)?.count === 2, 400)).toBe(true);
+    expect(T!.events.since(0, ['selection']).map((event) => event.count)).toEqual([2]);
+  });
+
   it('pausing stops events; the designer decides', async () => {
     makeT();
     await T!.ensure();
