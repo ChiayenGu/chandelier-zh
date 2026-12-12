@@ -223,6 +223,40 @@ describe('panel socket', () => {
     expect(T!.events.since(0, ['selection']).map((event) => event.count)).toEqual([2]);
   });
 
+  it('keeps automatic snapshots out of a color picker after mouse release', async () => {
+    panel.stop();
+    let pressed = false;
+    let dialogOpen = false;
+    let snapshots = 0;
+    panel = createPanel({
+      home, snapshot: SNAP, pollMs: 50,
+      mousePressed: async () => pressed || dialogOpen,
+      evalScript: (code: string, cb: (r: string) => void) => {
+        if (code === SNAP) snapshots++;
+        fakeEval(code, cb);
+      },
+    });
+    await panel.start();
+    makeT();
+    await T!.ensure();
+    expect(await until(() => T!.state !== null)).toBe(true);
+
+    const before = snapshots;
+    pressed = true;
+    dialogOpen = true;
+    panel.poke();
+    await sleep(75);
+    pressed = false;
+    panel.poke();
+    await sleep(150);
+    expect(snapshots).toBe(before);
+
+    dialogOpen = false;
+    world.saved = false;
+    expect(await until(() => T!.events.since(0, ['edited']).length === 1)).toBe(true);
+    expect(T!.state).toMatchObject({ saved: false });
+  });
+
   it('pausing stops events; the designer decides', async () => {
     makeT();
     await T!.ensure();

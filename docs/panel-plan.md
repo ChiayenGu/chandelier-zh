@@ -54,9 +54,11 @@ agent ──MCP──▶ Chandelier server ── PanelTransport ──TCP 127.0
   patches state together; a document switch reports a selection only when something is selected in the new document.
   While any mouse button is held, the panel defers automatic snapshots, including those triggered by host events.
   It checks button state outside Illustrator through a local helper (GetAsyncKeyState on Windows,
-  NSEvent.pressedMouseButtons on macOS). It checks for release every 40 ms and retries the snapshot once
-  Illustrator is idle. A snapshot that returns during a hold is discarded. If the helper fails, the panel warns
-  in the DevTools console and returns to normal polling. Live panel resizing defers snapshots until 150 ms
+  NSEvent.pressedMouseButtons on macOS). On Windows, the helper also checks for native dialogs on Illustrator's
+  UI thread, so snapshots stay paused after sampling a color until the color picker closes. It checks again
+  every 40 ms and retries the snapshot once the interaction ends. A snapshot that returns during an interaction
+  is discarded. If the helper fails, the panel warns in the DevTools console and returns to normal polling.
+  Live panel resizing defers snapshots until 150 ms
   after the last resize event. Explicit agent commands still run.
 - **Server:** `PanelTransport` (`src/transport/panel.ts`) extends `Transport`: scripts through the panel when it is
   connected, else the OS bridge; reconnects every 3 s while the panel is closed; keeps an `EventLog` (200 events,
